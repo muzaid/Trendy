@@ -1,0 +1,325 @@
+"use client";
+
+import clsx from "clsx";
+import { Bookmark, Heart, Link2, MessageCircle, MoreHorizontal, Play, RotateCcw, Share2, ShoppingBag, Volume2, VolumeX } from "lucide-react";
+import { priceLabel } from "@/components/product/product-card";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Avatar } from "@/components/ui/avatar";
+import { VerificationBadge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
+import { useToast } from "@/components/ui/toast";
+import { api, ApiError } from "@/lib/api";
+import { compact } from "@/lib/format";
+import type { VideoDto } from "@/lib/types";
+import { useAuthGate } from "./auth-gate";
+import { ReportDialog } from "./report-dialog";
+
+export interface SlideCallbacks {
+  onOpenComments: (v: VideoDto) => void;
+  onFollowChange: (businessId: string, following: boolean) => void;
+  muted: boolean;
+  onToggleMute: () => void;
+}
+
+/** Caption text with hashtags turned into Discover links. */
+function Caption({ text, expanded, onToggle }: { text: string; expanded: boolean; onToggle: () => void }) {
+  const parts = text.split(/(#[\p{L}\p{N}_]{2,40})/u);
+  return (
+    <p className={clsx("text-[14px] leading-snug text-white/95", !expanded && "line-clamp-2")}>
+      {parts.map((p, i) =>
+        p.startsWith("#") ? (
+          <Link key={i} href={`/discover?q=${encodeURIComponent(p)}`} className="font-semibold hover:underline">{p}</Link>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
+      {text.length > 90 && (
+        <button onClick={onToggle} className="ml-1 font-semibold text-white/70 hover:text-white">{expanded ? "less" : "more"}</button>
+      )}
+    </p>
+  );
+}
+
+export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; active: boolean; preload: boolean; cb: SlideCallbacks }) {
+  const toast = useToast();
+  const gate = useAuthGate();
+  const ref = useRef<HTMLVideoElement>(null);
+  const [v, setV] = useState(video);
+  const [playing, setPlaying] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const [burst, setBurst] = useState(0);
+  const [reporting, setReporting] = useState(false);
+  const watch = useRef({ ms: 0, last: 0, completed: false });
+  const lastTap = useRef(0);
+
+  // Likes/saves/shares are owned by this slide; follow state and comment count are owned by the parent.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setV(video), [video.id]);
+  useEffect(() => {
+    setV((s) => ({
+      ...s,
+      viewer: { ...s.viewer, followingBusiness: video.viewer.followingBusiness },
+      counts: { ...s.counts, comments: video.counts.comments },
+    }));
+  }, [video.viewer.followingBusiness, video.counts.comments]);
+
+  // Play/pause with visibility; report the view when the slide is left.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (active && !userPaused) {
+      // React doesn't reflect `muted` onto server-rendered <video>; browsers block unmuted autoplay.
+      el.muted = cb.muted;
+      el.play().catch(() => {
+        // Autoplay with sound refused: fall back to muted playback.
+        el.muted = true;
+        if (!cb.muted) cb.onToggleMute();
+        el.play().catch(() => setPlaying(false));
+      });
+    } else {
+      el.pause();
+    }
+    if (!active && watch.current.ms > 0) {
+      const { ms, completed } = watch.current;
+      watch.current = { ms: 0, last: 0, completed: false };
+      void fetch(`/api/v1/videos/${video.id}/views`, {
+        method: "POST", keepalive: true, credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ watchMs: Math.min(Math.round(ms), 1_800_000), completed }),
+      }).catch(() => {});
+    }
+    if (!active) setUserPaused(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, userPaused, video.id]);
+
+  useEffect(() => {
+    if (ref.current) ref.current.muted = cb.muted;
+  }, [cb.muted]);
+
+  function onTimeUpdate() {
+    const el = ref.current!;
+    const now = el.currentTime;
+    const delta = now - watch.current.last;
+    if (delta > 0 && delta < 1.5) watch.current.ms += delta * 1000;
+    if (delta < -1 && watch.current.last > el.duration - 1.5) watch.current.completed = true; // looped
+    watch.current.last = now;
+    setProgress(el.duration ? now / el.duration : 0);
+  }
+
+  async function toggle(kind: "like" | "save") {
+    if (!gate.require(kind === "like" ? "Log in to like videos" : "Log in to save videos")) return;
+    const key = kind === "like" ? "liked" : "saved";
+    const countKey = kind === "like" ? "likes" : "saves";
+    const next = !v.viewer[key];
+    setV((s) => ({ ...s, viewer: { ...s.viewer, [key]: next }, counts: { ...s.counts, [countKey]: Math.max(0, s.counts[countKey] + (next ? 1 : -1)) } }));
+    try {
+      const res = await api<{ active: boolean; count: number }>(`/videos/${v.id}/${kind}`, { method: next ? "PUT" : "DELETE" });
+      setV((s) => ({ ...s, viewer: { ...s.viewer, [key]: res.active }, counts: { ...s.counts, [countKey]: res.count } }));
+    } catch (e) {
+      setV((s) => ({ ...s, viewer: { ...s.viewer, [key]: !next }, counts: { ...s.counts, [countKey]: Math.max(0, s.counts[countKey] + (next ? -1 : 1)) } }));
+      toast("error", e instanceof ApiError ? e.message : "Something went wrong");
+    }
+  }
+
+  async function follow() {
+    if (!v.business || !gate.require(`Log in to follow ${v.business.name}`)) return;
+    const next = !v.viewer.followingBusiness;
+    cb.onFollowChange(v.business.id, next);
+    try {
+      await api(`/businesses/${v.business.id}/follow`, { method: next ? "PUT" : "DELETE" });
+      toast("success", next ? `Following ${v.business.name}` : `Unfollowed ${v.business.name}`);
+    } catch (e) {
+      cb.onFollowChange(v.business.id, !next);
+      toast("error", e instanceof ApiError ? e.message : "Something went wrong");
+    }
+  }
+
+  async function share() {
+    const url = `${window.location.origin}/v/${v.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: v.business?.name ?? v.creator.displayName, text: v.caption.slice(0, 120), url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast("success", "Link copied");
+      }
+      void fetch(`/api/v1/videos/${v.id}/shares`, { method: "POST", credentials: "same-origin" }).then(() =>
+        setV((s) => ({ ...s, counts: { ...s.counts, shares: s.counts.shares + 1 } })),
+      );
+    } catch {
+      /* share sheet dismissed */
+    }
+  }
+
+  function onSurfaceClick() {
+    const now = Date.now();
+    if (now - lastTap.current < 280) {
+      // double tap → like (never unlike)
+      setBurst((b) => b + 1);
+      if (!v.viewer.liked) void toggle("like");
+      lastTap.current = 0;
+      return;
+    }
+    lastTap.current = now;
+    setTimeout(() => {
+      if (lastTap.current === now) {
+        const el = ref.current;
+        if (!el) return;
+        if (el.paused) { setUserPaused(false); void el.play(); } else { setUserPaused(true); el.pause(); }
+      }
+    }, 290);
+  }
+
+  const name = v.business?.name ?? v.creator.displayName;
+  const href = v.business ? `/b/${v.business.slug}` : null;
+  const actionBtn = "flex flex-col items-center gap-1 text-[12px] font-semibold text-white drop-shadow";
+  const actionIcon = "grid size-12 place-items-center rounded-full bg-black/30 backdrop-blur-md transition-transform active:scale-90 md:bg-white/10 md:hover:bg-white/20";
+
+  return (
+    <article className="relative flex h-full w-full snap-start snap-always items-center justify-center gap-4 md:pt-16 md:pb-4" aria-label={`Video by ${name}`}>
+      <div className="relative h-full w-full overflow-hidden bg-black md:aspect-[9/16] md:w-auto md:rounded-3xl md:shadow-pop md:ring-1 md:ring-white/10">
+        <video
+          ref={ref}
+          src={v.playbackUrl}
+          poster={v.posterUrl ?? undefined}
+          preload={active || preload ? "auto" : "none"}
+          playsInline
+          loop
+          muted={cb.muted}
+          aria-label={v.altText || v.caption || `Video by ${name}`}
+          className="absolute inset-0 size-full object-cover"
+          onPlay={() => { setPlaying(true); setFailed(false); }}
+          onPause={() => setPlaying(false)}
+          onWaiting={() => setBuffering(true)}
+          onPlaying={() => setBuffering(false)}
+          onCanPlay={() => setBuffering(false)}
+          onTimeUpdate={onTimeUpdate}
+          onError={() => { setFailed(true); setBuffering(false); }}
+        />
+        <button className="absolute inset-0 z-10 cursor-pointer" onClick={onSurfaceClick} aria-label={playing ? "Pause video" : "Play video"} />
+
+        {/* state overlays */}
+        {buffering && active && !failed && <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center"><Spinner className="size-9 text-white/80" /></div>}
+        {!playing && active && !buffering && !failed && (
+          <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center"><span className="grid size-16 place-items-center rounded-full bg-black/40 backdrop-blur"><Play className="size-7 translate-x-0.5 fill-white text-white" /></span></div>
+        )}
+        {failed && (
+          <div className="absolute inset-0 z-20 grid place-items-center bg-ink-950/80 p-6 text-center">
+            <div>
+              <p className="font-semibold">This video can&apos;t be played right now.</p>
+              <button onClick={() => { setFailed(false); ref.current?.load(); void ref.current?.play(); }} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20">
+                <RotateCcw className="size-4" aria-hidden /> Try again
+              </button>
+            </div>
+          </div>
+        )}
+        {burst > 0 && <Heart key={burst} className="pointer-events-none absolute top-1/2 left-1/2 z-20 size-28 -translate-1/2 animate-[pop_0.7s_ease-out_forwards] fill-volt-400 text-volt-400" aria-hidden />}
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+
+        {/* mute */}
+        <button onClick={cb.onToggleMute} className="absolute top-16 right-3 z-20 grid size-10 place-items-center rounded-full bg-black/30 text-white backdrop-blur md:top-4" aria-label={cb.muted ? "Unmute" : "Mute"}>
+          {cb.muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
+        </button>
+
+        {/* info */}
+        <div className="absolute inset-x-0 bottom-0 z-20 space-y-2.5 p-4 pr-20 md:pr-4">
+          <div className="flex items-center gap-2.5">
+            {href ? (
+              <Link href={href} className="flex min-w-0 items-center gap-2.5">
+                <Avatar name={name} src={v.business?.logoUrl ?? v.creator.avatarUrl} size={38} square={!!v.business} />
+                <span className="flex min-w-0 items-center gap-1 truncate font-semibold text-white">{name}{v.business && <VerificationBadge status={v.business.verificationStatus} compact />}</span>
+              </Link>
+            ) : (
+              <span className="flex min-w-0 items-center gap-2.5">
+                <Avatar name={name} src={v.creator.avatarUrl} size={38} />
+                <span className="truncate font-semibold text-white">@{v.creator.handle}</span>
+              </span>
+            )}
+            {v.business && !v.viewer.isOwner && (
+              <button
+                onClick={follow}
+                className={clsx("shrink-0 rounded-full px-3.5 py-1 text-[13px] font-semibold transition", v.viewer.followingBusiness ? "bg-white/15 text-white" : "bg-volt-400 text-ink-950 hover:bg-volt-300")}
+                aria-pressed={v.viewer.followingBusiness}
+              >
+                {v.viewer.followingBusiness ? "Following" : "Follow"}
+              </button>
+            )}
+          </div>
+          {v.isSponsored && <span className="inline-block rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-950 uppercase">Paid partnership</span>}
+          {(v.products?.length ?? 0) > 0 && (
+            <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+              {v.products.map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/p/${p.id}`}
+                  onClick={() => { void fetch(`/api/v1/products/${p.id}/views`, { method: "POST", credentials: "same-origin", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ source: "video" }) }).catch(() => {}); }}
+                  className="flex max-w-[240px] shrink-0 items-center gap-2.5 rounded-xl bg-white/95 p-1.5 pr-3 text-ink-950 shadow-card transition hover:bg-white"
+                >
+                  <span className="size-10 shrink-0 overflow-hidden rounded-lg bg-ink-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {p.images[0] ? <img src={p.images[0].url} alt="" className="size-full object-cover" /> : <ShoppingBag className="m-2.5 size-5 text-ink-500" aria-hidden />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[12.5px] font-semibold">{p.title}</span>
+                    <span className="flex items-center gap-1.5 text-[12px] text-ink-600">
+                      {priceLabel(p)}
+                      {p.price?.onSale && <span className="rounded bg-volt-400 px-1 text-[10px] font-bold text-ink-950">−{p.price.maxDiscountPct}%</span>}
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+          {v.caption && <Caption text={v.caption} expanded={expanded} onToggle={() => setExpanded((e) => !e)} />}
+        </div>
+
+        {/* progress */}
+        <div className="absolute inset-x-0 bottom-0 z-20 h-0.5 bg-white/15" aria-hidden><div className="h-full bg-volt-400 transition-[width] duration-200 ease-linear" style={{ width: `${progress * 100}%` }} /></div>
+
+        {/* actions (inside on mobile) */}
+        <div className="absolute right-3 bottom-24 z-20 flex flex-col items-center gap-4 md:hidden">
+          {actions()}
+        </div>
+      </div>
+
+      {/* actions (beside on desktop) */}
+      <div className="hidden flex-col items-center gap-4 self-end pb-8 md:flex">
+        {actions()}
+      </div>
+
+      {reporting && <ReportDialog open onClose={() => setReporting(false)} targetType="video" targetId={v.id} />}
+    </article>
+  );
+
+  function actions() {
+    return (
+      <>
+        <button className={actionBtn} onClick={() => toggle("like")} aria-pressed={v.viewer.liked} aria-label={`Like, ${v.counts.likes} likes`}>
+          <span className={actionIcon}><Heart className={clsx("size-6", v.viewer.liked && "fill-volt-400 text-volt-400")} /></span>
+          {compact(v.counts.likes)}
+        </button>
+        <button className={actionBtn} onClick={() => cb.onOpenComments(v)} aria-label={`Comments, ${v.counts.comments}`}>
+          <span className={actionIcon}><MessageCircle className="size-6" /></span>
+          {compact(v.counts.comments)}
+        </button>
+        <button className={actionBtn} onClick={() => toggle("save")} aria-pressed={v.viewer.saved} aria-label={`Save, ${v.counts.saves} saves`}>
+          <span className={actionIcon}><Bookmark className={clsx("size-6", v.viewer.saved && "fill-gold-400 text-gold-400")} /></span>
+          {compact(v.counts.saves)}
+        </button>
+        <button className={actionBtn} onClick={share} aria-label="Share">
+          <span className={actionIcon}>{typeof navigator !== "undefined" && "share" in navigator ? <Share2 className="size-6" /> : <Link2 className="size-6" />}</span>
+          {compact(v.counts.shares)}
+        </button>
+        <button className={actionBtn} onClick={() => { if (gate.require("Log in to report content")) setReporting(true); }} aria-label="More options: report">
+          <span className={clsx(actionIcon, "size-10")}><MoreHorizontal className="size-5" /></span>
+        </button>
+      </>
+    );
+  }
+}
+

@@ -1,0 +1,102 @@
+import cookie from "@fastify/cookie";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
+import swagger from "@fastify/swagger";
+import swaggerUi from "@fastify/swagger-ui";
+import type { Db } from "@vybe/db";
+import Fastify, { type FastifyServerOptions } from "fastify";
+import { jsonSchemaTransform, serializerCompiler, validatorCompiler, type ZodTypeProvider } from "fastify-type-provider-zod";
+import { randomUUID } from "node:crypto";
+import type { AppConfig } from "./config";
+import { forbidden, registerErrorHandler } from "./lib/errors";
+import { resolveSession, SESSION_COOKIE } from "./lib/session";
+import { authRoutes } from "./modules/auth";
+import { businessRoutes } from "./modules/businesses";
+import { meRoutes } from "./modules/me";
+import { taxonomyRoutes } from "./modules/taxonomy";
+import { feedRoutes } from "./modules/feed";
+import { mediaRoutes } from "./modules/media";
+import { socialRoutes } from "./modules/social";
+import type { AppServices } from "./modules/types";
+import { videoRoutes } from "./modules/videos/routes";
+import { catalogRoutes } from "./modules/catalog/routes";
+import { analyticsRoutes } from "./modules/analytics";
+
+export interface AppDeps {
+  db: Db;
+  config: AppConfig;
+  services: AppServices;
+}
+
+const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+export async function buildApp({ db, config, services }: AppDeps, opts: FastifyServerOptions = {}) {
+  const app = Fastify({
+    genReqId: () => randomUUID(),
+    trustProxy: true,
+    bodyLimit: 1_000_000,
+    logger:
+      config.env === "test"
+        ? false
+        : {
+            level: config.env === "production" ? "info" : "debug",
+            redact: ["req.headers.cookie", "req.headers.authorization", "res.headers['set-cookie']"],
+            ...(config.env === "development" ? { transport: { target: "pino-pretty", options: { singleLine: true } } } : {}),
+          },
+    ...opts,
+  }).withTypeProvider<ZodTypeProvider>();
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+  registerErrorHandler(app);
+
+  await app.register(helmet, { contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "same-site" } });
+  await app.register(cookie);
+  await app.register(rateLimit, { max: config.rateLimitGlobalPerMin, timeWindow: "1 minute" });
+
+  await app.register(swagger, {
+    openapi: {
+      info: { title: "VYBE BUSINESS API", version: "1.0.0", description: "Versioned REST API. All business-scoped routes enforce tenant authorization server-side." },
+      servers: [{ url: "/" }],
+    },
+    transform: jsonSchemaTransform,
+  });
+  if (config.env !== "production") await app.register(swaggerUi, { routePrefix: "/api/docs" });
+
+  app.decorateRequest("user", null);
+
+  // CSRF defence-in-depth: cookies are SameSite=Lax and bodies must be JSON; additionally reject
+  // state-changing requests whose Origin is present and not our web origin.
+  app.addHook("onRequest", async (req) => {
+    if (!MUTATING.has(req.method)) return;
+    const origin = req.headers.origin;
+    if (origin && !config.webOrigins.includes(origin)) throw forbidden("Cross-origin request blocked");
+  });
+
+  app.addHook("preHandler", async (req) => {
+    req.user = await resolveSession(db, config, req.cookies[SESSION_COOKIE]);
+  });
+
+  app.get("/api/v1/health", { schema: { tags: ["system"] } }, async () => ({ status: "ok", time: new Date().toISOString() }));
+
+  await app.register(
+    async (v1) => {
+      const deps = { db, config, services };
+      await v1.register(authRoutes, deps);
+      await v1.register(meRoutes, deps);
+      await v1.register(taxonomyRoutes, deps);
+      await v1.register(businessRoutes, deps);
+      await v1.register(mediaRoutes, deps);
+      await v1.register(videoRoutes, deps);
+      await v1.register(socialRoutes, deps);
+      await v1.register(feedRoutes, deps);
+      await v1.register(catalogRoutes, deps);
+      await v1.register(analyticsRoutes, deps);
+    },
+    { prefix: "/api/v1" },
+  );
+
+  return app;
+}
+
+export type App = Awaited<ReturnType<typeof buildApp>>;

@@ -1,0 +1,174 @@
+import { getCountry } from "@vybe/domain";
+import clsx from "clsx";
+import { Hash, Search, SearchX, TrendingUp, Users } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Avatar } from "@/components/ui/avatar";
+import { VerificationBadge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/feedback";
+import { VideoTile } from "@/components/video/video-tile";
+import { compact } from "@/lib/format";
+import { serverApi } from "@/lib/server";
+import type { Category, FeedPage, ProductDto, VideoDto } from "@/lib/types";
+import { ProductCard } from "@/components/product/product-card";
+
+export const metadata: Metadata = { title: "Discover" };
+
+interface BizResult { id: string; name: string; slug: string; tagline: string | null; logoUrl: string | null; country: string; verificationStatus: "unverified" | "pending" | "verified" | "rejected"; category: { slug: string; name: string } | null; followers: number }
+interface SearchResult { query: string; videos: VideoDto[]; businesses: BizResult[]; products: ProductDto[]; hashtags: { tag: string; videos: number; likes: number }[] }
+
+const TYPES = [
+  { key: "all", label: "Top" },
+  { key: "videos", label: "Videos" },
+  { key: "products", label: "Products" },
+  { key: "businesses", label: "Businesses" },
+  { key: "hashtags", label: "Hashtags" },
+] as const;
+
+export default async function DiscoverPage({ searchParams }: { searchParams: Promise<{ q?: string; type?: string; category?: string }> }) {
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim().slice(0, 80);
+  const type = TYPES.some((t) => t.key === sp.type) ? sp.type! : "all";
+  const category = sp.category && /^[a-z-]{2,40}$/.test(sp.category) ? sp.category : undefined;
+  const { data: categories } = await serverApi<{ data: Category[] }>("/categories");
+
+  const qs = (extra: Record<string, string | undefined>) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries({ q: q || undefined, type, category, ...extra })) if (v) p.set(k, v);
+    return `/discover?${p}`;
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 py-8">
+      <form action="/discover" role="search" className="relative">
+        <label htmlFor="q" className="sr-only">Search VYBE</label>
+        <Search className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-ink-400" aria-hidden />
+        <input
+          id="q" name="q" defaultValue={q} maxLength={80} autoComplete="off"
+          placeholder="Search businesses, videos and #hashtags"
+          className="h-14 w-full rounded-full bg-white/[0.04] pr-32 pl-13 text-[15px] ring-1 ring-white/10 outline-none placeholder:text-ink-400 focus:ring-2 focus:ring-volt-400"
+        />
+        {category && <input type="hidden" name="category" value={category} />}
+        <button className="absolute top-2 right-2 h-10 rounded-full bg-volt-400 px-5 text-sm font-semibold text-ink-950 hover:bg-volt-300">Search</button>
+      </form>
+
+      <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" aria-label="Filter by category">
+        <Link href={qs({ category: undefined })} className={clsx("shrink-0 rounded-full px-4 py-2 text-sm font-medium ring-1", !category ? "bg-white text-ink-950 ring-white" : "text-ink-200 ring-white/10 hover:ring-white/25")}>All</Link>
+        {categories.map((c) => (
+          <Link key={c.slug} href={qs({ category: c.slug })} aria-current={category === c.slug ? "true" : undefined}
+            className={clsx("shrink-0 rounded-full px-4 py-2 text-sm font-medium ring-1", category === c.slug ? "bg-white text-ink-950 ring-white" : "text-ink-200 ring-white/10 hover:ring-white/25")}>
+            {c.name}
+          </Link>
+        ))}
+      </div>
+
+      {q ? <Results q={q} type={type} category={category} qs={qs} /> : <Explore category={category} />}
+    </div>
+  );
+}
+
+async function Results({ q, type, category, qs }: { q: string; type: string; category?: string; qs: (e: Record<string, string | undefined>) => string }) {
+  const p = new URLSearchParams({ q, type, limit: "24", ...(category ? { category } : {}) });
+  const res = await serverApi<SearchResult>(`/search?${p}`);
+  const empty = !res.videos.length && !res.businesses.length && !res.hashtags.length && !res.products.length;
+  return (
+    <>
+      <nav className="mt-8 flex gap-1 border-b border-white/10" aria-label="Result type">
+        {TYPES.map((t) => (
+          <Link key={t.key} href={qs({ type: t.key })} aria-current={type === t.key ? "page" : undefined}
+            className={clsx("-mb-px border-b-2 px-4 py-3 text-sm font-semibold", type === t.key ? "border-volt-400 text-white" : "border-transparent text-ink-400 hover:text-white")}>
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+      {empty ? (
+        <EmptyState tone="dark" className="mt-8" icon={<SearchX className="size-6" aria-hidden />} title={`No results for “${q}”`}>
+          Try a shorter word, a #hashtag, or remove the category filter.
+        </EmptyState>
+      ) : (
+        <div className="mt-8 space-y-10">
+          {res.hashtags.length > 0 && (
+            <section aria-labelledby="h-tags">
+              <h2 id="h-tags" className="mb-4 font-display text-lg font-semibold">Hashtags</h2>
+              <ul className="flex flex-wrap gap-2">{res.hashtags.map((h) => <HashtagChip key={h.tag} {...h} />)}</ul>
+            </section>
+          )}
+          {res.products.length > 0 && (
+            <section aria-labelledby="h-products">
+              <h2 id="h-products" className="mb-4 font-display text-lg font-semibold">Products</h2>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{(type === "all" ? res.products.slice(0, 4) : res.products).map((p) => <ProductCard key={p.id} product={p} />)}</div>
+            </section>
+          )}
+          {res.businesses.length > 0 && <BusinessList items={res.businesses} />}
+          {res.videos.length > 0 && (
+            <section aria-labelledby="h-videos">
+              <h2 id="h-videos" className="mb-4 font-display text-lg font-semibold">Videos</h2>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{res.videos.map((v) => <VideoTile key={v.id} video={v} />)}</div>
+            </section>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+async function Explore({ category }: { category?: string }) {
+  const [tags, trending, biz] = await Promise.all([
+    serverApi<{ data: { tag: string; videos: number; likes: number }[] }>("/trends/hashtags"),
+    serverApi<FeedPage>("/feed?tab=trending&limit=12"),
+    serverApi<SearchResult>(`/search?type=businesses&limit=6${category ? `&category=${category}` : ""}`),
+  ]);
+  const videos = category ? trending.data.filter((v) => v.business?.category === category) : trending.data;
+  return (
+    <div className="mt-10 space-y-12">
+      <section aria-labelledby="h-trend">
+        <h2 id="h-trend" className="mb-4 flex items-center gap-2 font-display text-xl font-semibold"><TrendingUp className="size-5 text-volt-400" aria-hidden />Trending hashtags</h2>
+        {tags.data.length ? <ul className="flex flex-wrap gap-2">{tags.data.map((h) => <HashtagChip key={h.tag} {...h} />)}</ul> : <p className="text-sm text-ink-400">No trends yet.</p>}
+        <p className="mt-3 text-xs text-ink-500">Ranked by the number of public videos in the last 14 days. Editorial picks will be labelled separately.</p>
+      </section>
+      {biz.businesses.length > 0 && <BusinessList items={biz.businesses} title="Businesses to follow" />}
+      <section aria-labelledby="h-tv">
+        <h2 id="h-tv" className="mb-4 font-display text-xl font-semibold">Trending videos</h2>
+        {videos.length ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{videos.map((v) => <VideoTile key={v.id} video={v} />)}</div>
+        ) : (
+          <EmptyState tone="dark" icon={<TrendingUp className="size-6" aria-hidden />} title="No trending videos in this category yet" />
+        )}
+      </section>
+    </div>
+  );
+}
+
+function HashtagChip({ tag, videos }: { tag: string; videos: number }) {
+  return (
+    <li>
+      <Link href={`/discover?q=${encodeURIComponent(`#${tag}`)}&type=videos`} className="flex items-center gap-2 rounded-full bg-white/[0.04] py-2 pr-4 pl-2 ring-1 ring-white/10 hover:ring-volt-400/50">
+        <span className="grid size-7 place-items-center rounded-full bg-volt-400/15 text-volt-400"><Hash className="size-3.5" aria-hidden /></span>
+        <span className="text-sm font-semibold">{tag}</span>
+        <span className="text-xs text-ink-400">{compact(videos)} video{videos === 1 ? "" : "s"}</span>
+      </Link>
+    </li>
+  );
+}
+
+function BusinessList({ items, title = "Businesses" }: { items: BizResult[]; title?: string }) {
+  return (
+    <section aria-labelledby="h-biz">
+      <h2 id="h-biz" className="mb-4 font-display text-xl font-semibold">{title}</h2>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {items.map((b) => (
+          <li key={b.id}>
+            <Link href={`/b/${b.slug}`} className="flex items-center gap-4 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10 transition hover:bg-white/[0.06]">
+              <Avatar name={b.name} src={b.logoUrl} size={52} square />
+              <div className="min-w-0">
+                <p className="flex items-center gap-1 truncate font-semibold">{b.name}<VerificationBadge status={b.verificationStatus} compact /></p>
+                <p className="truncate text-sm text-ink-400">{b.tagline ?? b.category?.name}</p>
+                <p className="mt-1 flex items-center gap-1 text-xs text-ink-400"><Users className="size-3.5" aria-hidden />{compact(b.followers)} followers · {getCountry(b.country)?.name}</p>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

@@ -1,0 +1,25 @@
+# Dependencies & builds
+node_modules
+.next
+dist
+coverage
+.turbo
+*.tsbuildinfo
+next-env.d.ts
+
+# Local data: embedded database and uploaded media
+.data
+
+# Secrets & local settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# OS / editor noise
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea

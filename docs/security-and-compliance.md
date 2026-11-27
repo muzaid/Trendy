@@ -1,0 +1,39 @@
+# Security, privacy & compliance
+
+> VYBE does **not** claim any compliance certification. This is an engineering checklist plus placeholders that require qualified legal review per launch market.
+
+## Implemented (M1)
+
+- [x] Passwords hashed with scrypt (N=2^17 default, per-hash parameters); never logged or returned.
+- [x] Opaque 256-bit session tokens; only an HMAC is stored; server-side revocation on logout; expiry.
+- [x] Cookies: httpOnly, SameSite=Lax, Secure in production.
+- [x] CSRF: JSON-only bodies + Origin allow-list on mutating requests + same-origin proxy.
+- [x] Login timing equalised for unknown emails; generic credential error.
+- [x] Rate limits: global and stricter on auth and invitations.
+- [x] Tenant isolation: `requireBusinessAccess` on every business-scoped route; tests cover cross-business reads/writes and member-ID tampering.
+- [x] Role anti-escalation (no one assigns a role ≥ their own; owner role never assignable; billing never grantable by override).
+- [x] Suspended accounts cannot log in; suspended businesses become read-only.
+- [x] Append-only audit log of privileged business actions (no secrets or message contents).
+- [x] Age gate at registration; rejected applicants' birth dates are not stored.
+- [x] Consent records (terms, privacy, marketing) with document version.
+- [x] Security headers (helmet on API; nosniff, frame-deny, referrer & permissions policy on web). Logger redacts cookies.
+- [x] Secrets only via environment; production refuses to start without `SESSION_SECRET`.
+
+## Scheduled
+
+| Item | Milestone |
+|---|---|
+| ~~Upload type/size validation~~ ✅ M2 (declared type + magic bytes + streaming size cap + duration check); malware scan and signed CDN URLs with the storage provider | M2/M8 |
+| Content moderation adapter + report intake ✅ M2 (mock provider); review queue, appeals, enforcement M7 | M7 |
+| Server-side competition eligibility snapshots, versioned rules, auditable scoring | M4 |
+| Idempotent reward issuance, fulfillment state machine, evidence levels, dispute handling | M5 |
+| Winner publication consent; no sensitive fulfillment data in public views | M5 |
+| Marketing consent enforcement, quiet hours, frequency caps, opt-out for broadcasts | M6 |
+| Email verification, password reset, new-login alerts | M6 |
+| MFA / step-up for admins, payouts and sensitive campaign changes | M7 |
+| Data export, account deletion, retention schedules | M7 |
+| Penetration test, dependency scanning, backups & incident runbook | M8 |
+
+## Market configuration placeholders (legal review required)
+
+Seed values live in [packages/domain/src/countries.ts](../packages/domain/src/countries.ts) and the `country_policies` table: minimum account age, minimum competition age, random-draw permission (disabled everywhere by default), purchase-linked entry (disabled by default), broadcast availability. Competition mechanics, prize tax treatment, sweepstakes/lottery rules, data-protection obligations (GDPR/UK GDPR, CCPA/CPRA, PDPL, DPDP, LGPD, etc.), advertising disclosure and seller responsibilities must be confirmed per country before launch.

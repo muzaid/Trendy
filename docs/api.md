@@ -1,0 +1,84 @@
+# API (v1)
+
+Base path `/api/v1`. Live OpenAPI/Swagger UI at `http://localhost:4000/api/docs` (non-production only); the spec is generated from the Zod schemas in [packages/domain/src/schemas.ts](../packages/domain/src/schemas.ts).
+
+**Conventions**
+- JSON bodies only; Zod validation on every body/params/query.
+- Errors: `{ "error": { "code", "message", "details"?: [{ "path", "message" }], "requestId" } }`. Codes: `validation_failed`, `unauthenticated`, `forbidden`, `not_found`, `conflict`, `rate_limited`, `age_restricted`, `region_unavailable`, `internal_error`.
+- Auth: httpOnly `vybe_session` cookie (SameSite=Lax). Mutations with a foreign `Origin` are rejected.
+- Pagination: `{ data, nextCursor }`, pass `before=<cursor>`.
+- Business-scoped routes return **404 to non-members** (no existence leak) and **403** to members lacking the permission.
+
+## Implemented (M1)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/health` | — | |
+| POST | `/auth/register` | — | Age gate by country; rate-limited |
+| POST | `/auth/login` | — | Generic error; constant-time; rate-limited |
+| POST | `/auth/logout` | session | Revokes the session server-side |
+| GET | `/me` | session | Profile, memberships with effective permissions |
+| PATCH | `/me/profile` | session | |
+| GET | `/me/invitations` | session | |
+| POST | `/me/invitations/:id/accept` · `/decline` | session | Audited |
+| GET | `/categories`, `/countries` | — | Cached 5 min |
+| POST | `/businesses` | adult user | Owner membership + audit entry |
+| GET | `/businesses/:slug` | — | Public fields only; hidden if suspended/closed |
+| GET | `/businesses/:id/workspace` | member | |
+| PATCH | `/businesses/:id` | `business.profile.edit` | Audited (field names only) |
+| GET | `/businesses/:id/members` | member | Emails only with `business.members.manage` |
+| POST | `/businesses/:id/members` | `business.members.manage` | Invite existing account; anti-escalation |
+| PATCH | `/businesses/:id/members/:memberId` | `business.members.manage` | |
+| DELETE | `/businesses/:id/members/:memberId` | manage, or self-leave | Owner cannot be removed |
+| GET | `/businesses/:id/audit-logs` | `audit.view` | Cursor-paginated |
+
+## Implemented (M2)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| POST | `/media/upload-sessions` | session (+ `content.publish` for a business) | Declares kind, MIME type, size; returns a PUT URL |
+| PUT | `/media/uploads/:id` | session owner | Raw streamed body; size enforced while streaming; magic-byte check; ffmpeg probe + poster; one upload per session |
+| GET | `/media/:id` | owner | Upload status for polling |
+| GET | `/media/:id/file` | public if it backs an eligible video, else owner/team | HTTP Range (206/416) |
+| DELETE | `/media/:id` | owner | Only if not attached to a video |
+| POST | `/videos` | session | Draft or publish; hashtags parsed server-side; moderation on publish |
+| GET | `/videos/:id` | — | Eligible videos; owners/team get a `preview` of non-public ones |
+| PATCH | `/videos/:id` | owner or `content.manage` | Caption/visibility/status; re-moderates on change |
+| DELETE | `/videos/:id` | owner or `content.manage` | Soft delete |
+| GET | `/feed?tab=for_you\|following\|trending\|local` | — (Following needs session) | Cursor pagination |
+| GET | `/businesses/:id/videos` | — | Public grid |
+| GET | `/businesses/:id/content` | member with content or analytics permission | All statuses + 28-day metrics |
+| GET | `/me/videos`, `/me/saved`, `/me/following` | session | |
+| PUT/DELETE | `/videos/:id/like`, `/videos/:id/save` | session | Idempotent |
+| GET/POST | `/videos/:id/comments` | GET public, POST session | One reply level; moderated |
+| DELETE | `/comments/:id` | author (delete) or video owner / `content.manage` (hide) | |
+| PUT/DELETE | `/businesses/:id/follow` | session | Returns follower count |
+| POST | `/videos/:id/views` | — | `{ watchMs, completed }`; ≥2 s counts as a view |
+| POST | `/videos/:id/shares` | — | |
+| POST | `/reports` | session | Idempotent per reporter + target |
+| GET | `/search?q=&type=&category=&country=&verified=` | — | Videos, businesses, hashtags |
+| GET | `/trends/hashtags` | — | Last 14 days |
+
+## Implemented (M3)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| POST | `/businesses/:id/products` | `catalog.manage` | Variants, images (own business uploads only), restricted-category review |
+| PATCH | `/products/:id` | `catalog.manage` | Variants upserted by id or SKU; removed ones archived; publishing requires an https checkout link |
+| GET | `/businesses/:id/catalog?status=&q=` | catalog / content / analytics permission | All statuses, SKU search, tagged-video counts |
+| GET | `/products/:id/manage` | member | Full merchant view |
+| GET | `/products/:id` | — | Public view (no SKU, stock or checkout URL); team gets a preview of non-public products |
+| GET | `/products/:id/related` | — | Same business or category, nearest price |
+| GET | `/businesses/:id/products` | — | Public shop |
+| POST | `/products/:id/views` | — | `{ source: "page" \| "video" }` |
+| POST | `/products/:id/outbound` | — | Checks availability for the viewer, records the click, returns the merchant URL with UTM parameters |
+| PUT | `/videos/:id/products` | owner or `content.manage` | Up to 5, same business, not archived |
+| GET | `/businesses/:id/analytics?days=7\|28\|90` | `analytics.view` | Series, totals, previous period, deltas, top videos/products, privacy-thresholded audience |
+| GET | `/businesses/:id/analytics/export?days=` | `analytics.view` | CSV download; audited |
+| POST | `/businesses/:id/views` | — | Profile view |
+
+`GET /search` gained `type=products`; `GET /feed` gained `tab=deals`; video responses include tagged `products`.
+
+## Planned
+
+Follows the Build Brief §6 and §16.4: campaigns/competitions/entries/results/rewards (M4), prize reservations, claims, fulfillment evidence/receipt/dispute, winners feed (M5), notifications/broadcasts/inbox (M6), reports & admin moderation (M7).

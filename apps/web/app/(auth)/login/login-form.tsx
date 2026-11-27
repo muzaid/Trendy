@@ -1,0 +1,87 @@
+"use client";
+
+import { loginSchema } from "@vybe/domain";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
+import { Field, Input } from "@/components/ui/field";
+import { api, ApiError } from "@/lib/api";
+
+const DEMO = [
+  { email: "layla@saffronandsalt.example", who: "Business owner · Saffron & Salt" },
+  { email: "omar@saffronandsalt.example", who: "Content editor · Saffron & Salt" },
+  { email: "jake@northwindoutdoor.example", who: "Business owner · Northwind Outdoor" },
+  { email: "sofia@example.com", who: "Consumer · Brazil" },
+];
+
+export function LoginForm({ next, showDemo }: { next: string; showDemo: boolean }) {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    const parsed = loginSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      setErrors(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])));
+      return;
+    }
+    setErrors({});
+    setLoading(true);
+    try {
+      await api("/auth/login", { method: "POST", body: parsed.data });
+      router.replace(next);
+      router.refresh();
+    } catch (err) {
+      setFormError(err instanceof ApiError ? err.message : "Could not log in");
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="animate-rise">
+      <h1 className="font-display text-4xl font-bold">Welcome back</h1>
+      <p className="mt-2 text-ink-300">
+        New to VYBE? <Link href={`/signup${next !== "/feed" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-volt-400 hover:underline">Create an account</Link>
+      </p>
+
+      <form onSubmit={onSubmit} noValidate className="mt-10 space-y-5">
+        {formError && <Alert kind="danger">{formError}</Alert>}
+        <Field label="Email" error={errors.email}>
+          {(p) => <Input {...p} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} invalid={!!errors.email} placeholder="you@company.com" />}
+        </Field>
+        <Field label="Password" error={errors.password}>
+          {(p) => <Input {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!errors.password} />}
+        </Field>
+        <Button type="submit" size="lg" loading={loading} className="w-full">Log in</Button>
+        <p className="text-center text-[13px] text-ink-400">Password reset arrives with email delivery in Milestone 6.</p>
+      </form>
+
+      {showDemo && (
+        <div className="mt-10 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10">
+          <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase">Local demo accounts · password VybeDemo2026!</p>
+          <ul className="mt-3 space-y-1">
+            {DEMO.map((d) => (
+              <li key={d.email}>
+                <button
+                  type="button"
+                  onClick={() => { setEmail(d.email); setPassword("VybeDemo2026!"); }}
+                  className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm hover:bg-white/5"
+                >
+                  <span className="text-ink-100">{d.email}</span>
+                  <span className="text-xs text-ink-400">{d.who}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

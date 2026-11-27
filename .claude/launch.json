@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev:api"],
+      "port": 4000,
+      "env": { "WEB_ORIGIN": "http://localhost:3000,http://localhost:3100" }
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@vybe/web", "exec", "next", "dev", "--port", "3100"],
+      "port": 3100
+    }
+  ]
+}

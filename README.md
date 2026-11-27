@@ -1,0 +1,109 @@
+# VYBE BUSINESS
+
+A global video-commerce, social and **competition** platform. Businesses publish short videos, showcase products and run competitions with ranked prizes **plus a guaranteed reward for every eligible participant** — with every prize tracked from reservation to delivery.
+
+> **Status: Milestones 1–3 complete** (foundation; video feed & social; catalog, shoppable videos & analytics). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
+
+## Quick start
+
+Requirements: **Node 20+** and **pnpm 10**. No Docker or PostgreSQL needed locally — development uses an embedded PostgreSQL (PGlite) stored in `.data/pglite`, and uploaded media is stored in `.data/media`.
+
+**Optional: ffmpeg** on your PATH (or `FFMPEG_PATH`). With it, uploads are probed server-side (duration/dimension limits) and get an automatic cover frame. Without it, uploads still work but skip those checks.
+
+> Upgrading from Milestone 1? Run `pnpm db:reset` once (with the API stopped) to apply the new tables and load the demo videos.
+
+```powershell
+pnpm install
+pnpm db:reset      # create schema + load demo data
+pnpm dev           # API on :4000, web on :3000
+```
+
+Open http://localhost:3000. If port 3000 is busy, run the web app on another port and allow it in the API:
+
+```powershell
+$env:WEB_ORIGIN="http://localhost:3100"; pnpm dev:api
+```
+
+```powershell
+pnpm --filter @vybe/web exec next dev --port 3100
+```
+
+API docs (OpenAPI / Swagger UI): http://localhost:4000/api/docs
+
+### Demo accounts (local only)
+
+All use the password `VybeDemo2026!` (defined in [packages/db/src/seed.ts](packages/db/src/seed.ts)).
+
+| Email | Who |
+|---|---|
+| layla@saffronandsalt.example | Owner · Saffron & Salt Kitchen (UAE, verified) |
+| omar@saffronandsalt.example | Content editor · Saffron & Salt |
+| jake@northwindoutdoor.example | Owner · Northwind Outdoor (US) |
+| priya@lumenskin.example | Owner · Lumen Skin Lab (UK, verification pending) |
+| arjun@example.com | Consumer + Analyst at Pixel Forge |
+| sofia@example.com, maya@example.com | Consumers |
+| tom@example.com | 15-year-old consumer (age-gated features) |
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Run API and web together |
+| `pnpm test` | Domain unit tests + API integration tests (in-memory Postgres) |
+| `pnpm typecheck` | TypeScript across all packages |
+| `pnpm db:generate` | Generate a SQL migration after changing `packages/db/src/schema.ts` |
+| `pnpm db:migrate` / `db:seed` / `db:reset` | Apply migrations / seed an empty DB / drop everything and reseed |
+
+## Repository layout
+
+```
+apps/web            Next.js 16 — consumer app, Business Studio (/studio), future admin (/admin)
+services/api        Fastify 5 REST API (/api/v1) with Zod validation + OpenAPI
+packages/domain     Pure business rules: permissions, age gate, schemas (shared by web + api)
+packages/db         Drizzle schema, SQL migrations, Postgres/PGlite client, seed data
+docs/               Plan, data model, API, security & compliance, integrations, ADRs
+```
+
+## What works in Milestone 1
+
+- **Accounts:** registration with country + date-of-birth age gate (per-country minimums), consent records, login/logout, opaque server-side sessions (hashed), profile editing, interests.
+- **Businesses (tenants):** onboarding wizard, unique profile links, restricted categories auto-flagged for verification, public business profile, Studio workspace.
+- **Team & roles:** owner / admin / campaign manager / content editor / support agent / analyst, permission overrides, invitations (accept/decline), role changes and removal with anti-escalation rules.
+- **Security:** tenant isolation on every business-scoped route (non-members get 404), CSRF Origin check + SameSite cookies, rate limiting, timing-safe login, helmet headers, append-only audit log viewable in the Studio.
+- **Design system:** "Ink & Volt" tokens, Bricolage Grotesque + Inter, buttons, fields, badges, alerts, empty states, skeletons, toasts, avatars, original logo.
+
+## What works in Milestone 2
+
+- **Feed** (`/feed`): immersive vertical player with For You (ranked, personalised), Following, Trending and Local tabs; autoplay of the visible video only, muted by default; keyboard (↑/↓, `m`), double-tap to like, buffering/error/offline states; infinite scroll. Ranking and metric definitions: [docs/feed-ranking.md](docs/feed-ranking.md).
+- **Publishing** (`/create`): drag-and-drop upload with progress, client + server validation (type sniffing by magic bytes, 100 MB, 3 min), ffmpeg processing (duration, dimensions, cover frame), caption with hashtags, accessibility text, visibility (public / followers-only / private), paid-partnership label, draft or publish — as yourself or as a business you can publish for.
+- **Social:** follow businesses, like, save, comment with one level of replies, share (native share sheet or copy link), report (videos, comments) into the moderation intake queue.
+- **Discover** (`/discover`): search across videos, businesses and hashtags with category filters; trending hashtags; businesses to follow.
+- **Business profile:** working Follow button, follower/video/like stats, Videos grid.
+- **Studio → Content:** every video with status, moderation state, 28-day views, watch time and completion; publish drafts, archive, delete.
+- **Profile:** your videos (with draft/review/private markers) and saved videos.
+- **Seed content:** 12 short motion-graphic promo clips (generated with `pnpm --filter @vybe/db media:generate`, committed in `packages/db/seed-media`) with follows, likes, saves, comments and synthetic view metrics.
+
+## What works in Milestone 3
+
+- **Product catalog** (Studio → Products): products with up to 50 options (SKU, price, “was” price, stock or untracked), up to 8 images, category, currency, shipping countries, delivery and returns text, and a merchant checkout link. Draft / publish / unpublish / archive. SKUs are unique per business. Restricted categories (health, finance) are held for policy review before they appear publicly.
+- **Shoppable videos:** tag up to 5 of your products on a video (while posting, or later from Studio → Content). Viewers see product chips on the video and tap through to the product page.
+- **Product pages** (`/p/:id`): gallery, option picker with sold-out states, price and discount, availability for the viewer's country, delivery/returns, seller identity, “Seen in videos”, related products. **Buy** sends the shopper to the merchant's own checkout (MVP decision: no platform payments) with UTM attribution; VYBE records the click.
+- **Shop** tab on business profiles, **Deals** feed tab (videos tagging on-sale products), product results in Discover.
+- **Analytics** (Studio → Analytics, 7/28/90 days): KPI tiles with change vs the previous period and sparklines; daily trend chart (crosshair tooltip, keyboard navigable, table view); top videos and products with click-through rate; follower countries with a privacy threshold (countries with fewer than 5 followers are not broken out); CSV export (audited). The Overview shows a 7-day summary.
+- **Tracking:** profile views, product views, product taps from videos, checkout clicks, follows/unfollows. Unique viewers are counted per day with a hashed key; no raw view logs or IP addresses are stored.
+
+## Mocked / not yet built (clearly labelled in the UI)
+
+- **Demo product images are generated placeholders** (packshot cards rendered with ffmpeg), and the seed's profile/product/view metrics are synthetic. Follower counts and follow metrics are real.
+- Purchases and revenue are not tracked: checkout happens on the merchant's site. Conversion tracking (pixel/postback) and native checkout are later decisions.
+
+
+- **Moderation is a mock** (`KeywordModeration`): it checks caption/comment text against a small list and never inspects video. Flagged items are held for review; the review UI is M7.
+- Media is stored on local disk and streamed by the API (with HTTP range support). Production needs object storage + CDN + a transcoding provider (adaptive streaming).
+- Search is Postgres text matching; similarity search is later.
+
+Catalog & analytics (M3) · competition engine (M4) · prize fulfillment & Winners Center (M5) · notifications, inbox, broadcasts, email delivery, password reset (M6) · moderation/admin, KYB verification, live, MFA (M7) · billing, CI, deployment (M8). Disabled controls show which milestone delivers them. See [docs/integrations.md](docs/integrations.md) for the provider adapter plan.
+
+## Deployment (outline — finalised in M8)
+
+Set `DATABASE_URL` to a managed PostgreSQL, `SESSION_SECRET` (32+ random bytes), `COOKIE_SECURE=true`, `NODE_ENV=production`, `WEB_ORIGIN` to the public web origin and `API_ORIGIN` (for the web app) to the internal API URL. Run `pnpm db:migrate` on deploy. Never use the demo seed in production.

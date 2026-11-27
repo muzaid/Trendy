@@ -1,0 +1,161 @@
+"use client";
+
+import { evaluateAccountAgeGate, getCountry, registerSchema } from "@vybe/domain";
+import clsx from "clsx";
+import { Check } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
+import { Checkbox, Field, Input, Select } from "@/components/ui/field";
+import { api, ApiError } from "@/lib/api";
+import type { Category, Country } from "@/lib/types";
+
+export function SignupForm({ categories, countries, next }: { categories: Category[]; countries: Country[]; next: string }) {
+  const router = useRouter();
+  const [v, setV] = useState({
+    email: "", password: "", displayName: "", handle: "", birthDate: "", country: "",
+    acceptTerms: false, marketingOptIn: false, interests: [] as string[],
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((s) => ({ ...s, [k]: val }));
+
+  // Instant, client-side preview of the age gate. The server re-evaluates and is authoritative.
+  const ageNotice = useMemo(() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.birthDate) || !v.country) return null;
+    const gate = evaluateAccountAgeGate(new Date(`${v.birthDate}T00:00:00Z`), v.country);
+    if (!gate.allowed && gate.reason === "under_min_age") {
+      return { kind: "danger" as const, text: `You must be at least ${getCountry(v.country)?.minAccountAge} to join VYBE in ${getCountry(v.country)?.name}.` };
+    }
+    if (gate.allowed && !gate.competitionEligible) {
+      return { kind: "info" as const, text: "You can browse and follow businesses. Competitions and marketing messages unlock at 18 in your country." };
+    }
+    return null;
+  }, [v.birthDate, v.country]);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    const parsed = registerSchema.safeParse(v);
+    if (!parsed.success) {
+      const errs: Record<string, string> = {};
+      for (const i of parsed.error.issues) errs[String(i.path[0])] ??= i.message;
+      setErrors(errs);
+      document.getElementById(`f-${Object.keys(errs)[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    setErrors({});
+    setLoading(true);
+    try {
+      await api("/auth/register", { method: "POST", body: parsed.data });
+      router.replace(next);
+      router.refresh();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrors(err.fieldErrors());
+        setFormError(err.message);
+      } else setFormError("Could not create your account");
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="animate-rise">
+      <h1 className="font-display text-4xl font-bold">Join VYBE</h1>
+      <p className="mt-2 text-ink-300">
+        Already have an account? <Link href="/login" className="font-semibold text-volt-400 hover:underline">Log in</Link>
+      </p>
+
+      <form onSubmit={onSubmit} noValidate className="mt-10 space-y-8">
+        {formError && <Alert kind="danger">{formError}</Alert>}
+
+        <fieldset className="space-y-5">
+          <legend className="mb-4 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase">Your account</legend>
+          <div id="f-displayName"><Field label="Name" error={errors.displayName}>
+            {(p) => <Input {...p} autoComplete="name" value={v.displayName} onChange={(e) => set("displayName", e.target.value)} invalid={!!errors.displayName} placeholder="Amira Khalil" />}
+          </Field></div>
+          <div id="f-handle"><Field label="Handle" error={errors.handle} hint="Your public @name. Letters, numbers, dots and underscores.">
+            {(p) => (
+              <div className="relative">
+                <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-400">@</span>
+                <Input {...p} autoComplete="username" value={v.handle} onChange={(e) => set("handle", e.target.value.toLowerCase())} invalid={!!errors.handle} className="pl-8" placeholder="amira.k" />
+              </div>
+            )}
+          </Field></div>
+          <div id="f-email"><Field label="Email" error={errors.email}>
+            {(p) => <Input {...p} type="email" autoComplete="email" value={v.email} onChange={(e) => set("email", e.target.value)} invalid={!!errors.email} placeholder="you@company.com" />}
+          </Field></div>
+          <div id="f-password"><Field label="Password" error={errors.password} hint="At least 10 characters, including a letter and a number.">
+            {(p) => <Input {...p} type="password" autoComplete="new-password" value={v.password} onChange={(e) => set("password", e.target.value)} invalid={!!errors.password} />}
+          </Field></div>
+        </fieldset>
+
+        <fieldset className="space-y-5">
+          <legend className="mb-4 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase">Where you are</legend>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div id="f-country"><Field label="Country" error={errors.country}>
+              {(p) => (
+                <Select {...p} value={v.country} onChange={(e) => set("country", e.target.value)} invalid={!!errors.country}>
+                  <option value="" disabled>Select…</option>
+                  {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                </Select>
+              )}
+            </Field></div>
+            <div id="f-birthDate"><Field label="Date of birth" error={errors.birthDate}>
+              {(p) => <Input {...p} type="date" autoComplete="bday" value={v.birthDate} onChange={(e) => set("birthDate", e.target.value)} invalid={!!errors.birthDate} max={new Date().toISOString().slice(0, 10)} />}
+            </Field></div>
+          </div>
+          {ageNotice && <Alert kind={ageNotice.kind}>{ageNotice.text}</Alert>}
+          <p className="text-[13px] text-ink-400">We use your country and age to apply local rules for content, competitions and messaging. Your birth date is never shown publicly.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend className="mb-1 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase">What you&apos;re into</legend>
+          <p className="mb-4 text-[13px] text-ink-400">Optional — pick up to 12. You can reset personalisation any time.</p>
+          <div className="flex flex-wrap gap-2">
+            {categories.filter((c) => !c.restricted).map((c) => {
+              const on = v.interests.includes(c.slug);
+              return (
+                <button
+                  key={c.slug}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => set("interests", on ? v.interests.filter((s) => s !== c.slug) : [...v.interests, c.slug].slice(0, 12))}
+                  className={clsx(
+                    "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium ring-1 transition-all",
+                    on ? "bg-volt-400 text-ink-950 ring-volt-400" : "bg-white/[0.03] text-ink-200 ring-white/10 hover:ring-white/25",
+                  )}
+                >
+                  {on && <Check className="size-3.5" aria-hidden />}
+                  {c.name}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-4">
+          <legend className="sr-only">Consents</legend>
+          <div id="f-acceptTerms">
+            <Checkbox
+              checked={v.acceptTerms}
+              onChange={(e) => set("acceptTerms", e.target.checked)}
+              error={errors.acceptTerms}
+              label={<>I agree to the VYBE Terms of Service and Privacy Policy <span className="text-ink-400">(legal documents are drafted in Milestone 7)</span>.</>}
+            />
+          </div>
+          <Checkbox
+            checked={v.marketingOptIn}
+            onChange={(e) => set("marketingOptIn", e.target.checked)}
+            label="Send me announcements from businesses I follow and VYBE news. You can opt out at any time."
+          />
+        </fieldset>
+
+        <Button type="submit" size="lg" loading={loading} className="w-full">Create account</Button>
+      </form>
+    </div>
+  );
+}

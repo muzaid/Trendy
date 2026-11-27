@@ -1,0 +1,127 @@
+import { businessMembers, businesses, sessions, userProfiles, users, type Db } from "@vybe/db";
+import { effectivePermissions, type BusinessPermission, type BusinessRole, type PermissionOverrides } from "@vybe/domain";
+import { and, eq, gt, isNull } from "drizzle-orm";
+import { createHash, createHmac, randomBytes } from "node:crypto";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import type { AppConfig } from "../config";
+import { forbidden, notFound, unauthenticated } from "./errors";
+
+export const SESSION_COOKIE = "vybe_session";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyRequest = FastifyRequest<any, any, any, any, any>;
+
+export interface SessionUser {
+  id: string;
+  sessionId: string;
+  email: string;
+  country: string;
+  birthDate: string;
+  platformRole: "user" | "moderator" | "admin";
+  status: string;
+  handle: string;
+  displayName: string;
+}
+
+export function hashToken(secret: string, token: string) {
+  return createHmac("sha256", secret).update(token).digest("base64url");
+}
+
+function hashIp(secret: string, ip: string) {
+  return createHash("sha256").update(`${secret}:${ip}`).digest("base64url").slice(0, 22);
+}
+
+export async function createSession(db: Db, config: AppConfig, req: AnyRequest, reply: FastifyReply, userId: string) {
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + config.sessionTtlDays * 86_400_000);
+  await db.insert(sessions).values({
+    userId,
+    tokenHash: hashToken(config.sessionSecret, token),
+    userAgent: req.headers["user-agent"]?.slice(0, 300) ?? null,
+    ipHash: hashIp(config.sessionSecret, req.ip),
+    expiresAt,
+  });
+  reply.setCookie(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: config.cookieSecure,
+    path: "/",
+    expires: expiresAt,
+  });
+}
+
+export async function resolveSession(db: Db, config: AppConfig, token: string | undefined): Promise<SessionUser | null> {
+  if (!token || token.length > 100) return null;
+  const rows = await db
+    .select({
+      sessionId: sessions.id,
+      id: users.id,
+      email: users.email,
+      country: users.country,
+      birthDate: users.birthDate,
+      platformRole: users.platformRole,
+      status: users.status,
+      handle: userProfiles.handle,
+      displayName: userProfiles.displayName,
+    })
+    .from(sessions)
+    .innerJoin(users, eq(users.id, sessions.userId))
+    .innerJoin(userProfiles, eq(userProfiles.userId, users.id))
+    .where(and(eq(sessions.tokenHash, hashToken(config.sessionSecret, token)), isNull(sessions.revokedAt), gt(sessions.expiresAt, new Date())))
+    .limit(1);
+  const row = rows[0];
+  if (!row || row.status === "suspended" || row.status === "deleted") return null;
+  return row;
+}
+
+export async function revokeSession(db: Db, sessionId: string) {
+  await db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.id, sessionId));
+}
+
+export function requireUser(req: AnyRequest): SessionUser {
+  if (!req.user) throw unauthenticated();
+  return req.user;
+}
+
+export interface BusinessAccess {
+  businessId: string;
+  memberId: string;
+  role: BusinessRole;
+  permissions: Set<BusinessPermission>;
+  business: typeof businesses.$inferSelect;
+}
+
+/**
+ * Tenant guard. Loads the caller's ACTIVE membership for `businessId`.
+ * - Not a member (or business missing/closed) → 404, so business-private resources don't leak existence.
+ * - Member without `permission` → 403.
+ */
+export async function requireBusinessAccess(
+  db: Db,
+  req: AnyRequest,
+  businessId: string,
+  permission?: BusinessPermission,
+): Promise<BusinessAccess> {
+  const user = requireUser(req);
+  const rows = await db
+    .select({ member: businessMembers, business: businesses })
+    .from(businessMembers)
+    .innerJoin(businesses, eq(businesses.id, businessMembers.businessId))
+    .where(and(eq(businessMembers.businessId, businessId), eq(businessMembers.userId, user.id), eq(businessMembers.status, "active")))
+    .limit(1);
+  const row = rows[0];
+  if (!row || row.business.status === "closed") throw notFound("Business");
+  const permissions = effectivePermissions(row.member.role, row.member.permissionOverrides as PermissionOverrides | null);
+  if (row.business.status === "suspended") {
+    // Suspended businesses keep read-only analytics/audit access for appeals; nothing else.
+    for (const p of [...permissions]) if (p !== "analytics.view" && p !== "audit.view") permissions.delete(p);
+  }
+  if (permission && !permissions.has(permission)) throw forbidden();
+  return { businessId, memberId: row.member.id, role: row.member.role, permissions, business: row.business };
+}
+
+declare module "fastify" {
+  interface FastifyRequest {
+    user: SessionUser | null;
+  }
+}

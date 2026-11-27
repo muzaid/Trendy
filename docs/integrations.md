@@ -1,0 +1,20 @@
+# External integrations
+
+All vendors sit behind adapter interfaces so domain logic never depends on a specific provider. Local development uses mocks; **mocks are never presented as production-ready.**
+
+| Capability | Adapter | Local dev (status) | Candidate providers | Milestone |
+|---|---|---|---|---|
+| Database | Drizzle `Db` | PGlite embedded Postgres (**working**) | Managed PostgreSQL (Neon, RDS, Supabase) | M1 |
+| Video upload / transcoding / CDN | `MediaStorage` + `MediaProcessor` | Local disk + ffmpeg probe/poster + range streaming (**working, dev only**) | Mux, Cloudflare Stream, AWS MediaConvert | M2 |
+| Search & similarity | (inline SQL in v1) | Postgres ILIKE over captions, hashtags, names (**working**) | Meilisearch, OpenSearch, pgvector | M2 |
+| Content moderation | `ModerationProvider` | **MOCK** caption/comment keyword check; flagged items held for review | Hive, AWS Rekognition, OpenAI moderation | M2/M7 |
+| Jobs / queues | `JobQueue` | In-process | Redis + BullMQ | M5/M6 |
+| Email / push / SMS | `NotificationChannel` | Console + in-app inbox | Postmark/SES, APNs/FCM, Twilio | M6 |
+| Payments, payouts, tax | `PaymentProvider` | Mock ledger | Stripe Connect, Adyen for Platforms | M5+ |
+| Carrier tracking | `DeliveryEvidenceProvider` | Manual evidence review | AfterShip, EasyPost | M5 |
+| Digital vouchers | `VoucherProvider` | Internal unique codes | Tango, Tremendous | M5 |
+| Business verification (KYB) | `VerificationProvider` | Manual admin review | Persona, Sumsub, Onfido | M7 |
+| Age assurance | `AgeAssuranceProvider` | Self-declared DOB (current) | Yoti, Persona | M7 |
+| Live video & realtime | `LiveVideoProvider`, `RealtimeProvider` | Not available | Mux Live, LiveKit, Ably | M7 |
+| Analytics warehouse | `AnalyticsSink` | Postgres daily roll-ups written in-request (**working**) | BigQuery, ClickHouse (+ queue) | M3+ |
+| Merchant checkout attribution | — | UTM parameters on outbound links (**working**) | Merchant pixel / server postback | Later |

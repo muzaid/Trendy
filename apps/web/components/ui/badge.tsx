@@ -1,0 +1,43 @@
+import clsx from "clsx";
+import { BadgeCheck, Clock3, ShieldAlert, ShieldQuestion } from "lucide-react";
+import type { ReactNode } from "react";
+
+type BadgeTone = "neutral" | "volt" | "gold" | "success" | "warning" | "danger" | "info" | "dark";
+const tones: Record<BadgeTone, string> = {
+  neutral: "bg-ink-100 text-ink-700",
+  volt: "bg-volt-400 text-ink-950",
+  gold: "bg-gold-400/15 text-gold-700 ring-1 ring-gold-500/30",
+  success: "bg-success-50 text-success-500 ring-1 ring-success-500/20",
+  warning: "bg-warning-50 text-warning-500 ring-1 ring-warning-500/20",
+  danger: "bg-danger-50 text-danger-500 ring-1 ring-danger-500/20",
+  info: "bg-info-50 text-info-500 ring-1 ring-info-500/20",
+  dark: "bg-white/10 text-ink-100 ring-1 ring-white/10",
+};
+
+export function Badge({ tone = "neutral", icon, children, className }: { tone?: BadgeTone; icon?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <span className={clsx("inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap", tones[tone], className)}>
+      {icon}
+      {children}
+    </span>
+  );
+}
+
+/** Business verification indicator. "Verified" means identity checked — not a platform endorsement. */
+export function VerificationBadge({ status, compact }: { status: "unverified" | "pending" | "verified" | "rejected"; compact?: boolean }) {
+  if (status === "verified") {
+    return compact ? (
+      <BadgeCheck className="size-[1.1em] shrink-0 fill-volt-400 text-ink-950" aria-label="Verified business" />
+    ) : (
+      <Badge tone="success" icon={<BadgeCheck className="size-3.5" aria-hidden />}>Verified business</Badge>
+    );
+  }
+  if (compact) return null;
+  if (status === "pending") return <Badge tone="warning" icon={<Clock3 className="size-3.5" aria-hidden />}>Verification pending</Badge>;
+  if (status === "rejected") return <Badge tone="danger" icon={<ShieldAlert className="size-3.5" aria-hidden />}>Verification declined</Badge>;
+  return <Badge tone="neutral" icon={<ShieldQuestion className="size-3.5" aria-hidden />}>Not verified</Badge>;
+}
+
+export function MilestoneBadge({ milestone }: { milestone: string }) {
+  return <span className="rounded-full bg-ink-100 px-2 py-0.5 text-[10px] font-bold tracking-wide text-ink-500 uppercase">{milestone}</span>;
+}

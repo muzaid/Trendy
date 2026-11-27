@@ -1,0 +1,24 @@
+/** Stable error codes shared by API and clients. */
+export const ErrorCode = {
+  VALIDATION: "validation_failed",
+  UNAUTHENTICATED: "unauthenticated",
+  FORBIDDEN: "forbidden",
+  NOT_FOUND: "not_found",
+  CONFLICT: "conflict",
+  RATE_LIMITED: "rate_limited",
+  AGE_RESTRICTED: "age_restricted",
+  REGION_UNAVAILABLE: "region_unavailable",
+  INTERNAL: "internal_error",
+} as const;
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+export class DomainError extends Error {
+  constructor(
+    public readonly code: ErrorCode,
+    message: string,
+    public readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = "DomainError";
+  }
+}
