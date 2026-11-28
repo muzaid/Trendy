@@ -2,7 +2,7 @@
 
 A global video-commerce, social and **competition** platform. Businesses publish short videos, showcase products and run competitions with ranked prizes **plus a guaranteed reward for every eligible participant** — with every prize tracked from reservation to delivery.
 
-> **Status: Milestones 1–5 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
+> **Status: Milestones 1–6 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
 
 ## Quick start
 
@@ -45,6 +45,9 @@ All use the password `VybeDemo2026!` (defined in [packages/db/src/seed.ts](packa
 | ben@example.com | Consumer · won 3rd place in Trail Story (unclaimed — try claiming it) |
 | tom@example.com | 15-year-old consumer (age-gated features) |
 | trust@vybe.example | VYBE moderator (competition review, dispute queue) |
+| lena@pixelforge.example | Owner · Pixel Forge (try Inbox and Audience & broadcasts) |
+
+Emails in development go to the **mock mailbox at http://localhost:3000/dev/mail** (or your web port). Nothing is really sent.
 
 ## Scripts
 
@@ -135,7 +138,42 @@ Full design: [docs/fulfillment.md](docs/fulfillment.md).
   Sponsor on-time delivery rate appears on business profiles once enough prizes are due.
 - **Notifications:** an in-app bell and a `/notifications` page, deduplicated (email and push in M6).
 
+## What works in Milestone 6 — notifications, inbox & broadcasts
+
+Full design: [docs/messaging.md](docs/messaging.md). Job queue: [ADR 0002](docs/adr/0002-job-queue.md).
+
+- **Notification settings** (`/me/settings/notifications`):
+  - categories × channels (in VYBE and email; push marked "Soon"); security and in-app prize notices are always on;
+  - quiet hours in your own time zone;
+  - a weekly cap on business updates, and marketing-email consent;
+  - your subscriptions and blocked businesses;
+  - a "Recent emails" log showing what was sent or held back, and why.
+- **Delivery pipeline:**
+  - idempotent events, with in-app plus email queued on a durable job queue;
+  - retries with backoff, permanent failures logged;
+  - quiet hours respected; every decision written to a delivery log.
+- **Account emails:**
+  - email confirmation, with a banner and resend;
+  - forgot/reset password (no account enumeration; single-use 30-minute links; signs out everywhere);
+  - change password (signs out other devices);
+  - new-device sign-in alerts.
+- **Inbox:**
+  - people message businesses from their profile (`/inbox`);
+  - businesses reply from **Studio → Inbox**: request/open/assigned/escalated/closed views, assignment, labels, saved replies, escalation to owners, block, response-time metric;
+  - spam limits, and flagged messages held for review.
+- **Broadcasts** (**Studio → Audience & broadcasts**):
+  - sent only to people who tapped **Get updates** (or, for reward and service notices, to competition participants);
+  - the audience estimate, exclusions with reasons, send limits and quiet-hours behaviour are shown before sending;
+  - per-business and per-person frequency caps; never sent to minors; scheduling and cancel;
+  - aggregate delivered/opened/clicked/unsubscribed/reported stats;
+  - recipients can *Stop updates*, *Report spam*, or use one-click email unsubscribe.
+- **Also notified:** comment replies, comments on your business's videos, entry accepted or rejected, competition results, inbox assignments and escalations.
+
 ## Mocked / not yet built (clearly labelled in the UI)
+
+- **Email is mocked**: the `MemoryEmailProvider` shows messages at `/dev/mail` (development only) and sends nothing. Production logs a warning until a real provider (Postmark/SES/Resend) is configured.
+- **Push notifications** arrive with the mobile app. Real-time message delivery is polling-based (15 s) for now.
+- **Region targeting** for broadcasts needs a user region field, which isn't collected yet. Country and language targeting work.
 
 - **Carrier tracking is mocked.** The signed webhook (`POST /webhooks/carrier`) is real, but no carrier is connected. In development, the Studio case sheet has a "Mock carrier — development only" panel that simulates scans through the same code path.
 - Cash-payout prizes can't be claimed in-app until a payment provider is connected. Winners are told to contact the sponsor or support.
@@ -151,7 +189,7 @@ Full design: [docs/fulfillment.md](docs/fulfillment.md).
 - Media is stored on local disk and streamed by the API (with HTTP range support). Production needs object storage + CDN + a transcoding provider (adaptive streaming).
 - Search is Postgres text matching; similarity search is later.
 
-Catalog & analytics (M3) · competition engine (M4) · prize fulfilment & Winners Center (M5) · notification preferences, email/push, inbox, broadcasts, email delivery, password reset (M6) · moderation/admin, KYB verification, live, MFA (M7) · billing, CI, deployment (M8). Disabled controls show which milestone delivers them. See [docs/integrations.md](docs/integrations.md) for the provider adapter plan.
+Catalog & analytics (M3) · competition engine (M4) · prize fulfilment & Winners Center (M5) · notifications, inbox & broadcasts (M6) · push with the mobile app, broadcasts, email delivery, password reset (M6) · moderation/admin, KYB verification, live, MFA (M7) · billing, CI, deployment (M8). Disabled controls show which milestone delivers them. See [docs/integrations.md](docs/integrations.md) for the provider adapter plan.
 
 ## Deployment (outline — finalised in M8)
 

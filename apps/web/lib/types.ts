@@ -127,7 +127,7 @@ export interface PublicBusiness extends BusinessSummary {
   createdAt: string;
   category: { slug: string; name: string } | null;
   stats: { followers: number; videos: number; likes: number };
-  viewer: { following: boolean; isMember: boolean };
+  viewer: { following: boolean; isMember: boolean; subscribed?: boolean; blocked?: boolean; canMessage?: boolean; conversationId?: string | null };
   /** Prize delivery track record; null until enough prizes have come due. */
   prizeReliability: { onTimeRate: number | null; dueCases: number; verifiedCompletions: number; openDisputes: number } | null;
 }

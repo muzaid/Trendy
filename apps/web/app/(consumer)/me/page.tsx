@@ -12,6 +12,7 @@ import { requireMe, serverApi } from "@/lib/server";
 import type { Category, Invitation, VideoDto } from "@/lib/types";
 import { VideoTile } from "@/components/video/video-tile";
 import { Invitations } from "./invitations";
+import { ResendVerification } from "./settings/security";
 
 export const metadata: Metadata = { title: "Your profile" };
 
@@ -28,6 +29,12 @@ export default async function MePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10">
+      {!me.emailVerified && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gold-400/10 px-4 py-3 text-sm ring-1 ring-gold-500/30" role="status">
+          <span className="text-ink-100">Confirm <strong>{me.email}</strong> to get prize, message and security emails.</span>
+          <ResendVerification compact />
+        </div>
+      )}
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-ink-800 to-ink-900 p-6 ring-1 ring-white/10 sm:p-10">
         <div className="absolute -top-24 -right-24 size-72 rounded-full bg-volt-400/10 blur-3xl" aria-hidden />
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">

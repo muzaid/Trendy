@@ -27,7 +27,7 @@ export function hashToken(secret: string, token: string) {
   return createHmac("sha256", secret).update(token).digest("base64url");
 }
 
-function hashIp(secret: string, ip: string) {
+export function hashIp(secret: string, ip: string) {
   return createHash("sha256").update(`${secret}:${ip}`).digest("base64url").slice(0, 22);
 }
 

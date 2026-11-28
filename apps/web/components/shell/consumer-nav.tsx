@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Compass, Home, PlusSquare, Trophy, UserRound } from "lucide-react";
+import { Compass, Home, MessageCircle, PlusSquare, Trophy, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
@@ -29,6 +29,7 @@ export function ConsumerNav({ hasStudio, signedIn }: { hasStudio: boolean; signe
           </nav>
           {signedIn ? (
             <span className="flex items-center gap-2">
+            <Link href="/inbox" aria-label="Inbox" className="grid size-10 place-items-center rounded-full text-ink-100 hover:bg-white/10"><MessageCircle className="size-5" aria-hidden /></Link>
             <NotificationBell />
             <Link href="/studio" className="rounded-full bg-white/5 px-4 py-2 text-sm font-semibold text-ink-100 ring-1 ring-white/10 hover:bg-white/10">
               {hasStudio ? "Business Studio" : "For business"}

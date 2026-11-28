@@ -882,22 +882,200 @@ export const businessFulfillmentMetrics = pgTable("business_fulfillment_metrics"
   computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** In-app notifications (preferences, push and email arrive in M6). Dedupe keys make emission idempotent. */
+/**
+ * Notification events (one per user per event; dedupe keys make emission idempotent). Every event is recorded;
+ * `in_app_visible` is false when the user turned that category off in-app. Channel delivery is logged in
+ * `notification_deliveries`.
+ */
 export const notifications = pgTable(
   "notifications",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     type: text("type").notNull(),
+    category: text("category").notNull().default("business"),
     title: text("title").notNull(),
     body: text("body").notNull().default(""),
     link: text("link"),
     dedupeKey: text("dedupe_key").notNull(),
+    inAppVisible: boolean("in_app_visible").notNull().default(true),
+    broadcastId: uuid("broadcast_id"),
     readAt: timestamp("read_at", { withTimezone: true }),
+    clickedAt: timestamp("clicked_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("notifications_dedupe_uq").on(t.userId, t.dedupeKey), index("notifications_user_idx").on(t.userId, t.createdAt)],
+  (t) => [
+    uniqueIndex("notifications_dedupe_uq").on(t.userId, t.dedupeKey),
+    index("notifications_user_idx").on(t.userId, t.createdAt),
+    index("notifications_broadcast_idx").on(t.broadcastId),
+  ],
 );
+
+// ───────────────────────────── Milestone 6: delivery, preferences, jobs, inbox, broadcasts ─────────────────────────────
+
+export const notificationPreferences = pgTable("notification_preferences", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  /** Partial Preferences (see domain resolvePreferences); locked channels are forced on when read. */
+  prefs: jsonb("prefs").$type<Record<string, unknown>>().notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Delivery log per notification and channel: queued → sent | failed, or suppressed with a reason. */
+export const notificationDeliveries = pgTable(
+  "notification_deliveries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    notificationId: uuid("notification_id").notNull().references(() => notifications.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    channel: text("channel").notNull(), // in_app | email
+    status: text("status").notNull(), // queued | sent | suppressed | failed
+    reason: text("reason"),
+    attempts: integer("attempts").notNull().default(0),
+    providerMessageId: text("provider_message_id"),
+    scheduledFor: timestamp("scheduled_for", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("notification_deliveries_uq").on(t.notificationId, t.channel), index("notification_deliveries_user_idx").on(t.userId, t.createdAt)],
+);
+
+/** Durable job queue (Postgres; claimed with FOR UPDATE SKIP LOCKED). See docs/adr/0002-job-queue.md. */
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    type: text("type").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    status: text("status").notNull().default("queued"), // queued | running | done | dead
+    runAt: timestamp("run_at", { withTimezone: true }).notNull().defaultNow(),
+    attempts: integer("attempts").notNull().default(0),
+    maxAttempts: integer("max_attempts").notNull().default(5),
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    dedupeKey: text("dedupe_key"),
+    ...timestamps,
+  },
+  (t) => [index("jobs_ready_idx").on(t.status, t.runAt), uniqueIndex("jobs_dedupe_uq").on(t.dedupeKey)],
+);
+
+/** Single-use, hashed tokens for email verification and password reset. */
+export const emailTokens = pgTable(
+  "email_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    purpose: text("purpose").notNull(), // verify_email | reset_password
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("email_tokens_hash_uq").on(t.tokenHash), index("email_tokens_user_idx").on(t.userId, t.purpose)],
+);
+
+/** Per-business marketing consent ("Get updates"). Unsubscribed rows are the business's suppression list. */
+export const businessSubscriptions = pgTable(
+  "business_subscriptions",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    status: text("status").notNull(), // subscribed | unsubscribed
+    source: text("source").notNull().default("profile"), // profile | notification | email | block | seed
+    ...timestamps,
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.businessId] }), index("business_subscriptions_biz_idx").on(t.businessId, t.status)],
+);
+
+/** Blocks between a person and a business, by either side. */
+export const businessBlocks = pgTable(
+  "business_blocks",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    blockedBy: text("blocked_by").notNull(), // user | business
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.businessId, t.blockedBy] })],
+);
+
+export const broadcasts = pgTable(
+  "broadcasts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    createdBy: uuid("created_by").notNull().references(() => users.id),
+    type: text("type").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    link: text("link"),
+    audience: jsonb("audience").$type<Record<string, unknown>>().notNull(),
+    consentBasis: text("consent_basis").notNull(), // marketing_opt_in | service_relationship
+    status: text("status").notNull().default("scheduled"), // scheduled | sending | sent | cancelled
+    scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    eligibleCount: integer("eligible_count").notNull().default(0),
+    deliveredCount: integer("delivered_count").notNull().default(0),
+    emailCount: integer("email_count").notNull().default(0),
+    suppressed: jsonb("suppressed").$type<Record<string, number>>().notNull().default({}),
+    opens: integer("opens").notNull().default(0),
+    clicks: integer("clicks").notNull().default(0),
+    unsubscribes: integer("unsubscribes").notNull().default(0),
+    reports: integer("reports").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("broadcasts_business_idx").on(t.businessId, t.scheduledAt), index("broadcasts_due_idx").on(t.status, t.scheduledAt)],
+);
+
+export const conversations = pgTable(
+  "conversations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    subject: text("subject"),
+    /** request (no reply yet) | open | closed | blocked */
+    status: text("status").notNull().default("request"),
+    assignedTo: uuid("assigned_to").references(() => users.id),
+    labels: text("labels").array().notNull().default(sql`'{}'::text[]`),
+    lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+    lastMessageSide: text("last_message_side").notNull().default("user"),
+    userLastReadAt: timestamp("user_last_read_at", { withTimezone: true }),
+    businessLastReadAt: timestamp("business_last_read_at", { withTimezone: true }),
+    firstResponseAt: timestamp("first_response_at", { withTimezone: true }),
+    escalatedAt: timestamp("escalated_at", { withTimezone: true }),
+    unansweredUserMessages: integer("unanswered_user_messages").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("conversations_pair_uq").on(t.businessId, t.userId), index("conversations_business_idx").on(t.businessId, t.lastMessageAt), index("conversations_user_idx").on(t.userId, t.lastMessageAt)],
+);
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    conversationId: uuid("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+    senderUserId: uuid("sender_user_id").notNull().references(() => users.id),
+    side: text("side").notNull(), // user | business
+    body: text("body").notNull(),
+    status: text("status").notNull().default("visible"), // visible | held
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("messages_conversation_idx").on(t.conversationId, t.createdAt)],
+);
+
+export const savedReplies = pgTable("saved_replies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  ...timestamps,
+}, (t) => [index("saved_replies_business_idx").on(t.businessId)]);
+
+export type Conversation = typeof conversations.$inferSelect;
+export type Broadcast = typeof broadcasts.$inferSelect;
+export type Job = typeof jobs.$inferSelect;
 
 export type FulfillmentCase = typeof fulfillmentCases.$inferSelect;
 

@@ -17,6 +17,8 @@ const envSchema = z.object({
   MEDIA_DIR: z.string().default(".data/media"),
   FFMPEG_PATH: z.string().optional(),
   CARRIER_WEBHOOK_SECRET: z.string().optional(),
+  /** Public URL of the web app, used in email links. Defaults to the first WEB_ORIGIN. */
+  PUBLIC_WEB_URL: z.string().url().optional(),
 });
 
 export interface AppConfig {
@@ -32,6 +34,7 @@ export interface AppConfig {
   mediaDir: string;
   ffmpegPath?: string;
   carrierWebhookSecret: string;
+  publicWebUrl: string;
 }
 
 const DEV_ONLY_SECRET = "dev-only-insecure-session-secret-change-me-0000000000";
@@ -56,6 +59,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     rateLimitGlobalPerMin: e.RATE_LIMIT_GLOBAL_PER_MIN,
     mediaDir: e.MEDIA_DIR,
     ffmpegPath: e.FFMPEG_PATH,
+    publicWebUrl: (e.PUBLIC_WEB_URL ?? e.WEB_ORIGIN.split(",")[0]!.trim()).replace(/\/$/, ""),
     carrierWebhookSecret: e.CARRIER_WEBHOOK_SECRET?.trim() || (e.NODE_ENV === "production" ? (() => { throw new Error("CARRIER_WEBHOOK_SECRET is required in production"); })() : "dev-only-carrier-webhook-secret"),
   };
 }

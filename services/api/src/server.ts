@@ -6,6 +6,8 @@ import { loadConfig } from "./config";
 import { createServices } from "./services";
 import { tickCompetitions } from "./modules/competitions/service";
 import { tickFulfillment } from "./modules/fulfillment/service";
+import { startWorker } from "./lib/jobs";
+import { buildJobHandlers } from "./modules/messaging/jobs";
 
 const config = loadConfig();
 dataKey(); // fail fast: production refuses to start without FULFILLMENT_DATA_KEY
@@ -28,8 +30,12 @@ const tick = setInterval(() => {
     .catch((e) => app.log.error({ err: e }, "fulfillment tick failed"));
 }, 60_000);
 
+// Durable job queue worker (emails, broadcast fan-out). Safe to run in several instances.
+const stopWorker = startWorker(handle.db, buildJobHandlers(handle.db, config, services), (msg, err) => app.log.error({ err }, msg));
+
 const shutdown = async () => {
   clearInterval(tick);
+  stopWorker();
   await app.close();
   await handle.close();
   process.exit(0);
@@ -39,5 +45,6 @@ process.on("SIGTERM", shutdown);
 
 await app.listen({ port: config.port, host: config.host });
 app.log.info(
-  `VYBE API ready on http://${config.host}:${config.port} (db: ${handle.driver}, storage: ${services.storage.name}, media processor: ${services.processor.name}, moderation: ${services.moderation.name} [MOCK]) - docs at /api/docs`,
+  `VYBE API ready on http://${config.host}:${config.port} (db: ${handle.driver}, storage: ${services.storage.name}, media processor: ${services.processor.name}, moderation: ${services.moderation.name} [MOCK], email: ${services.email.name}${services.email.name.startsWith("mock") ? " [MOCK - see /dev/mail]" : ""}) - docs at /api/docs`,
 );
+if (config.env === "production" && services.email.name.startsWith("mock")) app.log.warn("EMAIL PROVIDER IS A MOCK: no emails leave this server. Configure a real provider before launch (docs/integrations.md).");

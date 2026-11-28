@@ -19,13 +19,9 @@ export const REWARD_CLAIM_DAYS = 30;
 
 export interface PrivateData { shipping?: ShippingAddress; deliveryEmail?: string; note?: string; code?: string; codeInstructions?: string }
 
-// ── Notifications (in-app; idempotent by dedupe key) ──
-
-export async function notify(db: Tx, userIds: string[], n: { type: string; title: string; body?: string; link?: string; dedupeKey: string }) {
-  for (const userId of [...new Set(userIds)]) {
-    await db.insert(notifications).values({ userId, type: n.type, title: n.title, body: n.body ?? "", link: n.link ?? null, dedupeKey: n.dedupeKey }).onConflictDoNothing();
-  }
-}
+// ── Notifications: preference-aware pipeline (in-app + queued email), idempotent by dedupe key ──
+export { notify } from "../../lib/notify";
+import { notify } from "../../lib/notify";
 
 export async function fulfillmentTeam(db: Tx, businessId: string) {
   const rows = await db.select({ userId: businessMembers.userId, role: businessMembers.role }).from(businessMembers)

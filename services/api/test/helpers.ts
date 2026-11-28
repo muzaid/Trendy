@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildApp, type App } from "../src/app";
-import { loadConfig } from "../src/config";
+import { loadConfig, type AppConfig } from "../src/config";
 import { NoopProcessor, type MediaProcessor } from "../src/media/processor";
 import type { AppServices } from "../src/modules/types";
 import { createServices } from "../src/services";
@@ -13,6 +13,7 @@ export interface TestCtx {
   app: App;
   handle: DbHandle;
   services: AppServices;
+  config: AppConfig;
   mediaRoot: string;
   close(): Promise<void>;
 }
@@ -31,7 +32,7 @@ export async function setup(opts: { processor?: "detect" | MediaProcessor } = {}
   const app = await buildApp({ db: handle.db, config, services });
   await app.ready();
   return {
-    app, handle, services, mediaRoot: join(root, "media"),
+    app, handle, services, config, mediaRoot: join(root, "media"),
     close: async () => { await app.close(); await handle.close(); rmSync(root, { recursive: true, force: true }); },
   };
 }

@@ -1,4 +1,4 @@
-import { auditLogs, businessFulfillmentMetrics, businessFollows, businessMembers, businesses, categories, userProfiles, users, videos } from "@vybe/db";
+import { auditLogs, businessBlocks, businessFulfillmentMetrics, businessFollows, businessSubscriptions, conversations, businessMembers, businesses, categories, userProfiles, users, videos } from "@vybe/db";
 import {
   canAssignRole, canRemoveMember, createBusinessSchema, DomainError, effectivePermissions, ErrorCode,
   evaluateAccountAgeGate, inviteMemberSchema, reliability, RESERVED_SLUGS, slugify, updateBusinessSchema, updateMemberSchema,
@@ -95,6 +95,9 @@ export const businessRoutes: ModulePlugin = async (app, { db }) => {
       db.select({ n: sql<number>`count(*)::int`, likes: sql<number>`coalesce(sum(${videos.likeCount}),0)::int` }).from(videos)
         .where(and(eq(videos.businessId, b.id), eq(videos.status, "published"), eq(videos.moderationStatus, "approved"), eq(videos.visibility, "public"))),
     ]);
+    const [sub] = req.user ? await db.select().from(businessSubscriptions).where(and(eq(businessSubscriptions.businessId, b.id), eq(businessSubscriptions.userId, req.user.id))).limit(1) : [];
+    const blocks = req.user ? await db.select().from(businessBlocks).where(and(eq(businessBlocks.businessId, b.id), eq(businessBlocks.userId, req.user.id))) : [];
+    const [conv] = req.user ? await db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.businessId, b.id), eq(conversations.userId, req.user.id))).limit(1) : [];
     const [metrics] = await db.select().from(businessFulfillmentMetrics).where(eq(businessFulfillmentMetrics.businessId, b.id));
     const rel = metrics ? reliability(metrics) : { show: false, onTimeRate: null };
     const [membership] = req.user
@@ -108,7 +111,10 @@ export const businessRoutes: ModulePlugin = async (app, { db }) => {
         verificationStatus: b.verificationStatus, createdAt: b.createdAt,
         category: row.category ? { slug: row.category.slug, name: row.category.name } : null,
         stats: { followers: followers?.n ?? 0, videos: published?.n ?? 0, likes: published?.likes ?? 0 },
-        viewer: { following: (following?.n ?? 0) > 0, isMember: !!membership },
+        viewer: {
+          following: (following?.n ?? 0) > 0, isMember: !!membership, subscribed: sub?.status === "subscribed",
+          blocked: blocks.some((x) => x.blockedBy === "user"), canMessage: !blocks.length, conversationId: conv?.id ?? null,
+        },
         // Shown only once there are enough prizes due to be meaningful (see domain reliability()).
         prizeReliability: rel.show && metrics ? { onTimeRate: rel.onTimeRate, dueCases: metrics.dueCases, verifiedCompletions: metrics.verifiedCompletions, openDisputes: metrics.openDisputes } : null,
       },

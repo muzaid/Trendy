@@ -8,3 +8,4 @@ export * from "./content";
 export * from "./catalog";
 export * from "./competition";
 export * from "./fulfillment";
+export * from "./messaging";

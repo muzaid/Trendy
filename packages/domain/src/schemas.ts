@@ -2,8 +2,8 @@ import { z } from "zod";
 import { COUNTRY_CODES } from "./countries";
 import { BUSINESS_PERMISSIONS, BUSINESS_ROLES } from "./permissions";
 
-const email = z.string().trim().toLowerCase().email("Enter a valid email address").max(254);
-const password = z
+export const emailField = z.string().trim().toLowerCase().email("Enter a valid email address").max(254);
+export const passwordField = z
   .string()
   .min(10, "Use at least 10 characters")
   .max(200, "Password is too long")
@@ -15,8 +15,8 @@ const url = z.string().trim().url("Enter a full URL including https://").max(500
 );
 
 export const registerSchema = z.object({
-  email,
-  password,
+  email: emailField,
+  password: passwordField,
   displayName: z.string().trim().min(2, "Name is too short").max(50),
   handle: z
     .string()
@@ -34,7 +34,7 @@ export const registerSchema = z.object({
 export type RegisterInput = z.input<typeof registerSchema>;
 
 export const loginSchema = z.object({
-  email,
+  email: emailField,
   password: z.string().min(1, "Enter your password").max(200),
 });
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -63,7 +63,7 @@ export const createBusinessSchema = z.object({
   tagline: z.string().trim().max(120).optional(),
   description: z.string().trim().max(2000).optional(),
   websiteUrl: url.optional(),
-  contactEmail: email.optional(),
+  contactEmail: emailField.optional(),
 });
 export type CreateBusinessInput = z.infer<typeof createBusinessSchema>;
 
@@ -73,7 +73,7 @@ export const updateBusinessSchema = z.object({
   tagline: z.string().trim().max(120).nullable().optional(),
   description: z.string().trim().max(2000).nullable().optional(),
   websiteUrl: url.nullable().optional(),
-  contactEmail: email.nullable().optional(),
+  contactEmail: emailField.nullable().optional(),
   logoUrl: url.nullable().optional(),
   coverUrl: url.nullable().optional(),
 });
@@ -87,7 +87,7 @@ const overrides = z
   })
   .optional();
 
-export const inviteMemberSchema = z.object({ email, role: assignableRole, permissionOverrides: overrides });
+export const inviteMemberSchema = z.object({ email: emailField, role: assignableRole, permissionOverrides: overrides });
 export type InviteMemberInput = z.infer<typeof inviteMemberSchema>;
 
 export const updateMemberSchema = z

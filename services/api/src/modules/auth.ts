@@ -3,13 +3,14 @@ import { getDummyHash, hashPassword, verifyPassword } from "@vybe/db/password";
 import { DomainError, ErrorCode, evaluateAccountAgeGate, getCountry, loginSchema, registerSchema } from "@vybe/domain";
 import { eq, sql } from "drizzle-orm";
 import { conflict } from "../lib/errors";
-import { createSession, requireUser, revokeSession, SESSION_COOKIE } from "../lib/session";
+import { createSession, hashIp, requireUser, revokeSession, SESSION_COOKIE } from "../lib/session";
+import { newSignInAlert, sendVerificationEmail } from "./account";
 import { buildMe } from "./me-view";
 import type { ModulePlugin } from "./types";
 
 const LEGAL_VERSION = "2026-11";
 
-export const authRoutes: ModulePlugin = async (app, { db, config }) => {
+export const authRoutes: ModulePlugin = async (app, { db, config, services }) => {
   const authLimit = { rateLimit: { max: config.rateLimitAuthPerMin, timeWindow: "1 minute" } };
 
   app.post("/auth/register", { config: authLimit, schema: { tags: ["auth"], body: registerSchema } }, async (req, reply) => {
@@ -48,6 +49,7 @@ export const authRoutes: ModulePlugin = async (app, { db, config }) => {
     });
 
     await createSession(db, config, req, reply, userId);
+    await sendVerificationEmail(db, config, services, { id: userId, email: input.email }, (e) => req.log.warn({ err: e }, "verification email failed"));
     return reply.status(201).send({ user: await buildMe(db, userId) });
   });
 
@@ -61,6 +63,7 @@ export const authRoutes: ModulePlugin = async (app, { db, config }) => {
       throw new DomainError(ErrorCode.FORBIDDEN, "This account is unavailable. Contact support if you think this is a mistake.");
     }
     await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+    await newSignInAlert(db, user.id, req.headers["user-agent"], hashIp(config.sessionSecret, req.ip));
     await createSession(db, config, req, reply, user.id);
     return { user: await buildMe(db, user.id) };
   });

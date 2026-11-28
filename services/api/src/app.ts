@@ -27,6 +27,9 @@ import { fulfillmentRoutes } from "./modules/fulfillment/routes";
 import { fulfillmentAdminRoutes } from "./modules/fulfillment/admin";
 import { winnerRoutes } from "./modules/winners";
 import { notificationRoutes } from "./modules/notifications";
+import { accountRoutes } from "./modules/account";
+import { broadcastRoutes } from "./modules/messaging/broadcasts";
+import { inboxRoutes } from "./modules/messaging/inbox";
 
 export interface AppDeps {
   db: Db;
@@ -104,6 +107,9 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
       await v1.register(fulfillmentAdminRoutes, deps);
       await v1.register(winnerRoutes, deps);
       await v1.register(notificationRoutes, deps);
+      await v1.register(accountRoutes, deps);
+      await v1.register(broadcastRoutes, deps);
+      await v1.register(inboxRoutes, deps);
     },
     { prefix: "/api/v1" },
   );

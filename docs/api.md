@@ -135,6 +135,43 @@ Design: [fulfillment.md](fulfillment.md).
 
 `GET /businesses/:slug` gained `prizeReliability`. It is null until 3 prizes are due.
 
+## Implemented (M6)
+
+Design: [messaging.md](messaging.md). The brief's `GET /notifications` and `PATCH /notification-preferences` map to `/me/notifications` and `/me/notification-preferences`, and `GET /business/inbox` maps to `/businesses/:id/inbox`.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/me/notification-preferences` | session | Resolved preferences, categories, channels (push unavailable), marketing consent, subscriptions, blocks |
+| PATCH | `/me/notification-preferences` | session | Partial channels, quiet hours (HH:MM + IANA zone), weekly cap, `marketingEmail` (writes a consent record) |
+| GET | `/me/notification-deliveries` | session | Your last 30 email deliveries and suppression reasons |
+| GET | `/me/notifications` | session | Only in-app-visible items; `fromBusiness` on broadcasts |
+| POST | `/me/notifications/:id/read`, `/click`, `/unsubscribe`, `/report` | owner | Aggregate opens/clicks; stop updates; report → moderation case |
+| PUT | `/businesses/:id/subscription` | session | `{ subscribed }` — "Get updates" (marketing opt-in) |
+| DELETE | `/businesses/:id/block` | session | Unblock a business you blocked |
+| POST | `/unsubscribe` | signed token | Human confirm page backend |
+| POST | `/unsubscribe/one-click?token=` | signed token | RFC 8058 List-Unsubscribe-Post (form body) |
+| GET | `/dev/mail` | **development only** | MOCK email outbox |
+| POST | `/auth/verify-email`, `/auth/resend-verification` | token / session | Single-use, 48 h |
+| POST | `/auth/forgot-password` | — | Always 202 with the same body |
+| POST | `/auth/reset-password` | token | Single-use, 30 min; revokes all sessions |
+| POST | `/me/password` | session | Current password required; revokes other sessions |
+| GET | `/businesses/:id/broadcasts` | `audience.broadcast` | History with aggregate stats, limits, eligible competitions |
+| POST | `/businesses/:id/broadcasts/estimate` | `audience.broadcast` | Counts only: segment, eligible, exclusions by reason, limits |
+| POST | `/businesses/:id/broadcasts` | `audience.broadcast` | Moderated; limits enforced under a row lock; queued for `scheduledAt` |
+| GET | `/broadcasts/:id` | `audience.broadcast` | Refreshes stats |
+| POST | `/broadcasts/:id/cancel` | `audience.broadcast` | Scheduled only |
+| POST | `/businesses/:id/conversations` | session (not team) | Start or continue; spam limits; moderation |
+| GET | `/me/conversations` | session | Your threads with unread flags |
+| GET | `/conversations/:id` | participant / `inbox.reply` | Marks read for your side; held messages visible to sender only |
+| POST | `/conversations/:id/messages` | participant / `inbox.reply` | Unanswered cap for people |
+| POST | `/conversations/:id/block`, `/unblock`, `/report` | participant / `inbox.reply` | Block from either side |
+| PATCH | `/conversations/:id` | `inbox.reply` | status, assignment (inbox teammates only), labels |
+| POST | `/conversations/:id/escalate` | `inbox.reply` | Notifies owners/admins; audited |
+| GET | `/businesses/:id/inbox?view=` | `inbox.reply` | requests/open/mine/escalated/closed/blocked + counts + metrics |
+| GET/POST | `/businesses/:id/saved-replies` · DELETE `/saved-replies/:id` | `inbox.reply` | Up to 50 |
+
+`GET /businesses/:slug` gained `viewer.subscribed`, `viewer.blocked`, `viewer.canMessage` and `viewer.conversationId`.
+
 ## Planned
 
-Follows the Build Brief §6 and §16.4: campaigns/competitions/entries/results/rewards (M4), notification preferences/broadcasts/inbox (M6), reports & admin moderation (M7).
+Follows the Build Brief §6 and §16.4: campaigns/competitions/entries/results/rewards (M4), reports & admin moderation (M7).

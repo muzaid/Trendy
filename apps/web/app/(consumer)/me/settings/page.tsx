@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import { requireMe, serverApi } from "@/lib/server";
 import type { Category } from "@/lib/types";
 import { ProfileForm } from "./profile-form";
+import { AccountSecurity } from "./security";
 
-export const metadata: Metadata = { title: "Edit profile" };
+export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const me = await requireMe("/me/settings");
   const { data: categories } = await serverApi<{ data: Category[] }>("/categories");
   return (
     <div className="mx-auto max-w-2xl px-5 py-10">
-      <h1 className="font-display text-3xl font-bold">Edit profile</h1>
+      <h1 className="font-display text-3xl font-bold">Settings</h1>
       <p className="mt-2 text-ink-300">Signed in as {me.email}</p>
       <ProfileForm me={me} categories={categories.filter((c) => !c.restricted)} />
+      <AccountSecurity email={me.email} emailVerified={me.emailVerified} />
     </div>
   );
 }

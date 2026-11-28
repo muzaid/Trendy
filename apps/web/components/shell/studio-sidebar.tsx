@@ -36,8 +36,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Engage",
     items: [
-      { label: "Audience & broadcasts", icon: Megaphone, milestone: "M6" },
-      { label: "Inbox", icon: Inbox, milestone: "M6" },
+      { label: "Audience & broadcasts", icon: Megaphone, href: "/broadcasts" },
+      { label: "Inbox", icon: Inbox, href: "/inbox" },
       { label: "Live events", icon: Radio, milestone: "M7" },
       { label: "Billing", icon: CreditCard, milestone: "M8" },
     ],
@@ -110,7 +110,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
             </div>
           ))}
         </nav>
-        <p className="px-3 pt-4 text-[11px] leading-relaxed text-ink-500">Sections marked M6–M8 are scheduled milestones.</p>
+        <p className="px-3 pt-4 text-[11px] leading-relaxed text-ink-500">Sections marked M7–M8 are scheduled milestones.</p>
       </aside>
 
       <div className="sticky top-0 z-20 bg-ink-950 text-ink-100 lg:hidden">
@@ -120,7 +120,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
           <NotificationBell />
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3" aria-label="Studio">
-          {[...GROUPS[0]!.items, ...GROUPS[1]!.items.slice(0, 5)].map((it) => link(it, true))}
+          {[...GROUPS[0]!.items, ...GROUPS[1]!.items.slice(0, 5), ...GROUPS[2]!.items.filter((i) => i.href !== undefined)].map((it) => link(it, true))}
         </nav>
       </div>
     </>

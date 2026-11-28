@@ -5,11 +5,13 @@ import type { AppConfig } from "../config";
 import type { ModerationProvider } from "../media/moderation";
 import type { MediaProcessor } from "../media/processor";
 import type { MediaStorage } from "../media/storage";
+import type { EmailProvider } from "../email/provider";
 
 export interface AppServices {
   storage: MediaStorage;
   processor: MediaProcessor;
   moderation: ModerationProvider;
+  email: EmailProvider;
 }
 
 export interface ModuleOpts {

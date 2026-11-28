@@ -10,7 +10,7 @@ The authoritative specifications are the two source documents supplied by the pr
 | Business profile & Studio (§4) | M1 ✅ shell/profile/team, M3 content/catalog/analytics |
 | Video publishing, ads, product & checkout (§5) | M2, M3, M7 (ads); native checkout = Release 2 |
 | Competition system — flagship (§6) | M4 |
-| Broadcasts (§7) and notifications (§8) | M6 |
+| Broadcasts (§7) and notifications (§8) | M6 ✅ (see [messaging.md](messaging.md)) |
 | Analytics (§9) | M3 onward |
 | Design system (§10) | M1 ✅ foundation, extended every milestone |
 | Safety, privacy, compliance (§11) | Continuous; see [security-and-compliance.md](security-and-compliance.md) |

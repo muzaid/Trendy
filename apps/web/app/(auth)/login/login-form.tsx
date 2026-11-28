@@ -60,7 +60,7 @@ export function LoginForm({ next, showDemo }: { next: string; showDemo: boolean 
           {(p) => <Input {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!errors.password} />}
         </Field>
         <Button type="submit" size="lg" loading={loading} className="w-full">Log in</Button>
-        <p className="text-center text-[13px] text-ink-400">Password reset arrives with email delivery in Milestone 6.</p>
+        <p className="text-center text-sm"><Link href="/forgot-password" className="font-semibold text-ink-300 hover:text-white hover:underline">Forgot your password?</Link></p>
       </form>
 
       {showDemo && (

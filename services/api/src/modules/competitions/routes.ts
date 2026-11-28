@@ -16,6 +16,7 @@ import type { ModulePlugin } from "../types";
 import { hydrate, publicEligibility, videoSelect } from "../videos/query";
 import { loadProducts, publicProduct } from "../catalog/service";
 import { createReservations } from "../fulfillment/service";
+import { notify } from "../../lib/notify";
 import {
   coverUrl, entrantFor, entryCounts, finalize, loadFull, publicPrize, publicReward, rulesOf, runLaunchCheck, saveDraft, snapshotRules, sponsorOf,
   syncClock, toDraft, type FullCompetition,
@@ -234,6 +235,10 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
     if (to === "rejected" && (!req.body.reason || req.body.reason.length < 5)) throw invalid("Give the entrant a reason for rejecting their entry.", [{ path: "reason", message: "Required" }]);
     await db.update(competitionEntries).set({ status: to, rejectionReason: to === "rejected" ? req.body.reason! : null, reviewedBy: req.user!.id, reviewedAt: new Date() }).where(eq(competitionEntries.id, e.id));
     await audit(db, req, { action: `entry.${to}`, targetType: "competition_entry", targetId: e.id, businessId: f.c.businessId, metadata: { competitionId: f.c.id, from: e.status } });
+    await notify(db, [e.userId], {
+      type: `entry.${to}`, title: to === "accepted" ? `Your entry to ${f.c.title} was accepted` : `Your entry to ${f.c.title} wasn't accepted`,
+      body: to === "rejected" ? `Reason: ${req.body.reason}` : "Good luck!", link: "/me/entries", dedupeKey: `entry:${e.id}:${to}`,
+    });
     return { status: to };
   });
 
@@ -268,7 +273,11 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
     const f = await load(req.params.id);
     await manageAccess(req, f);
     const res = await finalize(db, f.c.id, req.user!.id, { awards: req.body.awards });
-    if (!res.alreadyFinalized) await audit(db, req, { action: "competition.finalized", targetType: "competition", targetId: f.c.id, businessId: f.c.businessId, metadata: res as Record<string, unknown> });
+    if (!res.alreadyFinalized) {
+      await audit(db, req, { action: "competition.finalized", targetType: "competition", targetId: f.c.id, businessId: f.c.businessId, metadata: res as Record<string, unknown> });
+      const entrants = await db.selectDistinct({ userId: competitionEntries.userId }).from(competitionEntries).where(and(eq(competitionEntries.competitionId, f.c.id), eq(competitionEntries.status, "accepted")));
+      await notify(db, entrants.map((x) => x.userId), { type: "competition.results", title: `Results are in: ${f.c.title}`, body: "See the winners and how you placed.", link: `/c/${f.c.id}`, dedupeKey: `results:${f.c.id}` });
+    }
     return res;
   });
 

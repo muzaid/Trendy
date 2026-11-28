@@ -1,5 +1,5 @@
 import {
-  businessFollows, businesses, comments, moderationCases, userProfiles, videoLikes, videoMetricsDaily, videoSaves, videoViewDedupe, videos,
+  businessFollows, businessMembers, businesses, comments, moderationCases, userProfiles, videoLikes, videoMetricsDaily, videoSaves, videoViewDedupe, videos,
 } from "@vybe/db";
 import { commentSchema, reportSchema, viewEventSchema } from "@vybe/domain";
 import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
@@ -10,6 +10,7 @@ import { forbidden, invalid, notFound } from "../lib/errors";
 import { requireBusinessAccess, requireUser, type AnyRequest } from "../lib/session";
 import type { ModulePlugin } from "./types";
 import { bumpBusiness } from "../lib/metrics";
+import { notify } from "../lib/notify";
 import { decodeCursor, encodeCursor, hydrate, publicEligibility, videoSelect } from "./videos/query";
 
 const idParam = z.object({ id: z.string().uuid() });
@@ -33,6 +34,25 @@ export const socialRoutes: ModulePlugin = async (app, { db, config, services }) 
     if (delta > 0) {
       await db.insert(videoMetricsDaily).values({ videoId, day: today(), [col]: 1 })
         .onConflictDoUpdate({ target: [videoMetricsDaily.videoId, videoMetricsDaily.day], set: { [col]: sql`${videoMetricsDaily[col]} + 1` } });
+    }
+  }
+
+  /** Replies notify the parent comment's author; comments on a business video notify its content team. */
+  async function notifyComment(videoId: string, commentId: string, authorId: string, authorName: string, body: string, parentId: string | null) {
+    const [v] = await db.select({ ownerUserId: videos.ownerUserId, businessId: videos.businessId }).from(videos).where(eq(videos.id, videoId));
+    const preview = body.slice(0, 120);
+    if (parentId) {
+      const [parent] = await db.select({ userId: comments.userId }).from(comments).where(eq(comments.id, parentId));
+      if (parent && parent.userId !== authorId) {
+        await notify(db, [parent.userId], { type: "social.reply", title: `${authorName} replied to your comment`, body: preview, link: `/v/${videoId}`, dedupeKey: `reply:${commentId}` });
+      }
+    }
+    if (v?.businessId) {
+      const team = await db.select({ userId: businessMembers.userId }).from(businessMembers)
+        .where(and(eq(businessMembers.businessId, v.businessId), eq(businessMembers.status, "active"), inArray(businessMembers.role, ["owner", "admin", "manager", "content_editor"])));
+      await notify(db, team.map((t) => t.userId).filter((id) => id !== authorId), { type: "social.comment", title: `${authorName} commented on your video`, body: preview, link: `/v/${videoId}`, dedupeKey: `comment:${commentId}` });
+    } else if (v && v.ownerUserId !== authorId && !parentId) {
+      await notify(db, [v.ownerUserId], { type: "social.comment", title: `${authorName} commented on your video`, body: preview, link: `/v/${videoId}`, dedupeKey: `comment:${commentId}` });
     }
   }
 
@@ -104,8 +124,10 @@ export const socialRoutes: ModulePlugin = async (app, { db, config, services }) 
     if (verdict.status === "rejected") throw invalid("This comment goes against our community guidelines.");
     const status = verdict.status === "flagged" ? "hidden" : "visible";
     const [created] = await db.insert(comments).values({ videoId: req.params.id, userId: user.id, parentId: req.body.parentId ?? null, body: req.body.body, status }).returning();
-    if (status === "visible") await bumpMetric(req.params.id, "comments", 1);
-    else await db.insert(moderationCases).values({ targetType: "comment", targetId: created!.id, source: "automated", reason: verdict.reason ?? "flagged" });
+    if (status === "visible") {
+      await bumpMetric(req.params.id, "comments", 1);
+      await notifyComment(req.params.id, created!.id, user.id, user.displayName, req.body.body, req.body.parentId ?? null);
+    } else await db.insert(moderationCases).values({ targetType: "comment", targetId: created!.id, source: "automated", reason: verdict.reason ?? "flagged" });
     return reply.status(201).send({
       comment: {
         id: created!.id, body: created!.body, createdAt: created!.createdAt, parentId: created!.parentId, status,

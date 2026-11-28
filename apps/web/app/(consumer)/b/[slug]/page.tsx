@@ -17,6 +17,7 @@ import { VideoTile } from "@/components/video/video-tile";
 import { compact } from "@/lib/format";
 import { serverApi, ServerApiError } from "@/lib/server";
 import type { FeedPage, ProductDto, PublicBusiness } from "@/lib/types";
+import { BusinessActions } from "@/components/business/business-actions";
 
 async function load(slug: string) {
   try {
@@ -71,11 +72,14 @@ export default async function BusinessProfile({ params, searchParams }: { params
             {b.prizeReliability && <> · <span className="text-ink-200" title={`${b.prizeReliability.dueCases} prizes due in the last 180 days; ${b.prizeReliability.verifiedCompletions} delivered with carrier or winner confirmation`}>{b.prizeReliability.onTimeRate}% of prizes delivered on time</span></>}
           </p>
         </div>
-        <div className="flex items-center gap-3 pb-1">
+        <div className="flex flex-wrap items-center gap-3 pb-1">
           {b.viewer.isMember ? (
             <ButtonLink href={`/studio/${b.id}`} variant="secondary" icon={<Settings2 className="size-4" aria-hidden />}>Manage in Studio</ButtonLink>
           ) : (
-            <FollowButton businessId={b.id} name={b.name} initialFollowing={b.viewer.following} initialFollowers={b.stats.followers} />
+            <>
+              <FollowButton businessId={b.id} name={b.name} initialFollowing={b.viewer.following} initialFollowers={b.stats.followers} />
+              <BusinessActions businessId={b.id} name={b.name} subscribed={!!b.viewer.subscribed} canMessage={b.viewer.canMessage !== false} conversationId={b.viewer.conversationId ?? null} />
+            </>
           )}
         </div>
       </div>
