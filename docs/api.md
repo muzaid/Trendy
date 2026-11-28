@@ -215,6 +215,8 @@ Also: `GET /feed?tab=for_you` may include one item with `sponsored: { campaignId
 
 Every response carries `x-request-id` (a valid incoming one is reused).
 
+Video items (feed, profiles, search, saved) include `competition: { id, title, status, endAt, business } | null`. It's set when the video is an accepted entry in a running or finished public competition, so clients can label entries.
+
 ## Planned
 
 Payouts and charging through a payment provider; push notification registration for the mobile app.

@@ -256,6 +256,14 @@ describe("public surfaces & seed", () => {
   it("Competitions feed tab shows accepted entries of live competitions", async () => {
     const { data } = (await req("GET", "/feed?tab=competitions&limit=20")).json();
     expect(data.length).toBeGreaterThan(0);
+    // Every item says which competition it was entered in, so the card can label it.
+    for (const v of data) expect(v.competition).toMatchObject({ id: expect.any(String), title: expect.any(String), business: { name: expect.any(String) } });
+    // Elsewhere, only entries are labelled: anything not on this tab is either an ordinary video or an entry in a finished competition.
+    const trending = (await req("GET", "/feed?tab=trending&limit=20")).json().data as { id: string; competition: { status: string } | null }[];
+    const entryIds = new Set(data.map((v: { id: string }) => v.id));
+    const others = trending.filter((t) => !entryIds.has(t.id));
+    expect(others.some((v) => v.competition === null)).toBe(true);
+    for (const v of others) if (v.competition) expect(v.competition.status).toBe("finalized");
   });
 
   it("minors can't enter 18+ competitions", async () => {

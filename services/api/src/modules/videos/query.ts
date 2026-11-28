@@ -1,5 +1,5 @@
 import {
-  businessFollows, businesses, categories, mediaAssets, userProfiles, users, videoLikes, videoSaves, videos, type Db,
+  businessFollows, businesses, categories, competitionEntries, competitions, mediaAssets, userProfiles, users, videoLikes, videoSaves, videos, type Db,
 } from "@vybe/db";
 import { and, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -119,12 +119,38 @@ export function toVideoDto(r: VideoRow, state: ViewerState, viewer: SessionUser 
 
 export type VideoDto = ReturnType<typeof toVideoDto>;
 
+/** Public competition statuses in which an accepted entry is shown as one. */
+const ENTRY_VISIBLE_STATUSES = ["active", "submission_closed", "judging", "finalized"] as const;
+
+export interface EntryCompetition { id: string; title: string; status: (typeof ENTRY_VISIBLE_STATUSES)[number]; endAt: Date | null; business: { name: string; slug: string } }
+
+/** For each video that is an accepted entry in a public competition, the competition it was entered in. */
+async function entryCompetitions(db: Db, videoIds: string[]) {
+  const out = new Map<string, EntryCompetition>();
+  if (videoIds.length === 0) return out;
+  const rows = await db
+    .select({ videoId: competitionEntries.videoId, id: competitions.id, title: competitions.title, status: competitions.status, endAt: competitions.endAt, businessName: businesses.name, businessSlug: businesses.slug })
+    .from(competitionEntries)
+    .innerJoin(competitions, eq(competitions.id, competitionEntries.competitionId))
+    .innerJoin(businesses, eq(businesses.id, competitions.businessId))
+    .where(and(inArray(competitionEntries.videoId, videoIds), eq(competitionEntries.status, "accepted"), inArray(competitions.status, [...ENTRY_VISIBLE_STATUSES])))
+    .orderBy(competitions.endAt);
+  for (const r of rows) {
+    // A video can only be entered once per competition; if it's in several, prefer one that's still running.
+    const prev = out.get(r.videoId);
+    if (prev && prev.status !== "finalized") continue;
+    out.set(r.videoId, { id: r.id, title: r.title, status: r.status as EntryCompetition["status"], endAt: r.endAt, business: { name: r.businessName, slug: r.businessSlug } });
+  }
+  return out;
+}
+
 export async function hydrate(db: Db, viewer: SessionUser | null, rows: VideoRow[]) {
-  const [state, tags] = await Promise.all([
+  const [state, tags, entries] = await Promise.all([
     loadViewerState(db, viewer, rows),
     taggedProducts(db, rows.filter((r) => r.v.businessId).map((r) => r.v.id), viewer?.country ?? null),
+    entryCompetitions(db, rows.map((r) => r.v.id)),
   ]);
-  return rows.map((r) => ({ ...toVideoDto(r, state, viewer), products: tags.get(r.v.id) ?? [] }));
+  return rows.map((r) => ({ ...toVideoDto(r, state, viewer), products: tags.get(r.v.id) ?? [], competition: entries.get(r.v.id) ?? null }));
 }
 
 // Opaque cursors

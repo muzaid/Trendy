@@ -103,6 +103,8 @@ export interface VideoDto {
   business: { id: string; name: string; slug: string; logoUrl: string | null; verificationStatus: BusinessSummary["verificationStatus"]; country: string; category: string | null } | null;
   viewer: { liked: boolean; saved: boolean; followingBusiness: boolean; isOwner: boolean };
   products: ProductDto[];
+  /** Set when this video is an accepted entry in a public competition. */
+  competition?: { id: string; title: string; status: "active" | "submission_closed" | "judging" | "finalized"; endAt: string | null; business: { name: string; slug: string } } | null;
 }
 
 export interface StudioVideo extends VideoDto {

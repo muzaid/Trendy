@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Bookmark, Heart, Link2, MessageCircle, MoreHorizontal, Play, RotateCcw, Share2, ShoppingBag, Volume2, VolumeX } from "lucide-react";
+import { Bookmark, Heart, Link2, MessageCircle, MoreHorizontal, Play, RotateCcw, Share2, ShoppingBag, Trophy, Volume2, VolumeX } from "lucide-react";
 import { priceLabel } from "@/components/product/product-card";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +40,10 @@ function Caption({ text, expanded, onToggle }: { text: string; expanded: boolean
     </p>
   );
 }
+
+const ENTRY_STATUS: Record<NonNullable<VideoDto["competition"]>["status"], string> = {
+  active: "Open now", submission_closed: "Judging", judging: "Judging", finalized: "Results out",
+};
 
 export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; active: boolean; preload: boolean; cb: SlideCallbacks }) {
   const toast = useToast();
@@ -257,6 +261,16 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
               <span className="inline-block rounded-md bg-gold-400 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-950 uppercase">{v.sponsored.label}</span>
               <Link href="/ads/library" className="text-[11px] text-white/70 underline hover:text-white">Why am I seeing this?</Link>
             </span>
+          )}
+          {v.competition && (
+            <Link
+              href={`/c/${v.competition.id}`}
+              className="inline-flex max-w-full items-center gap-2 rounded-full bg-black/45 py-1 pr-3 pl-1 text-[12.5px] text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-black/60"
+            >
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-volt-400 text-ink-950"><Trophy className="size-3.5" aria-hidden /></span>
+              <span className="truncate"><span className="font-semibold">Entry</span> · {v.competition.title}</span>
+              <span className="shrink-0 text-white/75">{ENTRY_STATUS[v.competition.status]}</span>
+            </Link>
           )}
           {v.isSponsored && !v.sponsored && <span className="inline-block rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-950 uppercase">Paid partnership</span>}
           {(v.products?.length ?? 0) > 0 && (
