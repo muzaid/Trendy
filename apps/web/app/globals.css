@@ -38,6 +38,8 @@
   --color-warning-500: #f59e0b;
   --color-warning-50: #fef5e6;
   --color-danger-500: #f0484e;
+  /* Solid danger fill that keeps white text at 4.5:1+ (badges like LIVE). */
+  --color-danger-600: #c9262e;
   --color-danger-50: #fdecec;
   --color-info-500: #4c8dff;
   --color-info-50: #ebf2ff;
@@ -74,6 +76,18 @@
   body { @apply bg-ink-950 text-ink-50 font-sans; }
   :focus-visible { outline: 2px solid var(--color-volt-400); outline-offset: 2px; border-radius: 6px; }
   ::selection { background: var(--color-volt-400); color: var(--color-ink-950); }
+  /* Secondary text meets WCAG AA (4.5:1) on every surface: lighter on dark pages, darker on light ones. */
+  body { --color-ink-400: #9ea3c0; --color-ink-500: #868cad; }
+  /* Light surfaces: darker greys and status colours so text on white/tints stays at 4.5:1+. */
+  .theme-light, .surface-light {
+    --color-ink-400: #5c6282; --color-ink-500: #4b5172;
+    --color-success-500: #0f7a4f; --color-warning-500: #9a5800; --color-danger-500: #c9262e; --color-info-500: #1d5fb0;
+  }
+  /* Dark panels inside light pages (Studio sidebar, admin header, dark dialogs) get the dark-surface values back. */
+  .theme-dark {
+    --color-ink-400: #9ea3c0; --color-ink-500: #868cad;
+    --color-success-500: #1fbf7f; --color-warning-500: #f59e0b; --color-danger-500: #f0484e; --color-info-500: #4c8dff;
+  }
   .theme-light { @apply bg-ink-50 text-ink-900; }
   .theme-light :focus-visible { outline-color: var(--color-ink-900); }
 }

@@ -4,11 +4,12 @@ import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import type { Db } from "@vybe/db";
-import Fastify, { type FastifyServerOptions } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
 import { jsonSchemaTransform, serializerCompiler, validatorCompiler, type ZodTypeProvider } from "fastify-type-provider-zod";
 import { randomUUID } from "node:crypto";
 import type { AppConfig } from "./config";
 import { forbidden, registerErrorHandler } from "./lib/errors";
+import { registerObservability, requestIdFrom } from "./lib/observability";
 import { resolveSession, SESSION_COOKIE } from "./lib/session";
 import { authRoutes } from "./modules/auth";
 import { businessRoutes } from "./modules/businesses";
@@ -33,6 +34,7 @@ import { trustRoutes } from "./modules/trust/routes";
 import { storyRoutes } from "./modules/stories";
 import { liveRoutes } from "./modules/live";
 import { adRoutes } from "./modules/ads";
+import { billingRoutes } from "./modules/billing";
 import { broadcastRoutes } from "./modules/messaging/broadcasts";
 import { inboxRoutes } from "./modules/messaging/inbox";
 
@@ -46,15 +48,16 @@ const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export async function buildApp({ db, config, services }: AppDeps, opts: FastifyServerOptions = {}) {
   const app = Fastify({
-    genReqId: () => randomUUID(),
-    trustProxy: true,
+    genReqId: (req) => requestIdFrom(req.headers["x-request-id"], randomUUID),
+    // Only trust X-Forwarded-For from known proxies, otherwise clients could spoof their IP and dodge rate limits.
+    trustProxy: typeof config.trustProxy === "number" ? ((_addr: string, hop: number) => hop < (config.trustProxy as number)) : config.trustProxy,
     bodyLimit: 1_000_000,
     logger:
       config.env === "test"
         ? false
         : {
             level: config.env === "production" ? "info" : "debug",
-            redact: ["req.headers.cookie", "req.headers.authorization", "res.headers['set-cookie']"],
+            redact: ["req.headers.cookie", "req.headers.authorization", "req.headers['x-vybe-signature']", "res.headers['set-cookie']"],
             ...(config.env === "development" ? { transport: { target: "pino-pretty", options: { singleLine: true } } } : {}),
           },
     ...opts,
@@ -63,6 +66,7 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   registerErrorHandler(app);
+  registerObservability(app as unknown as FastifyInstance, db, config);
 
   await app.register(helmet, { contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "same-site" } });
   await app.register(cookie);
@@ -120,6 +124,7 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
       await v1.register(storyRoutes, deps);
       await v1.register(liveRoutes, deps);
       await v1.register(adRoutes, deps);
+      await v1.register(billingRoutes, deps);
       await v1.register(broadcastRoutes, deps);
       await v1.register(inboxRoutes, deps);
     },

@@ -2,7 +2,7 @@
 
 A global video-commerce, social and **competition** platform. Businesses publish short videos, showcase products and run competitions with ranked prizes **plus a guaranteed reward for every eligible participant** — with every prize tracked from reservation to delivery.
 
-> **Status: Milestones 1–7 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
+> **Status: Milestones 1–8 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads; hardening, CI, staging artifacts, billing statements & mobile kickoff). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
 
 ## Quick start
 
@@ -203,15 +203,36 @@ Full design: [docs/trust-and-safety.md](docs/trust-and-safety.md).
   - 3 per person per day, paced evenly, stopping at the budget;
   - stats per campaign, and a public **ad library** (`/ads/library`).
 
+## What works in Milestone 8 — hardening, CI, staging & mobile kickoff
+
+- **Security review** ([docs/security-review.md](docs/security-review.md)):
+  - client IPs can no longer be spoofed through `X-Forwarded-For` (`TRUST_PROXY`);
+  - production cookies are `Secure` by default;
+  - production refuses to start without `DATABASE_URL`;
+  - Content-Security-Policy on every page, and HSTS in production.
+- **Observability:**
+  - `x-request-id` on every response;
+  - readiness check `/api/v1/health/ready` (database and job queue);
+  - Prometheus metrics at `/api/v1/metrics` (token-protected in production).
+- **Accessibility:** axe WCAG 2.1 AA audit with 0 violations across consumer, Studio and admin pages ([docs/accessibility.md](docs/accessibility.md)).
+- **Performance:** a repeatable latency check (`pnpm --filter @vybe/api perf`), and the ad-serving fix ([docs/performance.md](docs/performance.md)).
+- **CI** (`.github/workflows/ci.yml`):
+  - typecheck, tests, web build and dependency audit;
+  - the API suite on real Postgres 16;
+  - Docker image builds.
+- **Staging artifacts:** Dockerfiles, `docker-compose.staging.yml` and a runbook ([docs/deployment.md](docs/deployment.md)). **Nothing is deployed.**
+- **Billing statements** (**Studio → Billing**): monthly ad spend per campaign and day. Marked "Not charged" because no payment provider is connected.
+- **Mobile app kickoff** (`apps/mobile`, Expo): feed, log in with two-step verification, and rewards. **Not installed or run yet**; see [apps/mobile/README.md](apps/mobile/README.md).
+
 ## Mocked / not yet built (clearly labelled in the UI)
 
 - **Live video is mocked**: `MockLiveProvider` loops one of the business's videos and the room says "Simulated stream (mock provider)". Chat and safety tools are real. A real provider (Mux, IVS, Cloudflare Stream) plugs into `LiveProvider`.
-- **Ad billing is mocked**: spend is calculated and shown, no charges are made (Milestone 8). Pricing is a fixed CPM; auctions come later.
+- **Ad billing is not connected to a payment provider**: monthly statements are calculated and shown in Studio → Billing, but nothing is charged. Pricing is a fixed CPM; auctions come later.
 - **Business verification is manual**: there's no automated KYB/document provider yet.
 - Staff MFA is **not enforced in development** by default (`REQUIRE_STAFF_MFA=true` turns it on); the admin header says so.
 
 - **Email is mocked**: the `MemoryEmailProvider` shows messages at `/dev/mail` (development only) and sends nothing. Production logs a warning until a real provider (Postmark/SES/Resend) is configured.
-- **Push notifications** arrive with the mobile app. Real-time message delivery is polling-based (15 s) for now.
+- **Push notifications** need the mobile app to be finished and an APNs/FCM adapter. Real-time message delivery is polling-based (15 s) for now.
 - **Region targeting** for broadcasts needs a user region field, which isn't collected yet. Country and language targeting work.
 
 - **Carrier tracking is mocked.** The signed webhook (`POST /webhooks/carrier`) is real, but no carrier is connected. In development, the Studio case sheet has a "Mock carrier — development only" panel that simulates scans through the same code path.
@@ -230,6 +251,7 @@ Full design: [docs/trust-and-safety.md](docs/trust-and-safety.md).
 
 Catalog & analytics (M3) · competition engine (M4) · prize fulfilment & Winners Center (M5) · notifications, inbox & broadcasts (M6) · Trust & Safety, MFA, stories, live & ads (M7) · billing, CI, deployment, accessibility pass (M8) · push with the mobile app, broadcasts, email delivery, password reset (M6) · moderation/admin, KYB verification, live, MFA (M7) · billing, CI, deployment (M8). Disabled controls show which milestone delivers them. See [docs/integrations.md](docs/integrations.md) for the provider adapter plan.
 
-## Deployment (outline — finalised in M8)
+## Deployment
 
-Set `DATABASE_URL` to a managed PostgreSQL, `SESSION_SECRET` (32+ random bytes), `COOKIE_SECURE=true`, `NODE_ENV=production`, `WEB_ORIGIN` to the public web origin and `API_ORIGIN` (for the web app) to the internal API URL. Run `pnpm db:migrate` on deploy. Never use the demo seed in production.
+See [docs/deployment.md](docs/deployment.md) for the staging runbook (Docker, TLS, backups, rollback). In short: 
+set `DATABASE_URL` to a managed PostgreSQL, `SESSION_SECRET` (32+ random bytes), `FULFILLMENT_DATA_KEY`, `CARRIER_WEBHOOK_SECRET`, `METRICS_TOKEN`, `NODE_ENV=production`, `WEB_ORIGIN` to the public web origin and `API_ORIGIN` (for the web app) to the internal API URL. Run `pnpm db:migrate` on deploy. Never use the demo seed in production.

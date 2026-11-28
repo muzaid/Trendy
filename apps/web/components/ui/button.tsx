@@ -13,7 +13,7 @@ const variants: Record<Variant, string> = {
   primary: "bg-volt-400 text-ink-950 hover:bg-volt-300 hover:shadow-glow",
   secondary: "bg-ink-800 text-ink-50 ring-1 ring-white/10 hover:bg-ink-700",
   ghost: "text-current hover:bg-current/[0.08]",
-  danger: "bg-danger-500 text-white hover:brightness-110",
+  danger: "bg-danger-600 text-white hover:brightness-110",
   gold: "bg-gold-400 text-ink-950 hover:bg-gold-300",
   "outline-light": "bg-white text-ink-900 ring-1 ring-ink-200 hover:ring-ink-300 hover:bg-ink-50",
 };

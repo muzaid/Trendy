@@ -35,9 +35,10 @@ export function PolicyMatrix({ data }: { data: PolicyData }) {
                 const cell = c.policies[f.key] ?? null;
                 return (
                   <td key={f.key} className="px-3 py-2">
-                    <button onClick={() => setEdit({ country: c, feature: f, cell })} aria-label={`${c.name} — ${f.label}: ${cell ? (cell.enabled ? "on" : "off") : "not set"}`}
+                    <button onClick={() => setEdit({ country: c, feature: f, cell })}
                       className={clsx("flex w-full flex-col items-start rounded-xl px-2.5 py-1.5 text-left ring-1 hover:ring-ink-300",
                         !cell ? "bg-ink-50 text-ink-400 ring-ink-100" : cell.enabled ? "bg-success-50 text-success-500 ring-success-500/20" : "bg-danger-50 text-danger-500 ring-danger-500/20")}>
+                      <span className="sr-only">{c.name}, {f.label}: </span>
                       <span className="font-semibold">{!cell ? "Not set" : cell.enabled ? "On" : "Off"}{cell?.minAge != null && ` · ${cell.minAge}+`}</span>
                       {cell && <span className="text-[11px] text-ink-500">v{cell.version}</span>}
                     </button>

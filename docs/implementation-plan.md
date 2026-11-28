@@ -34,7 +34,7 @@ VYBE BUSINESS is a discovery-first video social-commerce platform with three aud
 | Realtime / live | `RealtimeProvider` + `LiveVideoProvider` adapters (M6+) | Chat, live signals, streaming vendor swappable. |
 | Auth | First-party email+password (scrypt), opaque server-side sessions in httpOnly SameSite cookies, CSRF-safe same-origin proxy. Adapter seam for OIDC/managed identity; MFA/step-up for business payouts & admin (M6) | No third-party dependency needed to run; secure defaults. |
 | Payments / payouts | `PaymentProvider` adapter (mock in dev, e.g. Stripe Connect later). Never store card/bank data | Seller-of-record decision still open. |
-| Observability | Pino structured logs + request IDs now; OpenTelemetry + error tracking in M7 | |
+| Observability | Pino structured logs, `x-request-id`, readiness check and Prometheus metrics (M8). OpenTelemetry tracing and error tracking later | |
 
 ```
 apps/web            Next.js — consumer, /studio, /admin route groups
@@ -103,7 +103,7 @@ Original identity — **"Ink & Volt"**: deep ink/navy foundations, a single elec
 | **M5 ✅** | **Prize fulfillment**: reservations, claims, fulfillment state machine, evidence adapter, receipt confirmation, disputes, overdue escalation, ledger; **Winners & Rewards Center** | Brief §16.5 tests pass. |
 | **M6 ✅** | Notifications & preferences, inbox, broadcasts with consent/frequency/quiet hours, background jobs (Postgres queue — [ADR 0002](adr/0002-job-queue.md); Redis adapter later), email verification & password reset | Delivery logs, opt-outs, rate limits enforced. |
 | **M7 ✅** | Moderation/admin, policy engine UI, appeals, MFA for admin/payouts, stories, live (adapter), ads v1 | Report → decision flow; policy gates enforced. |
-| M8 | Accessibility & performance pass, CI, observability, security review, staging deploy, Expo mobile app kickoff | CI green, docs complete. |
+| **M8 ✅** | Accessibility & performance pass, CI, observability, security review, staging deploy artifacts (not deployed), billing statements, Expo mobile app kickoff (scaffold) | CI defined; docs complete. |
 
 The blueprint's M4/M5 (competitions & fulfillment) are scheduled immediately after the minimum content loop because they are the product's core; nothing in them is dropped.
 

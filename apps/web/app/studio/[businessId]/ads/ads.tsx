@@ -62,7 +62,7 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
 
   return (
     <div className="space-y-6">
-      <Alert kind="info" title="Billing isn't connected yet">Spend is calculated and shown here, but no charges are made until billing arrives (Milestone 8). Pricing in this version: a fixed rate per 1,000 impressions.</Alert>
+      <Alert kind="info" title="Billing isn't connected yet">Spend is calculated and shown here and on your Billing statements, but nothing is charged until a payment provider is connected. Pricing in this version: a fixed rate per 1,000 impressions.</Alert>
       <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
         <Panel title="New campaign">
           {!eligible ? (

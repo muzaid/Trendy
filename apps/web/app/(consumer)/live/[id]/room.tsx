@@ -90,7 +90,7 @@ export function LiveRoom({ id, initial, signedIn }: { id: string; initial: RoomD
             </div>
           )}
           <div className="absolute top-3 left-3 flex flex-wrap gap-2">
-            {live && <span className="inline-flex items-center gap-1 rounded-full bg-danger-500 px-2.5 py-1 text-xs font-bold text-white"><Radio className="size-3" aria-hidden />LIVE</span>}
+            {live && <span className="inline-flex items-center gap-1 rounded-full bg-danger-600 px-2.5 py-1 text-xs font-bold text-white"><Radio className="size-3" aria-hidden />LIVE</span>}
             {live && <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white"><Users className="size-3" aria-hidden />{e.viewers}</span>}
             {e.ageRestricted && <span className="rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white">18+</span>}
             {e.simulated && live && <span className="inline-flex items-center gap-1 rounded-full bg-warning-500 px-2.5 py-1 text-xs font-bold text-ink-950"><FlaskConical className="size-3" aria-hidden />Simulated stream (mock provider)</span>}
@@ -109,7 +109,7 @@ export function LiveRoom({ id, initial, signedIn }: { id: string; initial: RoomD
             <Link href={`/p/${pinned.id}`} className="flex items-center gap-3 rounded-2xl bg-white/95 p-2.5 text-ink-950">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {pinned.images[0] && <img src={pinned.images[0].url} alt="" className="size-12 rounded-xl object-cover" />}
-              <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-ink-500">Pinned</span><span className="block truncate font-semibold">{pinned.title}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-ink-600">Pinned</span><span className="block truncate font-semibold">{pinned.title}</span></span>
               <span className="font-semibold">{price(pinned)}</span>
             </Link>
           )}

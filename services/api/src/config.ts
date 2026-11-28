@@ -11,7 +11,8 @@ const envSchema = z.object({
   COOKIE_SECURE: z
     .enum(["true", "false"])
     .optional()
-    .transform((v) => v === "true"),
+    // Unset stays undefined so the production default (Secure cookies) applies.
+    .transform((v) => (v === undefined ? undefined : v === "true")),
   RATE_LIMIT_AUTH_PER_MIN: z.coerce.number().int().min(1).default(10),
   RATE_LIMIT_GLOBAL_PER_MIN: z.coerce.number().int().min(1).default(600),
   MEDIA_DIR: z.string().default(".data/media"),
@@ -21,6 +22,11 @@ const envSchema = z.object({
   PUBLIC_WEB_URL: z.string().url().optional(),
   /** Require an authenticator (TOTP) for platform staff. Defaults to on in production, off in development and tests. */
   REQUIRE_STAFF_MFA: z.enum(["true", "false"]).optional(),
+  /** Bearer token for GET /api/v1/metrics (required to expose metrics in production). */
+  METRICS_TOKEN: z.string().min(16).optional(),
+  /** Proxies allowed to set X-Forwarded-For: "loopback" (default: the web app proxy on the same host), a hop count, or comma-separated IPs/CIDRs. */
+  TRUST_PROXY: z.string().optional(),
+  DATABASE_URL: z.string().optional(),
 });
 
 export interface AppConfig {
@@ -38,6 +44,16 @@ export interface AppConfig {
   carrierWebhookSecret: string;
   publicWebUrl: string;
   requireStaffMfa: boolean;
+  metricsToken?: string;
+  trustProxy: string | number | boolean;
+}
+
+function parseTrustProxy(v: string | undefined): string | number | boolean {
+  const s = v?.trim();
+  if (!s) return "loopback";
+  if (s === "false") return false;
+  if (/^[0-9]+$/.test(s)) return Number(s);
+  return s;
 }
 
 const DEV_ONLY_SECRET = "dev-only-insecure-session-secret-change-me-0000000000";
@@ -50,6 +66,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     secret = DEV_ONLY_SECRET;
   }
   if (e.NODE_ENV === "production" && secret.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
+  // The embedded PGlite database is for development and tests only.
+  if (e.NODE_ENV === "production" && !e.DATABASE_URL?.trim()) throw new Error("DATABASE_URL is required in production");
   return {
     env: e.NODE_ENV,
     port: e.API_PORT,
@@ -62,6 +80,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     rateLimitGlobalPerMin: e.RATE_LIMIT_GLOBAL_PER_MIN,
     mediaDir: e.MEDIA_DIR,
     ffmpegPath: e.FFMPEG_PATH,
+    metricsToken: e.METRICS_TOKEN,
+    trustProxy: parseTrustProxy(e.TRUST_PROXY),
     requireStaffMfa: e.REQUIRE_STAFF_MFA ? e.REQUIRE_STAFF_MFA === "true" : e.NODE_ENV === "production",
     publicWebUrl: (e.PUBLIC_WEB_URL ?? e.WEB_ORIGIN.split(",")[0]!.trim()).replace(/\/$/, ""),
     carrierWebhookSecret: e.CARRIER_WEBHOOK_SECRET?.trim() || (e.NODE_ENV === "production" ? (() => { throw new Error("CARRIER_WEBHOOK_SECRET is required in production"); })() : "dev-only-carrier-webhook-secret"),

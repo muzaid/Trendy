@@ -36,7 +36,7 @@ export async function serveAd(db: Db, viewer: SessionUser | null, excludeVideoId
   if (age < AD_LIMITS.minAge) return null;
   const policies = await db.select().from(countryPolicies).where(eq(countryPolicies.featureKey, "ads"));
   if (!evaluatePolicy(policies, viewer.country, "ads", age, now).allowed) return null;
-  await settle(db, now);
+  // No blanket write per feed request: exhausted campaigns are completed lazily below (and by settle() on listings).
   const day = today(now);
   const candidates = await db.select({ c: adCampaigns, spentToday: sql<number>`coalesce(${adDaily.spentMilli}, 0)` })
     .from(adCampaigns).leftJoin(adDaily, and(eq(adDaily.campaignId, adCampaigns.id), eq(adDaily.day, day)))
@@ -50,6 +50,7 @@ export async function serveAd(db: Db, viewer: SessionUser | null, excludeVideoId
   for (const { c, spentToday } of candidates) {
     if (excludeVideoIds.includes(c.videoId)) continue;
     if ((seen.find((s) => s.campaignId === c.id)?.count ?? 0) >= AD_LIMITS.frequencyPerUserPerDay) continue;
+    if (spentMinor(c) >= c.budgetMinor) { await db.update(adCampaigns).set({ status: "completed" }).where(and(eq(adCampaigns.id, c.id), eq(adCampaigns.status, "active"))); continue; }
     if (!canServe({ status: c.status, startAt: c.startAt, endAt: c.endAt, budgetMinor: c.budgetMinor, spentMinor: spentMinor(c), spentTodayMinor: Math.floor(Number(spentToday) / 1000) }, now)) continue;
     // Own team's ads aren't shown to them (they'd inflate their own numbers).
     const [member] = await db.select({ id: businessMembers.id }).from(businessMembers)

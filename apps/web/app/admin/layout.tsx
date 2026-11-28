@@ -15,7 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const blocked = mfa.requiredForStaff && (!mfa.enabled || !mfa.verifiedForStaff);
   return (
     <div className="theme-light min-h-dvh">
-      <header className="bg-ink-950 text-white">
+      <header className="theme-dark bg-ink-950 text-white">
         <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-5 py-2">
           <Link href="/admin/moderation" className="flex items-center gap-2"><LogoMark size={26} /><span className="font-display font-extrabold">VYBE <span className="text-[10px] tracking-[0.2em] text-gold-400 uppercase">Trust &amp; Safety</span></span></Link>
           <AdminNav />

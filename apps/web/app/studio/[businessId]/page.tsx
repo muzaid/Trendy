@@ -133,9 +133,9 @@ export default async function Overview({ params }: { params: Promise<{ businessI
         <Panel title="Coming to your Studio">
           <ul className="space-y-4 text-sm">
             {[
-              [CreditCard, "Billing & invoices for ads", "M8"],
-              [Gift, "Payment provider for cash prizes", "M8"],
-              [Package, "Mobile app kickoff", "M8"],
+              [CreditCard, "Charging ad spend (statements are live)", "Needs provider"],
+              [Gift, "Payment provider for cash prizes", "Needs provider"],
+              [Package, "Mobile app & push notifications", "In progress"],
             ].map(([Icon, label, m]) => {
               const I = Icon as typeof Trophy;
               return (

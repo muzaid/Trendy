@@ -47,7 +47,7 @@ export default async function AdLibraryPage({ searchParams }: { searchParams: Pr
         <ul className="mt-6 grid gap-4 sm:grid-cols-2">
           {data.map((a) => (
             <li key={a.id} className="flex gap-4 rounded-3xl bg-white/[0.03] p-4 ring-1 ring-white/10">
-              <Link href={`/v/${a.creative.videoId}`} className="h-36 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-800">
+              <Link href={`/v/${a.creative.videoId}`} aria-label={`Watch the ad video from ${a.advertiser.name}`} className="h-36 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-800">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {a.creative.posterUrl && <img src={a.creative.posterUrl} alt="" className="size-full object-cover" />}
               </Link>

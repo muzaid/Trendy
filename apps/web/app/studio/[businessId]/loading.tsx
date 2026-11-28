@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/feedback";
 
 export default function Loading() {
   return (
-    <div aria-busy="true" aria-label="Loading">
+    <div role="status" aria-busy="true" aria-label="Loading">
       <Skeleton className="h-4 w-32" />
       <Skeleton className="mt-3 h-9 w-80" />
       <div className="mt-8 grid gap-6 lg:grid-cols-3">

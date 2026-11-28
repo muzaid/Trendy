@@ -5,7 +5,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "./client";
 import {
-  adCampaigns, appeals, businesses, comments, competitions, enforcementActions, liveEvents, liveMessages, mediaAssets, moderationCases, products, stories, videos,
+  adCampaigns, adDaily, appeals, businesses, comments, competitions, enforcementActions, liveEvents, liveMessages, mediaAssets, moderationCases, products, stories, videos,
 } from "./schema";
 
 const H = 3_600_000;
@@ -73,11 +73,18 @@ export async function seedTrust(db: Db, userIds: Map<string, string>, log: (m: s
   const [nVideo] = await db.select().from(videos).where(and(eq(videos.businessId, northwind.id), eq(videos.status, "published"), eq(videos.moderationStatus, "approved"))).limit(1);
   const [sVideo] = await db.select().from(videos).where(and(eq(videos.businessId, saffron.id), eq(videos.status, "published"), eq(videos.moderationStatus, "approved"))).limit(1);
   if (nVideo) {
-    await db.insert(adCampaigns).values({
+    const [nc] = await db.insert(adCampaigns).values({
       businessId: northwind.id, createdBy: northwind.ownerUserId, name: "Trail shell — winter push", objective: "views", videoId: nVideo.id, currency: "USD", budgetMinor: 10000,
       spentMilli: 1_850_000, impressions: 3700, clicks: 96, startAt: new Date(now - 2 * 24 * H), endAt: new Date(now + 12 * 24 * H), countries: ["US", "GB", "DE"], minAge: 18,
       status: "active", reviewedBy: uid("mod"), reviewedAt: new Date(now - 2 * 24 * H),
-    });
+    }).returning();
+    // Daily delivery rows that add up to the campaign totals (used by Studio charts and billing statements).
+    const day = (d: number) => new Date(now - d * 24 * H).toISOString().slice(0, 10);
+    await db.insert(adDaily).values([
+      { campaignId: nc!.id, day: day(2), impressions: 1400, clicks: 35, spentMilli: 700_000 },
+      { campaignId: nc!.id, day: day(1), impressions: 1600, clicks: 41, spentMilli: 800_000 },
+      { campaignId: nc!.id, day: day(0), impressions: 700, clicks: 20, spentMilli: 350_000 },
+    ]);
   }
   if (sVideo) {
     await db.insert(adCampaigns).values({

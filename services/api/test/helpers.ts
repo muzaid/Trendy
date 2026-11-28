@@ -1,5 +1,7 @@
 import { createDb, type DbHandle } from "@vybe/db";
 import { DEMO_PASSWORD, seed } from "@vybe/db/seed";
+import { sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,11 +21,32 @@ export interface TestCtx {
 }
 
 /**
- * Fresh in-memory Postgres + temp media directory per test file.
- * `processor: "detect"` uses ffmpeg when installed; default is a no-op processor for speed/portability.
+ * A fresh database per test file: in-memory PGlite by default, or — when TEST_DATABASE_URL points at a Postgres
+ * server (CI) — a throwaway database created on that server and dropped afterwards, so locking/concurrency code
+ * is exercised on real Postgres too.
  */
+async function freshDatabase(): Promise<{ handle: DbHandle; drop(): Promise<void> }> {
+  const serverUrl = process.env.TEST_DATABASE_URL?.trim();
+  if (!serverUrl) return { handle: createDb({ pgliteDir: "memory://" }), drop: async () => {} };
+  const name = `vybe_test_${randomBytes(6).toString("hex")}`;
+  const admin = createDb({ databaseUrl: serverUrl });
+  await admin.db.execute(sql.raw(`create database ${name}`));
+  await admin.close();
+  const url = new URL(serverUrl);
+  url.pathname = `/${name}`;
+  return {
+    handle: createDb({ databaseUrl: url.toString() }),
+    drop: async () => {
+      const a = createDb({ databaseUrl: serverUrl });
+      await a.db.execute(sql.raw(`drop database if exists ${name} with (force)`));
+      await a.close();
+    },
+  };
+}
+
+/** Fresh database + temp media directory per test file. `processor: "detect"` uses ffmpeg when installed. */
 export async function setup(opts: { processor?: "detect" | MediaProcessor; env?: Record<string, string> } = {}): Promise<TestCtx> {
-  const handle = createDb({ pgliteDir: "memory://" });
+  const { handle, drop } = await freshDatabase();
   await handle.migrate();
   const root = mkdtempSync(join(tmpdir(), "vybe-test-"));
   await seed(handle.db, { mediaDir: "media", rootDir: root });
@@ -33,7 +56,7 @@ export async function setup(opts: { processor?: "detect" | MediaProcessor; env?:
   await app.ready();
   return {
     app, handle, services, config, mediaRoot: join(root, "media"),
-    close: async () => { await app.close(); await handle.close(); rmSync(root, { recursive: true, force: true }); },
+    close: async () => { await app.close(); await handle.close(); await drop(); rmSync(root, { recursive: true, force: true }); },
   };
 }
 

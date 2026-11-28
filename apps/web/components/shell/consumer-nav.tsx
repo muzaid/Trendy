@@ -23,7 +23,7 @@ export function ConsumerNav({ hasStudio, signedIn }: { hasStudio: boolean; signe
     <>
       <header className="sticky top-0 z-30 bg-ink-950/80 shadow-[0_1px_0_rgb(255_255_255/0.05)] backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <Link href={signedIn ? "/feed" : "/"} aria-label="VYBE home"><Logo /></Link>
+          <Link href={signedIn ? "/feed" : "/"}><Logo /><span className="sr-only"> — home</span></Link>
           <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
             {ITEMS.map((it) => <NavItem key={it.label} item={it} active={isActive(it.href)} layout="row" />)}
           </nav>

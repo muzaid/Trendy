@@ -41,7 +41,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { label: "Audience & broadcasts", icon: Megaphone, href: "/broadcasts" },
       { label: "Inbox", icon: Inbox, href: "/inbox" },
       { label: "Live events", icon: Radio, href: "/live" },
-      { label: "Billing", icon: CreditCard, milestone: "M8" },
+      { label: "Billing", icon: CreditCard, href: "/billing" },
     ],
   },
 ];
@@ -88,9 +88,9 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
 
   return (
     <>
-      <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col bg-ink-950 p-4 text-ink-100 lg:flex">
+      <aside className="theme-dark sticky top-0 hidden h-dvh w-72 shrink-0 flex-col bg-ink-950 p-4 text-ink-100 lg:flex">
         <div className="flex items-center justify-between">
-          <Link href="/me" className="flex items-center gap-2.5 px-2 py-2" aria-label="VYBE — back to your profile">
+          <Link href="/me" className="flex items-center gap-2.5 px-2 py-2" aria-label="VYBE Studio — back to your profile">
             <LogoMark size={28} />
             <span className="font-display text-base font-extrabold">VYBE <span className="text-[10px] font-bold tracking-[0.2em] text-volt-400 uppercase">Studio</span></span>
           </Link>
@@ -112,12 +112,11 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
             </div>
           ))}
         </nav>
-        <p className="px-3 pt-4 text-[11px] leading-relaxed text-ink-500">Billing arrives in Milestone 8.</p>
       </aside>
 
-      <div className="sticky top-0 z-20 bg-ink-950 text-ink-100 lg:hidden">
+      <div className="theme-dark sticky top-0 z-20 bg-ink-950 text-ink-100 lg:hidden">
         <div className="flex items-center gap-3 px-4 py-3">
-          <Link href="/me" aria-label="VYBE — back to your profile"><LogoMark size={28} /></Link>
+          <Link href="/me" aria-label="VYBE Studio — back to your profile"><LogoMark size={28} /></Link>
           <Link href="/studio" className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</Link>
           <NotificationBell />
         </div>

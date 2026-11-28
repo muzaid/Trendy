@@ -14,7 +14,7 @@ export function LiveCard({ e }: { e: LiveCardData }) {
   return (
     <Link href={`/live/${e.id}`} className={clsx("block rounded-3xl p-4 ring-1 transition hover:bg-white/[0.06]", live ? "bg-danger-500/10 ring-danger-500/30" : "bg-white/[0.03] ring-white/10")}>
       <div className="flex items-center gap-2 text-xs font-semibold">
-        {live ? <span className="inline-flex items-center gap-1 rounded-full bg-danger-500 px-2 py-0.5 text-white"><Radio className="size-3" aria-hidden />LIVE</span>
+        {live ? <span className="inline-flex items-center gap-1 rounded-full bg-danger-600 px-2 py-0.5 text-white"><Radio className="size-3" aria-hidden />LIVE</span>
           : e.status === "ended" ? <span className="text-ink-400">Ended · <LocalTime iso={e.scheduledAt} style="date" /></span>
             : <span className="inline-flex items-center gap-1 text-ink-300"><CalendarClock className="size-3.5" aria-hidden /><LocalTime iso={e.scheduledAt} /></span>}
         {e.ageRestricted && <span className="rounded-full bg-white/10 px-2 py-0.5 text-ink-200">18+</span>}

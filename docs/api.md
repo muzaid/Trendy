@@ -205,6 +205,16 @@ Design: [trust-and-safety.md](trust-and-safety.md). The brief's `GET /admin/mode
 
 Also: `GET /feed?tab=for_you` may include one item with `sponsored: { campaignId, label }`, and `POST /reports` accepts `story`, `live_event`, `live_message` and `ad`.
 
+## Implemented (M8)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/health/ready` | — | 200 when the database answers and the oldest due job is under 15 min old; otherwise 503 |
+| GET | `/metrics` | `Authorization: Bearer METRICS_TOKEN` | Prometheus text. Open in development without a token; 404 in production without one |
+| GET | `/businesses/:id/billing` | `business.billing.manage` | Plan, payment provider status (not connected) and monthly ad statements with per-campaign lines |
+
+Every response carries `x-request-id` (a valid incoming one is reused).
+
 ## Planned
 
-Follows the Build Brief §6 and §16.4: campaigns/competitions/entries/results/rewards (M4), billing, payouts and the payment provider (M8).
+Payouts and charging through a payment provider; push notification registration for the mobile app.

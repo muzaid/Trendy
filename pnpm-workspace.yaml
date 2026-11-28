@@ -1,5 +1,6 @@
 packages:
-  - "apps/*"
+  # apps/mobile (Expo) is intentionally outside the workspace: it installs separately — see apps/mobile/README.md.
+  - "apps/web"
   - "packages/*"
   - "services/*"
 onlyBuiltDependencies:

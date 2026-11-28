@@ -67,7 +67,7 @@ export default async function Landing() {
           </div>
           <div className="relative">
             <PhonePreview />
-            <div className="absolute top-20 -left-4 hidden animate-float rounded-2xl bg-white p-3.5 text-ink-900 shadow-pop [--tilt:-4deg] sm:block lg:-left-10">
+            <div className="surface-light absolute top-20 -left-4 hidden animate-float rounded-2xl bg-white p-3.5 text-ink-900 shadow-pop [--tilt:-4deg] sm:block lg:-left-10">
               <p className="text-[11px] font-semibold tracking-wide text-ink-500 uppercase">Prize status</p>
               <p className="mt-1 flex items-center gap-1.5 text-sm font-bold"><PackageCheck className="size-4 text-success-500" aria-hidden /> Delivered · carrier-confirmed</p>
             </div>
@@ -153,7 +153,7 @@ export default async function Landing() {
 
         {/* Global */}
         <section id="global" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-20 sm:px-8">
-          <div className="flex flex-col items-start justify-between gap-10 rounded-[2rem] bg-white p-8 text-ink-900 sm:p-12 lg:flex-row lg:items-center">
+          <div className="surface-light flex flex-col items-start justify-between gap-10 rounded-[2rem] bg-white p-8 text-ink-900 sm:p-12 lg:flex-row lg:items-center">
             <div className="max-w-xl">
               <p className="flex items-center gap-2 text-sm font-semibold text-ink-500"><Globe2 className="size-4" aria-hidden /> Global by design, locally compliant</p>
               <h2 className="mt-3 font-display text-3xl font-bold text-balance sm:text-4xl">Country rules decide what&apos;s available — age limits, contest mechanics, product categories.</h2>
