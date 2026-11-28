@@ -1,4 +1,4 @@
-import { businessFollows, businesses, categories, products, userProfiles, videoProducts, videos } from "@vybe/db";
+import { businessFollows, businesses, categories, competitionEntries, competitions, products, userProfiles, videoProducts, videos } from "@vybe/db";
 import { COUNTRY_CODES, FEED_TABS, rankScore, searchSchema, trendingScore } from "@vybe/domain";
 import { and, desc, eq, gte, ilike, inArray, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -55,7 +55,10 @@ export const feedRoutes: ModulePlugin = async (app, { db }) => {
     const dealsOnly = tab === "deals"
       ? sql`exists (select 1 from ${videoProducts} vp join ${products} p on p.id = vp.product_id
           where vp.video_id = ${videos.id} and p.status = 'active' and p.policy_status = 'approved' and p.on_sale)`
-      : undefined;
+      : tab === "competitions"
+        ? sql`exists (select 1 from ${competitionEntries} ce join ${competitions} c on c.id = ce.competition_id
+            where ce.video_id = ${videos.id} and ce.status = 'accepted' and c.status in ('active', 'submission_closed', 'judging'))`
+        : undefined;
     const pool = await videoSelect(db)
       .where(and(eligible, dealsOnly, gte(videos.publishedAt, new Date(Date.now() - windowDays * DAY))))
       .orderBy(desc(videos.publishedAt))
@@ -63,7 +66,7 @@ export const feedRoutes: ModulePlugin = async (app, { db }) => {
 
     let interests = new Set<string>();
     let followed = new Set<string>();
-    if (viewer && (tab === "for_you" || tab === "deals")) {
+    if (viewer && (tab === "for_you" || tab === "deals" || tab === "competitions")) {
       const [p] = await db.select({ interests: userProfiles.interests }).from(userProfiles).where(eq(userProfiles.userId, viewer.id));
       interests = new Set(p?.interests ?? []);
       followed = new Set((await db.select({ id: businessFollows.businessId }).from(businessFollows).where(eq(businessFollows.userId, viewer.id))).map((f) => f.id));

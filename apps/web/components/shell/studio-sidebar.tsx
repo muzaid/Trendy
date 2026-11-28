@@ -28,7 +28,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { label: "Content", icon: Clapperboard, href: "/content" },
       { label: "Products", icon: Package, href: "/products" },
       { label: "Analytics", icon: BarChart3, href: "/analytics" },
-      { label: "Competitions", icon: Trophy, milestone: "M4" },
+      { label: "Competitions", icon: Trophy, href: "/competitions" },
       { label: "Prize fulfillment", icon: Gift, milestone: "M5" },
     ],
   },
@@ -106,7 +106,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
             </div>
           ))}
         </nav>
-        <p className="px-3 pt-4 text-[11px] leading-relaxed text-ink-500">Sections marked M4–M8 are scheduled milestones.</p>
+        <p className="px-3 pt-4 text-[11px] leading-relaxed text-ink-500">Sections marked M5–M8 are scheduled milestones.</p>
       </aside>
 
       <div className="sticky top-0 z-20 bg-ink-950 text-ink-100 lg:hidden">
@@ -115,7 +115,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
           <Link href="/studio" className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</Link>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3" aria-label="Studio">
-          {[...GROUPS[0]!.items, ...GROUPS[1]!.items.slice(0, 3)].map((it) => link(it, true))}
+          {[...GROUPS[0]!.items, ...GROUPS[1]!.items.slice(0, 4)].map((it) => link(it, true))}
         </nav>
       </div>
     </>

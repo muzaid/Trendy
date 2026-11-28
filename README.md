@@ -2,7 +2,7 @@
 
 A global video-commerce, social and **competition** platform. Businesses publish short videos, showcase products and run competitions with ranked prizes **plus a guaranteed reward for every eligible participant** — with every prize tracked from reservation to delivery.
 
-> **Status: Milestones 1–3 complete** (foundation; video feed & social; catalog, shoppable videos & analytics). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
+> **Status: Milestones 1–4 complete** (foundation; video feed & social; catalog & analytics; competition engine). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
 
 ## Quick start
 
@@ -92,7 +92,24 @@ docs/               Plan, data model, API, security & compliance, integrations, 
 - **Analytics** (Studio → Analytics, 7/28/90 days): KPI tiles with change vs the previous period and sparklines; daily trend chart (crosshair tooltip, keyboard navigable, table view); top videos and products with click-through rate; follower countries with a privacy threshold (countries with fewer than 5 followers are not broken out); CSV export (audited). The Overview shows a 7-day summary.
 - **Tracking:** profile views, product views, product taps from videos, checkout clicks, follows/unfollows. Unique viewers are counted per day with a hashed key; no raw view logs or IP addresses are stored.
 
+## What works in Milestone 4 — competitions
+
+Full design: [docs/competitions.md](docs/competitions.md).
+
+- **Builder** (Studio → Competitions): a 7-step wizard — basics & schedule, who can enter (countries, age, account age, follow requirement), how to enter (instructions, hashtag, entry limits, video length, featured products), judging (jury rubric, most engagement, or policy-gated random draw), ranked prizes and special awards, the **everyone-wins participant reward** (criteria, cap, committed inventory), and review & launch. A live **launch checklist** and **prize liability** panel show exactly what's missing.
+- **Prize assurance:** prizes are tiered by value. Higher-value prizes need evidence (invoice, inventory photo, funding confirmation) and **VYBE staff review** before going live; verified prizes are labelled “Verified by VYBE”, others “Declared by sponsor”.
+- **Official rules** are generated from the settings, shown before entry, and locked as a version at launch.
+- **Consumer side:** Compete hub (open / upcoming / ended, “open in my country”), competition pages with countdown, prizes, reward, how to enter, how winners are chosen and official rules; a live eligibility check that explains every reason you can't enter; entering with an existing video or by posting a new one; My entries with status, rejection reasons and awards; Competitions feed tab; Competitions tab on business profiles.
+- **Running it:** entry review (accept, or reject with a reason), automatic open/close on schedule (engagement frozen at close), judging with rubric sliders, finalisation with special awards, public results that only name winners who opted in.
+- **Staff review queue** at `/admin/competitions` (moderator/admin accounts only; demo: `trust@vybe.example`).
+- **Seed:** one competition in each state — active (Spice Challenge), finalized with results (Trail Story), scheduled (Cosy Village), in review (Handloom Story Awards) and an incomplete draft (Glow Routine Review).
+
 ## Mocked / not yet built (clearly labelled in the UI)
+
+- **Prize claims, delivery tracking, disputes and the Winners & Rewards Center are Milestone 5.** Winners see their award but can't claim it yet.
+- Deposit/escrow for high-value prizes needs the payment provider (with payouts); until then, staff review of evidence is the control. Seeded evidence images are placeholders.
+- Risk tiers use indicative FX rates (development values).
+
 
 - **Demo product images are generated placeholders** (packshot cards rendered with ffmpeg), and the seed's profile/product/view metrics are synthetic. Follower counts and follow metrics are real.
 - Purchases and revenue are not tracked: checkout happens on the merchant's site. Conversion tracking (pixel/postback) and native checkout are later decisions.

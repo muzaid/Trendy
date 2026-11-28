@@ -111,7 +111,8 @@ export default async function MePage() {
               </p>
             </div>
           </div>
-          <p className="mt-4 text-sm text-ink-400">Your rewards wallet and prize tracking arrive with the competition engine (Milestones 4–5).</p>
+          <div className="mt-4 flex flex-wrap gap-2"><ButtonLink href="/me/entries" size="sm" variant="secondary">My entries</ButtonLink><ButtonLink href="/competitions" size="sm" variant="ghost" className="text-ink-200">Browse competitions</ButtonLink></div>
+          <p className="mt-3 text-xs text-ink-400">Prize claims and delivery tracking arrive with the Winners &amp; Rewards Center (Milestone 5).</p>
         </section>
       </div>
 

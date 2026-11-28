@@ -15,7 +15,7 @@ const TABS: { key: FeedTab | string; label: string; soon?: string }[] = [
   { key: "trending", label: "Trending" },
   { key: "local", label: "Local" },
   { key: "deals", label: "Deals" },
-  { key: "competitions", label: "Competitions", soon: "M4" },
+  { key: "competitions", label: "Competitions" },
   { key: "live", label: "Live", soon: "M7" },
 ];
 

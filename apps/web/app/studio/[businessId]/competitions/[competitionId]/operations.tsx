@@ -1,0 +1,255 @@
+"use client";
+
+import { formatMoney, ordinal, type CompetitionStatus } from "@vybe/domain";
+import clsx from "clsx";
+import { Ban, CheckCircle2, ExternalLink, Gavel, Heart, Trophy, XCircle } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Panel } from "@/components/studio/page-header";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Alert, EmptyState } from "@/components/ui/feedback";
+import { Textarea } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { useToast } from "@/components/ui/toast";
+import { api, ApiError } from "@/lib/api";
+import { STATUS_LABEL, type ManageData, type Results, type ReviewEntry } from "@/lib/competition-types";
+import { compact } from "@/lib/format";
+import { LocalTime } from "@/components/ui/local-time";
+
+const TIMELINE: CompetitionStatus[] = ["review_pending", "scheduled", "active", "submission_closed", "judging", "finalized"];
+
+export function Operations({ data }: { data: ManageData }) {
+  const router = useRouter();
+  const toast = useToast();
+  const c = data.competition;
+  const d = data.draft;
+  const [entries, setEntries] = useState<ReviewEntry[] | null>(null);
+  const [filter, setFilter] = useState<"all" | "pending" | "accepted" | "rejected">("all");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<ReviewEntry | null>(null);
+  const [reason, setReason] = useState("");
+  const [scoring, setScoring] = useState<ReviewEntry | null>(null);
+  const [scores, setScores] = useState<Record<string, number>>({});
+  const [comment, setComment] = useState("");
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [results, setResults] = useState<Results | null>(null);
+  const [finalizeOpen, setFinalizeOpen] = useState(false);
+  const [awardPicks, setAwardPicks] = useState<Record<string, string>>({});
+
+  async function loadEntries() {
+    try {
+      const r = await api<{ data: ReviewEntry[] }>(`/competitions/${c.id}/review-entries?status=${filter}`);
+      setEntries(r.data);
+    } catch (e) {
+      toast("error", e instanceof ApiError ? e.message : "Couldn't load entries");
+      setEntries([]);
+    }
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setEntries(null); void loadEntries(); }, [filter, c.status]);
+  useEffect(() => {
+    if (c.status === "finalized") void api<Results>(`/competitions/${c.id}/results`).then(setResults).catch(() => {});
+  }, [c.id, c.status]);
+
+  async function act(key: string, fn: () => Promise<unknown>, ok: string) {
+    setBusy(key);
+    try {
+      await fn();
+      toast("success", ok);
+      router.refresh();
+      await loadEntries();
+      return true;
+    } catch (e) {
+      toast("error", e instanceof ApiError ? e.message : "Something went wrong");
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const awards = d.prizes.filter((p) => p.kind === "award");
+  const canReview = data.permissions.canManage && ["active", "submission_closed", "judging"].includes(c.status);
+  const stepIndex = TIMELINE.indexOf(c.status);
+
+  return (
+    <div className="space-y-6">
+      {c.status === "review_pending" && (
+        <Alert kind="info" title="Waiting for VYBE review">
+          We&apos;re checking the evidence for your higher-value prizes. You&apos;ll be able to make changes again if you withdraw it from review.
+          {data.permissions.canManage && <Button size="sm" variant="outline-light" className="ml-3" loading={busy === "withdraw"} onClick={() => act("withdraw", () => api(`/competitions/${c.id}/withdraw-review`, { method: "POST" }), "Back to draft")}>Withdraw from review</Button>}
+        </Alert>
+      )}
+      {c.status === "cancelled" && <Alert kind="danger" title="Cancelled">{c.cancelReason}</Alert>}
+
+      {/* status timeline */}
+      {c.status !== "cancelled" && (
+        <Panel>
+          <ol className="flex flex-wrap items-center gap-2" aria-label="Competition progress">
+            {TIMELINE.map((s, i) => (
+              <li key={s} className="flex items-center gap-2">
+                <span className={clsx("rounded-full px-3 py-1 text-xs font-semibold", i < stepIndex ? "bg-success-50 text-success-500" : i === stepIndex ? "bg-ink-900 text-white" : "bg-ink-50 text-ink-400")} aria-current={i === stepIndex ? "step" : undefined}>
+                  {STATUS_LABEL[s]}
+                </span>
+                {i < TIMELINE.length - 1 && <span className="h-px w-4 bg-ink-200" aria-hidden />}
+              </li>
+            ))}
+          </ol>
+          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-4">
+            <div><dt className="text-ink-500">Opens</dt><dd className="font-semibold">{d.startAt ? <LocalTime iso={d.startAt} /> : "—"}</dd></div>
+            <div><dt className="text-ink-500">Closes</dt><dd className="font-semibold">{d.endAt ? <LocalTime iso={d.endAt} /> : "—"}</dd></div>
+            <div><dt className="text-ink-500">Entries</dt><dd className="font-semibold">{data.entries?.total ?? 0} <span className="font-normal text-ink-500">({data.entries?.accepted ?? 0} accepted, {data.entries?.pending ?? 0} to review)</span></dd></div>
+            <div><dt className="text-ink-500">Committed liability</dt><dd className="font-semibold">{formatMoney(c.liabilityMinor, d.currency)} <span className="font-normal text-ink-500">· rules v{c.rulesVersion}</span></dd></div>
+          </dl>
+          <div className="mt-5 flex flex-wrap gap-2 border-t border-ink-100 pt-5">
+            <ButtonLink href={`/c/${c.id}`} size="sm" variant="outline-light" icon={<ExternalLink className="size-4" aria-hidden />}>Public page</ButtonLink>
+            {data.permissions.canManage && c.status === "submission_closed" && (
+              <Button size="sm" loading={busy === "judge"} icon={<Gavel className="size-4" aria-hidden />} onClick={() => act("judge", () => api(`/competitions/${c.id}/start-judging`, { method: "POST" }), "Judging has started")}>Start judging</Button>
+            )}
+            {data.permissions.canManage && c.status === "judging" && (
+              <Button size="sm" icon={<Trophy className="size-4" aria-hidden />} onClick={() => setFinalizeOpen(true)}>Finalise results</Button>
+            )}
+            {data.permissions.canManage && !["finalized", "archived", "cancelled"].includes(c.status) && (
+              <Button size="sm" variant="ghost" className="text-danger-500" icon={<Ban className="size-4" aria-hidden />} onClick={() => setCancelOpen(true)}>Cancel competition</Button>
+            )}
+          </div>
+          {c.status === "active" && <p className="mt-3 text-xs text-ink-500">Entries close automatically at the end time. Rules are locked while the competition runs.</p>}
+          {c.status === "judging" && d.judgingMethod === "jury_rubric" && <p className="mt-3 text-xs text-ink-500">Score every accepted entry, then finalise. Results are computed on the server from the published rubric, with ties going to the earliest submission.</p>}
+          {c.status === "judging" && d.judgingMethod === "engagement" && <p className="mt-3 text-xs text-ink-500">Ranking uses each entry&apos;s {d.engagementMetric} frozen when entries closed.</p>}
+        </Panel>
+      )}
+
+      {/* results */}
+      {results?.finalized && (
+        <Panel title="Results" action={<span className="text-xs text-ink-500">Finalised {results.finalizedAt ? <LocalTime iso={results.finalizedAt} style="relative" /> : ""} · {results.method} · rules v{results.rulesVersion}</span>}>
+          <ul className="divide-y divide-ink-100">
+            {results.winners.map((w) => (
+              <li key={w.prize.id} className="flex items-center gap-3 py-3 first:pt-0">
+                <span className="grid size-10 place-items-center rounded-xl bg-gold-400 font-display text-xs font-extrabold text-ink-950">{w.rank ? ordinal(w.rank) : "★"}</span>
+                <div className="flex-1"><p className="font-semibold">{w.prize.title}</p><p className="text-sm text-ink-500">{w.winner ? `${w.winner.displayName} (@${w.winner.handle})` : "Winner (chose not to be named publicly)"}{w.score ? ` · score ${w.score}` : ""}</p></div>
+                <Badge tone="gold">Awarded</Badge>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm text-ink-600">{results.participantRewards.toLocaleString("en")} participant reward{results.participantRewards === 1 ? "" : "s"} issued{results.rewardCap ? ` (cap ${results.rewardCap.toLocaleString("en")})` : ""}. Winners claim and track delivery in the fulfilment centre (Milestone 5).</p>
+        </Panel>
+      )}
+
+      {/* entries */}
+      {!["draft", "review_pending", "scheduled"].includes(c.status) && (
+        <Panel title="Entries" action={
+          <div className="flex gap-1" role="tablist" aria-label="Filter entries">
+            {(["all", "pending", "accepted", "rejected"] as const).map((f) => (
+              <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className={clsx("rounded-full px-3 py-1 text-xs font-semibold capitalize", filter === f ? "bg-ink-900 text-white" : "text-ink-500 hover:bg-ink-50")}>{f}</button>
+            ))}
+          </div>
+        }>
+          {entries === null ? <div className="grid place-items-center py-10"><Spinner className="size-6 text-ink-400" /></div> : entries.length === 0 ? (
+            <EmptyState icon={<Trophy className="size-6" aria-hidden />} title="No entries here yet">Entries appear as soon as people submit them.</EmptyState>
+          ) : (
+            <ul className="divide-y divide-ink-100">
+              {entries.map((e) => (
+                <li key={e.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
+                  <Link href={e.video ? `/v/${e.video.id}` : "#"} className="block h-24 w-14 shrink-0 overflow-hidden rounded-lg bg-ink-100" aria-label="Watch entry">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {e.video?.posterUrl && <img src={e.video.posterUrl} alt="" className="size-full object-cover" />}
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 font-semibold text-ink-900"><Avatar name={e.entrant.displayName} src={e.entrant.avatarUrl} size={22} />{e.entrant.displayName} <span className="font-normal text-ink-500">@{e.entrant.handle}</span></p>
+                    <p className="mt-1 line-clamp-2 text-sm text-ink-600">{e.video?.caption ?? "Video unavailable"}</p>
+                    <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-500">
+                      <span>Submitted <LocalTime iso={e.submittedAt} style="relative" /></span>
+                      {e.metricSnapshot && <span className="flex items-center gap-1"><Heart className="size-3" aria-hidden />{compact(e.metricSnapshot.likes)} likes at close</span>}
+                      {d.judgingMethod === "jury_rubric" && e.status === "accepted" && <span>{e.judgeCount} judge score{e.judgeCount === 1 ? "" : "s"}{e.myScore ? " (incl. yours)" : ""}</span>}
+                      {e.rejectionReason && <span className="text-danger-500">Rejected: {e.rejectionReason}</span>}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <Badge tone={e.status === "accepted" ? "success" : e.status === "rejected" ? "danger" : "warning"}>{e.status === "submitted" || e.status === "under_review" ? "To review" : e.status}</Badge>
+                    {canReview && e.status !== "accepted" && <Button size="sm" variant="outline-light" loading={busy === `a${e.id}`} icon={<CheckCircle2 className="size-3.5" aria-hidden />} onClick={() => act(`a${e.id}`, () => api(`/entries/${e.id}/review`, { method: "POST", body: { decision: "accept" } }), "Entry accepted")}>Accept</Button>}
+                    {canReview && e.status !== "rejected" && <Button size="sm" variant="ghost" className="text-ink-600" icon={<XCircle className="size-3.5" aria-hidden />} onClick={() => { setRejecting(e); setReason(""); }}>Reject</Button>}
+                    {c.status === "judging" && d.judgingMethod === "jury_rubric" && e.status === "accepted" && data.permissions.canJudge && (
+                      <Button size="sm" variant={e.myScore ? "outline-light" : "primary"} icon={<Gavel className="size-3.5" aria-hidden />} onClick={() => { setScoring(e); setScores(e.myScore?.scores ?? Object.fromEntries(d.rubric.map((r) => [r.key, 5]))); setComment(e.myScore?.comment ?? ""); }}>{e.myScore ? "Edit score" : "Score"}</Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      )}
+
+      <Dialog open={!!rejecting} onClose={() => setRejecting(null)} title="Reject entry" tone="light">
+        <div className="space-y-4 p-5">
+          <p className="text-sm text-ink-600">The entrant sees this reason. Be specific about which rule wasn&apos;t met.</p>
+          <Textarea tone="light" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} aria-label="Reason" placeholder="The video doesn't feature za'atar, which the brief requires." />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" className="text-ink-600" onClick={() => setRejecting(null)}>Cancel</Button>
+            <Button variant="danger" disabled={reason.trim().length < 5} loading={busy === "reject"} onClick={async () => { if (await act("reject", () => api(`/entries/${rejecting!.id}/review`, { method: "POST", body: { decision: "reject", reason } }), "Entry rejected")) setRejecting(null); }}>Reject entry</Button>
+          </div>
+        </div>
+      </Dialog>
+
+      <Dialog open={!!scoring} onClose={() => setScoring(null)} title={`Score ${scoring?.entrant.displayName ?? ""}`} tone="light">
+        <div className="space-y-5 p-5">
+          {d.rubric.map((r) => (
+            <label key={r.key} className="block">
+              <span className="flex justify-between text-sm font-medium text-ink-800"><span>{r.label} <span className="font-normal text-ink-400">· {r.weight}%</span></span><span className="font-semibold tabular-nums">{scores[r.key] ?? 0}/10</span></span>
+              <input type="range" min={0} max={10} step={1} value={scores[r.key] ?? 0} onChange={(e) => setScores({ ...scores, [r.key]: Number(e.target.value) })} className="mt-2 w-full accent-ink-900" />
+            </label>
+          ))}
+          <Textarea tone="light" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500} aria-label="Private judging note" placeholder="Private note for your team (optional)" className="min-h-20" />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" className="text-ink-600" onClick={() => setScoring(null)}>Cancel</Button>
+            <Button loading={busy === "score"} onClick={async () => { if (await act("score", () => api(`/entries/${scoring!.id}/score`, { method: "PUT", body: { scores, comment: comment || undefined } }), "Score saved")) setScoring(null); }}>Save score</Button>
+          </div>
+        </div>
+      </Dialog>
+
+      <Dialog open={finalizeOpen} onClose={() => setFinalizeOpen(false)} title="Finalise results" tone="light">
+        <div className="space-y-4 p-5 text-sm text-ink-700">
+          <p>VYBE re-checks every accepted entrant&apos;s eligibility, ranks entries {d.judgingMethod === "jury_rubric" ? "by their averaged rubric score" : d.judgingMethod === "engagement" ? `by ${d.engagementMetric} at close` : "with an auditable random draw"}, awards places, and issues participant rewards up to the cap. This can&apos;t be undone.</p>
+          {awards.length > 0 && entries && (
+            <div className="space-y-3">
+              <p className="font-semibold text-ink-900">Special awards</p>
+              {awards.map((a) => {
+                const prizeId = a.id ?? "";
+                return (
+                  <label key={prizeId} className="block">
+                    <span className="text-xs text-ink-500">{a.awardName}: {a.title}</span>
+                    <select className="mt-1 h-10 w-full rounded-xl px-3 ring-1 ring-ink-200" value={awardPicks[prizeId] ?? ""} onChange={(e) => setAwardPicks({ ...awardPicks, [prizeId]: e.target.value })}>
+                      <option value="">Not awarded</option>
+                      {entries.filter((e) => e.status === "accepted").map((e) => <option key={e.id} value={e.id}>{e.entrant.displayName}</option>)}
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" className="text-ink-600" onClick={() => setFinalizeOpen(false)}>Cancel</Button>
+            <Button loading={busy === "finalize"} onClick={async () => {
+              const picks = Object.entries(awardPicks).filter(([, v]) => v).map(([prizeId, entryId]) => ({ prizeId, entryId }));
+              if (await act("finalize", () => api(`/competitions/${c.id}/finalize`, { method: "POST", body: { awards: picks } }), "Results finalised")) setFinalizeOpen(false);
+            }}>Finalise</Button>
+          </div>
+        </div>
+      </Dialog>
+
+      <Dialog open={cancelOpen} onClose={() => setCancelOpen(false)} title="Cancel competition" tone="light">
+        <div className="space-y-4 p-5">
+          <p className="text-sm text-ink-600">Entrants will see your reason. Cancelling a competition that already has entries may affect your business&apos;s trust record.</p>
+          <Textarea tone="light" value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} maxLength={500} aria-label="Reason for cancelling" />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" className="text-ink-600" onClick={() => setCancelOpen(false)}>Keep it running</Button>
+            <Button variant="danger" disabled={cancelReason.trim().length < 10} loading={busy === "cancel"} onClick={async () => { if (await act("cancel", () => api(`/competitions/${c.id}/cancel`, { method: "POST", body: { reason: cancelReason } }), "Competition cancelled")) setCancelOpen(false); }}>Cancel competition</Button>
+          </div>
+        </div>
+      </Dialog>
+    </div>
+  );
+}

@@ -1,0 +1,45 @@
+import { formatMoney, getCountry } from "@vybe/domain";
+import { Gift, Globe2, Trophy, Users } from "lucide-react";
+import Link from "next/link";
+import { Avatar } from "@/components/ui/avatar";
+import { VerificationBadge } from "@/components/ui/badge";
+import { STATUS_LABEL, type CompetitionCard as Card } from "@/lib/competition-types";
+import { Countdown } from "./countdown";
+
+export function CompetitionCard({ c }: { c: Card }) {
+  const top = c.prizes.find((p) => p.kind === "rank" && p.rank === 1);
+  const places = c.prizes.filter((p) => p.kind === "rank").length;
+  return (
+    <Link href={`/c/${c.id}`} className="group flex flex-col overflow-hidden rounded-3xl bg-white/[0.03] ring-1 ring-white/10 transition hover:bg-white/[0.06] hover:ring-white/20">
+      <div className="relative h-36 overflow-hidden">
+        {c.coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={c.coverUrl} alt="" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+        ) : (
+          <div className="size-full bg-[radial-gradient(80%_120%_at_0%_0%,#f7c54866,transparent_60%),radial-gradient(70%_100%_at_100%_100%,#c8ff3c33,transparent_60%),linear-gradient(135deg,#212544,#0e1024)]" />
+        )}
+        <span className="absolute top-3 left-3 rounded-full bg-ink-950/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">{STATUS_LABEL[c.status]}</span>
+        {c.status === "active" && <span className="absolute top-3 right-3 rounded-full bg-volt-400 px-2.5 py-1 text-[11px] font-bold text-ink-950">Ends in <Countdown to={c.endAt} compact /></span>}
+        {c.status === "scheduled" && <span className="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-ink-950">Opens in <Countdown to={c.startAt} compact /></span>}
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        <p className="flex items-center gap-2 text-xs text-ink-400"><Avatar name={c.business.name} src={c.business.logoUrl} size={20} square />{c.business.name}<VerificationBadge status={c.business.verificationStatus} compact /></p>
+        <h3 className="mt-2 font-display text-lg font-bold text-white">{c.title}</h3>
+        {c.tagline && <p className="mt-1 line-clamp-2 text-sm text-ink-300">{c.tagline}</p>}
+        <div className="mt-4 space-y-2 text-sm">
+          {top && (
+            <p className="flex items-center gap-2 text-ink-100"><Trophy className="size-4 shrink-0 text-gold-400" aria-hidden /><span className="truncate"><span className="font-semibold">1st:</span> {top.title}{places > 1 ? ` · +${places - 1} more place${places > 2 ? "s" : ""}` : ""}</span></p>
+          )}
+          {c.reward && (
+            <p className="flex items-center gap-2 text-ink-100"><Gift className="size-4 shrink-0 text-volt-400" aria-hidden /><span className="truncate"><span className="font-semibold">Everyone eligible:</span> {c.reward.title}</span></p>
+          )}
+        </div>
+        <p className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4 text-xs text-ink-400">
+          <span className="flex items-center gap-1"><Users className="size-3.5" aria-hidden />{c.entries} entr{c.entries === 1 ? "y" : "ies"}</span>
+          <span className="flex items-center gap-1"><Globe2 className="size-3.5" aria-hidden />{c.countries.length > 3 ? `${c.countries.length} countries` : c.countries.map((x) => getCountry(x)?.name ?? x).join(", ")}</span>
+          {top && <span>Top prize ≈ {formatMoney(top.valueMinor, c.currency)}</span>}
+        </p>
+      </div>
+    </Link>
+  );
+}

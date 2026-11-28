@@ -79,6 +79,34 @@ Base path `/api/v1`. Live OpenAPI/Swagger UI at `http://localhost:4000/api/docs`
 
 `GET /search` gained `type=products`; `GET /feed` gained `tab=deals`; video responses include tagged `products`.
 
+## Implemented (M4)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| POST | `/businesses/:id/competitions` | `campaigns.manage` | Creates a draft |
+| GET | `/businesses/:id/competitions` | campaign / judge / analytics | Studio list with entry counts |
+| GET | `/competitions/:id/manage` | member | Draft, launch check, assurance, evidence, rule versions |
+| PATCH | `/competitions/:id` | `campaigns.manage`, draft only | Whole configuration (prizes upserted by id) |
+| GET | `/competitions/:id/launch-check` | member | Issues, liability, review items |
+| POST | `/competitions/:id/evidence` | `campaigns.manage` | Image evidence for a prize or the reward |
+| POST | `/competitions/:id/submit` | `campaigns.manage` | Requires three confirmations; snapshots rules; → review_pending / scheduled / active |
+| POST | `/competitions/:id/withdraw-review`, `/cancel` | `campaigns.manage` | Cancel needs a reason |
+| GET | `/competitions/:id/review-entries` | campaign / judge | Entries with videos, snapshots, scores |
+| POST | `/entries/:id/review` | `campaigns.manage` | accept / reject (reason required) |
+| POST | `/competitions/:id/start-judging` | `campaigns.manage` | All entries must be reviewed |
+| PUT | `/entries/:id/score` | `competitions.judge` | Every rubric criterion 0–10 |
+| POST | `/competitions/:id/finalize` | `campaigns.manage` | Idempotent; optional special awards |
+| GET | `/competitions?status=&category=&eligibleOnly=&business=` | — | Public list |
+| GET | `/competitions/:id` | — | Public detail + viewer eligibility, entries, awards; team/staff preview |
+| GET | `/competitions/:id/gallery`, `/results` | — | Accepted entries; consent-aware results |
+| POST | `/competitions/:id/entries` | session | Server-side eligibility & video checks |
+| POST | `/entries/:id/withdraw` | entrant | While open |
+| GET | `/me/entries` | session | Status, rank, awards |
+| GET | `/admin/competitions` | moderator/admin (404 otherwise) | Review queue with evidence |
+| POST | `/admin/competitions/:id/review` | moderator/admin | approve / reject (note, per-item targets) |
+
+`GET /feed` gained `tab=competitions`.
+
 ## Planned
 
 Follows the Build Brief §6 and §16.4: campaigns/competitions/entries/results/rewards (M4), prize reservations, claims, fulfillment evidence/receipt/dispute, winners feed (M5), notifications/broadcasts/inbox (M6), reports & admin moderation (M7).

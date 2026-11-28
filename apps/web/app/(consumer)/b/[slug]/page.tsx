@@ -1,6 +1,8 @@
 import { getCountry } from "@vybe/domain";
 import clsx from "clsx";
-import { CalendarDays, Clapperboard, Globe, MapPin, Settings2, ShoppingBag } from "lucide-react";
+import { CalendarDays, Clapperboard, Globe, MapPin, Settings2, ShoppingBag, Trophy } from "lucide-react";
+import { CompetitionCard } from "@/components/competition/competition-card";
+import type { CompetitionCard as CompetitionCardData } from "@/lib/competition-types";
 import { ProductCard } from "@/components/product/product-card";
 import { TrackView } from "@/components/product/track-view";
 import type { Metadata } from "next";
@@ -34,19 +36,20 @@ const TABS = [
   { key: "videos", label: "Videos", soon: null },
   { key: "about", label: "About", soon: null },
   { key: "shop", label: "Shop", soon: null },
-  { key: "competitions", label: "Competitions", soon: "M4" },
+  { key: "competitions", label: "Competitions", soon: null },
   { key: "live", label: "Live", soon: "M7" },
 ] as const;
 
 export default async function BusinessProfile({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string; cursor?: string }> }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const b = await load(slug);
-  const tab = sp.tab === "about" ? "about" : sp.tab === "shop" ? "shop" : "videos";
+  const tab = sp.tab === "about" ? "about" : sp.tab === "shop" ? "shop" : sp.tab === "competitions" ? "competitions" : "videos";
   const country = getCountry(b.country);
   const videos = tab === "videos"
     ? await serverApi<FeedPage>(`/businesses/${b.id}/videos?limit=24${sp.cursor ? `&cursor=${encodeURIComponent(sp.cursor)}` : ""}`)
     : null;
   const shop = tab === "shop" ? await serverApi<{ data: ProductDto[] }>(`/businesses/${b.id}/products`) : null;
+  const comps = tab === "competitions" ? await serverApi<{ data: CompetitionCardData[] }>(`/competitions?status=all&business=${b.id}`) : null;
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-8">
@@ -117,6 +120,19 @@ export default async function BusinessProfile({ params, searchParams }: { params
             </EmptyState>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{shop.data.map((p) => <ProductCard key={p.id} product={p} showBusiness={false} />)}</div>
+          )}
+        </div>
+      )}
+
+      {tab === "competitions" && comps && (
+        <div className="mt-8">
+          {comps.data.length === 0 ? (
+            <EmptyState tone="dark" icon={<Trophy className="size-6" aria-hidden />} title="No competitions yet"
+              action={b.viewer.isMember ? <ButtonLink href={`/studio/${b.id}/competitions`}>Create a competition</ButtonLink> : undefined}>
+              {b.viewer.isMember ? "Launch a challenge with ranked prizes and a reward for every eligible finisher." : `Follow ${b.name} to hear when they launch one.`}
+            </EmptyState>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{comps.data.map((c) => <CompetitionCard key={c.id} c={c} />)}</div>
           )}
         </div>
       )}

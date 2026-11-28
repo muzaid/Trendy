@@ -1,0 +1,144 @@
+"use client";
+
+import clsx from "clsx";
+import { Check, CheckCircle2, Lock, Plus } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Alert } from "@/components/ui/feedback";
+import { Checkbox } from "@/components/ui/field";
+import { api, ApiError } from "@/lib/api";
+import type { CompetitionDetail } from "@/lib/competition-types";
+import { duration } from "@/lib/format";
+import type { VideoDto } from "@/lib/types";
+
+type MyVideo = VideoDto & { moderationStatus: string };
+
+/** Client-side hint only — the server re-checks every rule when you submit. */
+function problemsFor(v: MyVideo, d: CompetitionDetail["competition"], entered: Set<string>) {
+  const r = d.entryRules;
+  const out: string[] = [];
+  if (entered.has(v.id)) out.push("Already entered");
+  if (v.status !== "published") out.push(v.status === "draft" ? "Still a draft" : "Not published");
+  else if (v.visibility !== "public") out.push("Not public");
+  if (v.moderationStatus !== "approved") out.push("In review");
+  if (r.newVideosOnly && v.publishedAt && new Date(v.publishedAt) < new Date(d.startAt)) out.push("Posted before the competition opened");
+  if (r.requiredHashtag && !v.hashtags.includes(r.requiredHashtag)) out.push(`Missing #${r.requiredHashtag}`);
+  if (v.durationMs && (v.durationMs < r.minDurationSec * 1000 || v.durationMs > r.maxDurationSec * 1000)) out.push(`Must be ${r.minDurationSec}–${r.maxDurationSec}s`);
+  return out;
+}
+
+export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDetail; videos: MyVideo[]; preselect: string | null }) {
+  const router = useRouter();
+  const c = detail.competition;
+  const entered = new Set((detail.viewer?.entries ?? []).filter((e) => e.status !== "withdrawn").map((e) => e.videoId));
+  const ranked = videos.map((v) => ({ v, problems: problemsFor(v, c, entered) })).sort((a, b) => a.problems.length - b.problems.length);
+  const firstOk = ranked.find((x) => x.problems.length === 0)?.v.id ?? null;
+  const [videoId, setVideoId] = useState<string | null>(preselect && ranked.some((x) => x.v.id === preselect && x.problems.length === 0) ? preselect : firstOk);
+  const [productId, setProductId] = useState<string | null>(null);
+  const [accept, setAccept] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<{ status: string } | null>(null);
+
+  if (detail.viewer && !detail.viewer.eligibility.eligible) {
+    return (
+      <Alert kind="warning" title="You can't enter this competition" className="mt-8">
+        <ul className="list-disc pl-4">{detail.viewer.eligibility.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul>
+      </Alert>
+    );
+  }
+
+  async function submit() {
+    if (!videoId) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api<{ entry: { status: string } }>(`/competitions/${c.id}/entries`, { method: "POST", body: { videoId, productId, acceptRules: true, publicConsent: consent } });
+      setDone(res.entry);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Couldn't submit your entry");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="mt-10 rounded-3xl bg-white/[0.03] p-8 text-center ring-1 ring-white/10">
+        <CheckCircle2 className="mx-auto size-12 text-volt-400" aria-hidden />
+        <h2 className="mt-4 font-display text-2xl font-bold">You&apos;re in!</h2>
+        <p className="mx-auto mt-2 max-w-md text-ink-300">
+          {done.status === "accepted" ? "Your entry has been accepted." : `${c.business.name} will review your entry. You'll see the outcome on the competition page and in My entries.`}
+          {c.reward ? ` Once accepted, you qualify for ${c.reward.title} (first ${c.reward.cap.toLocaleString("en")}).` : ""}
+        </p>
+        <div className="mt-6 flex justify-center gap-3">
+          <ButtonLink href={`/c/${c.id}`}>Back to the competition</ButtonLink>
+          <ButtonLink href="/me/entries" variant="secondary">My entries</ButtonLink>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-8 space-y-8">
+      <section aria-labelledby="pick">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 id="pick" className="font-display text-xl font-semibold">1. Choose your video</h2>
+          <ButtonLink href={`/create?competition=${c.id}`} size="sm" variant="secondary" icon={<Plus className="size-4" aria-hidden />}>Post a new video</ButtonLink>
+        </div>
+        {ranked.length === 0 ? (
+          <p className="rounded-2xl bg-white/[0.03] p-5 text-sm text-ink-300 ring-1 ring-white/10">You haven&apos;t posted any videos yet. Post one for this competition{c.entryRules.requiredHashtag ? ` — we'll add #${c.entryRules.requiredHashtag} to the caption for you` : ""}.</p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="radiogroup" aria-label="Your videos">
+            {ranked.map(({ v, problems }) => {
+              const ok = problems.length === 0;
+              const on = videoId === v.id;
+              return (
+                <li key={v.id}>
+                  <button type="button" role="radio" aria-checked={on} disabled={!ok} onClick={() => setVideoId(v.id)}
+                    className={clsx("relative block aspect-[9/16] w-full overflow-hidden rounded-2xl text-left ring-2 transition", on ? "ring-volt-400" : "ring-transparent", !ok && "cursor-not-allowed")}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {v.posterUrl ? <img src={v.posterUrl} alt="" className={clsx("size-full object-cover", !ok && "opacity-40")} /> : <span className="block size-full bg-ink-800" />}
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2.5 pt-8">
+                      <span className="line-clamp-2 text-[12px] text-white">{v.caption || "Untitled"}</span>
+                      {v.durationMs ? <span className="text-[11px] text-white/70">{duration(v.durationMs)}</span> : null}
+                      {!ok && <span className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-gold-300"><Lock className="size-3" aria-hidden />{problems[0]}</span>}
+                    </span>
+                    {on && <span className="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-volt-400 text-ink-950"><Check className="size-4" aria-hidden /></span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {c.products.length > 0 && (
+        <section aria-labelledby="prod">
+          <h2 id="prod" className="mb-3 font-display text-xl font-semibold">2. Which product does it feature? {c.entryRules.requireProductTag ? "" : <span className="text-sm font-normal text-ink-400">(optional)</span>}</h2>
+          <div className="flex flex-wrap gap-2">
+            {c.products.map((p) => (
+              <button key={p.id} type="button" aria-pressed={productId === p.id} onClick={() => setProductId(productId === p.id ? null : p.id)}
+                className={clsx("rounded-full px-4 py-2 text-sm font-semibold ring-1", productId === p.id ? "bg-white text-ink-950 ring-white" : "text-ink-200 ring-white/15 hover:ring-white/40")}>{p.title}</button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="confirm" className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
+        <h2 id="confirm" className="mb-4 font-display text-xl font-semibold">{c.products.length ? "3" : "2"}. Confirm</h2>
+        <div className="space-y-3">
+          <Checkbox checked={accept} onChange={(e) => setAccept(e.target.checked)} label={<>I&apos;ve read and accept the <Link href={`/c/${c.id}`} className="font-semibold text-volt-400 underline">official rules (v{c.rulesVersion})</Link>.</>} />
+          <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} label="If I win, you may show my name, photo and entry video publicly. (If you leave this unticked, you'll be listed as “Winner”.)" />
+        </div>
+        {error && <Alert kind="danger" className="mt-4">{error}</Alert>}
+        <Button size="lg" className="mt-5 w-full sm:w-auto" disabled={!videoId || !accept} loading={busy} onClick={submit}>Submit entry</Button>
+        <p className="mt-3 text-xs text-ink-400">Eligibility (age, country, entry limit) and video rules are checked on our servers when you submit and again before prizes are awarded.</p>
+      </section>
+    </div>
+  );
+}

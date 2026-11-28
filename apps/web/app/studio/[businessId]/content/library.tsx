@@ -13,8 +13,9 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
-import { compact, duration, relativeTime } from "@/lib/format";
+import { compact, duration } from "@/lib/format";
 import type { StudioVideo } from "@/lib/types";
+import { LocalTime } from "@/components/ui/local-time";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -144,7 +145,7 @@ export function ContentLibrary({ businessId, items, canManage }: { businessId: s
                   <p className="mt-1.5 line-clamp-2 text-sm text-ink-800">{v.caption || <span className="text-ink-400">No caption</span>}</p>
                   {v.moderationReason && v.moderationStatus !== "approved" && <p className="mt-1 text-xs text-warning-500">{v.moderationReason}</p>}
                   <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-500">
-                    <span>{v.publishedAt ? `Published ${relativeTime(v.publishedAt)}` : `Created ${relativeTime(v.createdAt)}`}</span>
+                    <span>{v.publishedAt ? <>Published <LocalTime iso={v.publishedAt} style="relative" /></> : <>Created <LocalTime iso={v.createdAt} style="relative" /></>}</span>
                     <span className="flex items-center gap-1"><Eye className="size-3.5" aria-hidden />{compact(v.last28d.views)} <span className="sr-only">views in 28 days</span></span>
                     <span className="flex items-center gap-1"><Heart className="size-3.5" aria-hidden />{compact(v.counts.likes)}</span>
                     <span className="flex items-center gap-1"><MessageCircle className="size-3.5" aria-hidden />{compact(v.counts.comments)}</span>

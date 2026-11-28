@@ -1,0 +1,32 @@
+import { notFound } from "next/navigation";
+import { PageHeader, PermissionDenied } from "@/components/studio/page-header";
+import { Badge } from "@/components/ui/badge";
+import { STATUS_LABEL, type ManageData } from "@/lib/competition-types";
+import { serverApi, ServerApiError } from "@/lib/server";
+import { loadWorkspace } from "@/lib/workspace";
+import { Builder } from "./builder";
+import { Operations } from "./operations";
+
+export const metadata = { title: "Competition" };
+
+export default async function CompetitionPage({ params }: { params: Promise<{ businessId: string; competitionId: string }> }) {
+  const { businessId, competitionId } = await params;
+  const ws = await loadWorkspace(businessId);
+  if (!/^[0-9a-f-]{36}$/i.test(competitionId)) notFound();
+  const p = ws.membership.permissions;
+  if (!["campaigns.manage", "competitions.judge", "analytics.view"].some((x) => p.includes(x as never))) return <><PageHeader title="Competition" /><PermissionDenied what="competitions" /></>;
+  let data: ManageData;
+  try {
+    data = await serverApi<ManageData>(`/competitions/${competitionId}/manage`);
+  } catch (e) {
+    if (e instanceof ServerApiError && e.status === 404) notFound();
+    throw e;
+  }
+  const isDraft = data.competition.status === "draft";
+  return (
+    <>
+      <PageHeader eyebrow="Competitions" title={data.draft.title} actions={<Badge tone={isDraft ? "neutral" : data.competition.status === "active" ? "success" : "info"}>{STATUS_LABEL[data.competition.status]}</Badge>} />
+      {isDraft && data.permissions.canManage ? <Builder businessId={businessId} businessName={ws.business.name} data={data} /> : <Operations data={data} />}
+    </>
+  );
+}

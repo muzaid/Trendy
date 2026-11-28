@@ -25,7 +25,7 @@
 |---|---|
 | ~~Upload type/size validation~~ ✅ M2 (declared type + magic bytes + streaming size cap + duration check); malware scan and signed CDN URLs with the storage provider | M2/M8 |
 | Content moderation adapter + report intake ✅ M2 (mock provider); review queue, appeals, enforcement M7 | M7 |
-| Server-side competition eligibility snapshots, versioned rules, auditable scoring | M4 |
+| ~~Server-side competition eligibility snapshots, versioned rules, auditable scoring~~ ✅ M4 — eligibility re-checked at award time; per-competition row locks for entries and finalisation; idempotent awards; staff-only evidence access | M4 |
 | Idempotent reward issuance, fulfillment state machine, evidence levels, dispute handling | M5 |
 | Winner publication consent; no sensitive fulfillment data in public views | M5 |
 | Marketing consent enforcement, quiet hours, frequency caps, opt-out for broadcasts | M6 |

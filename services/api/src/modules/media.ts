@@ -1,6 +1,6 @@
-import { businesses, businessMembers, mediaAssets, productImages, products, videos, type MediaAsset } from "@vybe/db";
+import { assuranceEvidence, businesses, businessMembers, competitions, mediaAssets, productImages, products, videos, type MediaAsset } from "@vybe/db";
 import { ALL_MEDIA_MIME, DomainError, ErrorCode, MEDIA_LIMITS, mimeCompatible, sniffMime, uploadSessionSchema } from "@vybe/domain";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readFile, rm } from "node:fs/promises";
@@ -44,6 +44,17 @@ async function canRead(db: ModuleDeps["db"], asset: MediaAsset, viewer: SessionU
     .where(and(or(eq(mediaAssets.id, asset.id), eq(mediaAssets.posterAssetId, asset.id)), publicEligibility(viewer, viewer?.country ?? null)))
     .limit(1);
   if (hit) return true;
+  // Prize-assurance evidence: visible to platform staff (the business team is covered above).
+  if (viewer && (viewer.platformRole === "moderator" || viewer.platformRole === "admin")) {
+    const [ev] = await db.select({ id: assuranceEvidence.id }).from(assuranceEvidence).where(eq(assuranceEvidence.mediaAssetId, asset.id)).limit(1);
+    if (ev) return true;
+  }
+  // Covers of published competitions are public.
+  if (asset.kind === "image") {
+    const [cover] = await db.select({ id: competitions.id }).from(competitions)
+      .where(and(eq(competitions.coverAssetId, asset.id), inArray(competitions.status, ["scheduled", "active", "submission_closed", "judging", "finalized", "cancelled"]))).limit(1);
+    if (cover) return true;
+  }
   // Images of live, approved products are public.
   if (asset.kind === "image") {
     const [img] = await db.select({ id: productImages.productId }).from(productImages)

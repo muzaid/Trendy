@@ -9,10 +9,10 @@ import { EmptyState } from "@/components/ui/feedback";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
-import { relativeTime } from "@/lib/format";
 import type { CommentDto } from "@/lib/types";
 import { useAuthGate } from "./auth-gate";
 import { ReportDialog } from "./report-dialog";
+import { LocalTime } from "@/components/ui/local-time";
 
 export function CommentsPanel({ videoId, onCountChange }: { videoId: string; onCountChange?: (delta: number) => void }) {
   const toast = useToast();
@@ -81,7 +81,7 @@ export function CommentsPanel({ videoId, onCountChange }: { videoId: string; onC
       <div className="flex gap-3">
         <Avatar name={c.author.displayName} src={c.author.avatarUrl} size={isReply ? 28 : 36} />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px]"><span className="font-semibold">{c.author.displayName}</span> <span className="text-ink-400">· {relativeTime(c.createdAt)}</span></p>
+          <p className="text-[13px]"><span className="font-semibold">{c.author.displayName}</span> <span className="text-ink-400">· <LocalTime iso={c.createdAt} style="relative" /></span></p>
           <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-line text-ink-100">{c.body}</p>
           <div className="mt-1.5 flex items-center gap-4 text-xs font-medium text-ink-400">
             {!isReply && <button className="hover:text-white" onClick={() => { if (gate.require("Log in to reply")) setReplyTo(c); }}>Reply</button>}

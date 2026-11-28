@@ -37,7 +37,7 @@ Key constraints: case-insensitive unique email, handle and slug (functional inde
 |---|---|
 | ~~M2~~ ✅ | `media_assets`, `videos`, `video_metrics_daily`, `video_view_dedupe`, `business_follows`, `video_likes`, `video_saves`, `comments`, `moderation_cases` (intake) — implemented in migration `0001_content_and_social` |
 | ~~M3~~ ✅ | `products`, `product_variants` (SKU unique per business among live variants), `product_images`, `video_products`, `product_metrics_daily`, `business_metrics_daily`, `view_dedupe` — migration `0002_catalog_and_analytics` |
-| M4 | `campaigns`, `competition_rules` (versioned, rubric JSONB), `competition_prizes`, `participant_rewards`, `competition_entries` (eligibility snapshot), `competition_scores`, `competition_results` |
+| ~~M4~~ ✅ | `competitions` (rubric/eligibility/entry rules as JSONB), `competition_rule_versions` (immutable snapshots + official rules), `competition_prizes` (risk tier, assurance status), `participant_rewards` (cap, committed inventory), `assurance_evidence`, `competition_products`, `competition_entries` (eligibility & metric snapshots, public consent), `competition_scores`, `competition_results`, `competition_awards` (unique per competition/user/kind) — migration `0003_competitions` |
 | M5 | `prize_reservations`, `prize_fulfillment`, `fulfillment_events` (append-only), `reward_claims` (unique claim per user/reward), `reward_liability_ledger`, `winner_publications`, `business_fulfillment_metrics` |
 | M6 | `conversations`, `messages`, `broadcasts`, `broadcast_deliveries`, `notification_events` (dedupe_key unique), `notification_preferences` |
 | M7 | `moderation_cases`, `appeals`, `ad_campaigns`, `ad_creatives`, `stories`, `live_events` |

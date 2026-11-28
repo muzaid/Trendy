@@ -85,6 +85,55 @@ export const SEED_CLIPS: SeedClip[] = [
     caption: "I tried five pastel stalls at the feira so you don't have to. Number one surprised me. #streetfood #saopaulo #foodreview",
     colors: ["0xffb703", "0xfb8500", "0x3d1d00"], accent: "0xc8ff3c", style: "linear", seconds: 8, ageHours: 12,
   },
+  // ── Competition entries (consumer videos) ──
+  {
+    file: "entry-noor-spice", owner: "noor", business: null, eyebrow: "Noor Cooks · Dubai",
+    title: ["MY ZA'ATAR", "FLATBREAD"], subtitle: "Spice Challenge entry, take 3",
+    caption: "Third attempt at a wood-oven-style za'atar flatbread in a home oven. Crispy edges finally! #spicechallenge #homecooking",
+    colors: ["0xe76f51", "0x9c3d2e", "0x2b0f12"], accent: "0xffd166", style: "radial", seconds: 8, ageHours: 70,
+  },
+  {
+    file: "entry-ayesha-spice", owner: "ayesha", business: null, eyebrow: "Ayesha · Lahore",
+    title: ["SUMAC", "CHAI TOAST"], subtitle: "A Lahori twist for the Spice Challenge",
+    caption: "Sumac and za'atar on chai-buttered toast. Don't knock it till you try it. #spicechallenge #lahorefood",
+    colors: ["0xd4a373", "0x7f4f24", "0x1f1307"], accent: "0xc8ff3c", style: "linear", seconds: 8, ageHours: 50,
+  },
+  {
+    file: "entry-arjun-spice", owner: "arjun", business: null, eyebrow: "Arjun · Bengaluru",
+    title: ["SPICE RUB", "SPEEDRUN"], subtitle: "Five spices, sixty seconds",
+    caption: "Made a za'atar-inspired rub with what was in my kitchen. Timer was running! #spicechallenge",
+    colors: ["0xf4a261", "0xbc4749", "0x1d0b0b"], accent: "0xffffff", style: "circular", seconds: 8, ageHours: 26,
+  },
+  {
+    file: "entry-chloe-spice", owner: "chloe", business: null, eyebrow: "Chloé · London",
+    title: ["LONDON", "FLATBREAD"], subtitle: "Spice Challenge from a tiny kitchen",
+    caption: "Za'atar flatbread in a London flat with a very small oven. #spicechallenge #londonfood",
+    colors: ["0xe9c46a", "0xe76f51", "0x26100c"], accent: "0xc8ff3c", style: "spiral", seconds: 8, ageHours: 6,
+  },
+  {
+    file: "entry-ben-trail", owner: "ben", business: null, eyebrow: "Ben · Washington",
+    title: ["RAINIER", "IN THE RAIN"], subtitle: "Trail Story: 14 miles, zero dry socks",
+    caption: "My Trail Story: Rainier loop in a full day of rain. Shell held up, socks did not. #trailstory",
+    colors: ["0x2a9d8f", "0x264653", "0x081214"], accent: "0xc8ff3c", style: "linear", seconds: 8, ageHours: 400,
+  },
+  {
+    file: "entry-maya-trail", owner: "maya", business: null, eyebrow: "Maya · Oregon",
+    title: ["FIRST SOLO", "OVERNIGHT"], subtitle: "Trail Story: I was terrified, then I wasn't",
+    caption: "First solo overnight in the Cascades. Packed light, slept badly, would do it again. #trailstory",
+    colors: ["0x52b788", "0x1b4332", "0x050f0a"], accent: "0xffd166", style: "radial", seconds: 8, ageHours: 380,
+  },
+  {
+    file: "entry-chloe-trail", owner: "chloe", business: null, eyebrow: "Chloé · Lake District",
+    title: ["SCAFELL", "SUNRISE"], subtitle: "Trail Story from the Lakes",
+    caption: "Up at 4am for a Scafell Pike sunrise. Worth every step. #trailstory #lakedistrict",
+    colors: ["0xf4a261", "0x6d597a", "0x14101f"], accent: "0xffffff", style: "linear", seconds: 8, ageHours: 360,
+  },
+  {
+    file: "entry-felix-trail", owner: "felix", business: null, eyebrow: "Felix · Bavaria",
+    title: ["ALPINE", "HUT TO HUT"], subtitle: "Trail Story: three huts, one blister",
+    caption: "Three days hut to hut in the Bavarian Alps. #trailstory #wandern",
+    colors: ["0x8ecae6", "0x219ebc", "0x023047"], accent: "0xffb703", style: "circular", seconds: 8, ageHours: 330,
+  },
   {
     file: "maya-diy-shelf", owner: "maya", business: null, eyebrow: "Maya Makes · DIY",
     title: ["DIY SHELF", "IN ONE HOUR"], subtitle: "Oak offcuts, two brackets, zero stress",

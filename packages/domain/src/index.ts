@@ -6,3 +6,4 @@ export * from "./slug";
 export * from "./errors";
 export * from "./content";
 export * from "./catalog";
+export * from "./competition";

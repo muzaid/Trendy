@@ -58,7 +58,7 @@ export function extractHashtags(caption: string): string[] {
 
 // ───────────────────────────── Feed ranking ─────────────────────────────
 
-export const FEED_TABS = ["for_you", "following", "trending", "local", "deals"] as const;
+export const FEED_TABS = ["for_you", "following", "trending", "local", "deals", "competitions"] as const;
 export type FeedTab = (typeof FEED_TABS)[number];
 
 export interface RankInput {

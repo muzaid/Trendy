@@ -50,7 +50,7 @@ function putWithProgress(url: string, file: File, onProgress: (pct: number) => v
   });
 }
 
-export function Uploader({ identities, initialIdentity }: { identities: Identity[]; initialIdentity: string | null }) {
+export function Uploader({ identities, initialIdentity, competition = null }: { identities: Identity[]; initialIdentity: string | null; competition?: { id: string; title: string; hashtag: string | null } | null }) {
   const router = useRouter();
   const toast = useToast();
   const [identity, setIdentity] = useState<string | null>(initialIdentity);
@@ -59,7 +59,7 @@ export function Uploader({ identities, initialIdentity }: { identities: Identity
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
-  const [caption, setCaption] = useState("");
+  const [caption, setCaption] = useState(competition?.hashtag ? ` #${competition.hashtag}` : "");
   const [altText, setAltText] = useState("");
   const [visibility, setVisibility] = useState<"public" | "followers" | "private">("public");
   const [sponsored, setSponsored] = useState(false);
@@ -131,10 +131,10 @@ export function Uploader({ identities, initialIdentity }: { identities: Identity
         router.push(identity ? `/studio/${identity}/content` : "/me");
       } else if (v.moderationStatus === "flagged") {
         toast("success", "Posted — it will appear publicly after a quick review.");
-        router.push(`/v/${v.id}`);
+        router.push(competition ? `/c/${competition.id}/enter?video=${v.id}` : `/v/${v.id}`);
       } else {
         toast("success", "Your video is live");
-        router.push(`/v/${v.id}`);
+        router.push(competition ? `/c/${competition.id}/enter?video=${v.id}` : `/v/${v.id}`);
       }
       router.refresh();
     } catch (e) {
@@ -147,6 +147,12 @@ export function Uploader({ identities, initialIdentity }: { identities: Identity
 
   return (
     <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+      {competition && (
+        <div className="rounded-2xl bg-gold-400/10 p-4 text-sm text-ink-100 ring-1 ring-gold-500/30 lg:col-span-2">
+          Posting an entry for <strong>{competition.title}</strong>. After it&apos;s posted you&apos;ll confirm your entry.
+          {competition.hashtag ? ` Keep #${competition.hashtag} in your caption.` : ""}
+        </div>
+      )}
       <div className="space-y-6">
         {/* identity */}
         <fieldset disabled={locked}>

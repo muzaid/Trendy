@@ -16,6 +16,7 @@ import {
 } from "./schema";
 import { SEED_CLIPS } from "./seed-clips";
 import { SEED_PRODUCTS } from "./seed-products";
+import { seedCompetitions } from "./seed-competitions";
 
 export const DEMO_PASSWORD = "VybeDemo2026!";
 
@@ -184,7 +185,8 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
 
   if (opts.mediaDir && opts.rootDir) {
     const videoIds = await seedContent(db, userIds, resolve(opts.rootDir, opts.mediaDir), log);
-    await seedCatalog(db, videoIds, resolve(opts.rootDir, opts.mediaDir), log);
+    const productIdByKey = await seedCatalog(db, videoIds, resolve(opts.rootDir, opts.mediaDir), log);
+    await seedCompetitions(db, { userIds, videoIdByClip: videoIds, productIdByKey }, log);
   }
 }
 
@@ -300,7 +302,8 @@ async function seedContent(db: Db, userIds: Map<string, string>, mediaRoot: stri
   return videoIdByClip;
 }
 
-async function seedCatalog(db: Db, videoIdByClip: Map<string, string>, mediaRoot: string, log: (m: string) => void) {
+async function seedCatalog(db: Db, videoIdByClip: Map<string, string>, mediaRoot: string, log: (m: string) => void): Promise<Map<string, string>> {
+  const productIdByKey = new Map<string, string>();
   const srcDir = resolve(dirname(fileURLToPath(import.meta.url)), "../seed-media");
   const bizRows = await db.select().from(businesses);
   const rand = rng(424242);
@@ -323,6 +326,7 @@ async function seedCatalog(db: Db, videoIdByClip: Map<string, string>, mediaRoot
       createdAt: new Date(today - (60 + rand() * 30) * 86_400_000),
     }).returning({ id: products.id });
     const pid = product!.id;
+    productIdByKey.set(sp.key, pid);
     await db.insert(productVariants).values(sp.variants.map((v, position) => ({
       productId: pid, businessId: biz.id, title: v.title, sku: v.sku, priceMinor: minor(v.price),
       compareAtMinor: v.compareAt !== undefined ? minor(v.compareAt) : null, inventory: v.inventory === undefined ? null : v.inventory,
@@ -372,4 +376,5 @@ async function seedCatalog(db: Db, videoIdByClip: Map<string, string>, mediaRoot
     await db.insert(businessMetricsDaily).values(rows);
   }
   log(`Seeded ${count} products with variants, images, video tags and 90 days of synthetic metrics.`);
+  return productIdByKey;
 }

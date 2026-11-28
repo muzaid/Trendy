@@ -21,6 +21,8 @@ import type { AppServices } from "./modules/types";
 import { videoRoutes } from "./modules/videos/routes";
 import { catalogRoutes } from "./modules/catalog/routes";
 import { analyticsRoutes } from "./modules/analytics";
+import { competitionRoutes } from "./modules/competitions/routes";
+import { adminRoutes } from "./modules/admin";
 
 export interface AppDeps {
   db: Db;
@@ -92,6 +94,8 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
       await v1.register(feedRoutes, deps);
       await v1.register(catalogRoutes, deps);
       await v1.register(analyticsRoutes, deps);
+      await v1.register(competitionRoutes, deps);
+      await v1.register(adminRoutes, deps);
     },
     { prefix: "/api/v1" },
   );

@@ -1,19 +1,19 @@
 "use client";
 
 import clsx from "clsx";
-import { Compass, Home, Inbox, PlusSquare, UserRound } from "lucide-react";
+import { Compass, Home, PlusSquare, Trophy, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 
 /** Primary consumer navigation. Items for features not yet built are disabled with the milestone that delivers them. */
-const ITEMS = [
+const ITEMS: { label: string; icon: typeof Home; href: string | null; soon: string | null }[] = [
   { label: "Home", icon: Home, href: "/feed", soon: null },
   { label: "Discover", icon: Compass, href: "/discover", soon: null },
   { label: "Create", icon: PlusSquare, href: "/create", soon: null },
-  { label: "Inbox", icon: Inbox, href: null, soon: "Inbox & notifications arrive in M6" },
+  { label: "Compete", icon: Trophy, href: "/competitions", soon: null },
   { label: "Profile", icon: UserRound, href: "/me", soon: null },
-] as const;
+];
 
 export function ConsumerNav({ hasStudio, signedIn }: { hasStudio: boolean; signedIn: boolean }) {
   const path = usePathname();

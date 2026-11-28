@@ -7,6 +7,7 @@ import { auditLabel } from "@/lib/format";
 import { serverApi } from "@/lib/server";
 import type { AuditEntry } from "@/lib/types";
 import { loadWorkspace } from "@/lib/workspace";
+import { LocalTime } from "@/components/ui/local-time";
 
 export default async function ActivityPage({ params, searchParams }: { params: Promise<{ businessId: string }>; searchParams: Promise<{ before?: string }> }) {
   const { businessId } = await params;
@@ -42,7 +43,7 @@ export default async function ActivityPage({ params, searchParams }: { params: P
                     <td className="py-3 pr-4 text-ink-700">{auditLabel(a.action)}</td>
                     <td className="py-3 pr-4 text-ink-500">{describe(a)}</td>
                     <td className="py-3 text-right whitespace-nowrap text-ink-500">
-                      <time dateTime={a.createdAt}>{new Date(a.createdAt).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}</time>
+                      <LocalTime iso={a.createdAt} />
                     </td>
                   </tr>
                 ))}

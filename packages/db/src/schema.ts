@@ -485,6 +485,231 @@ export const viewDedupe = pgTable(
   (t) => [primaryKey({ columns: [t.scope, t.targetId, t.viewerKey, t.day] })],
 );
 
+// ───────────────────────────── Competitions (M4) ─────────────────────────────
+
+export const competitionStatus = pgEnum("competition_status", [
+  "draft", "review_pending", "scheduled", "active", "submission_closed", "judging", "finalized", "archived", "cancelled",
+]);
+export const assuranceStatus = pgEnum("assurance_status", ["none", "evidence_submitted", "verified", "rejected"]);
+export const entryStatus = pgEnum("entry_status", ["submitted", "under_review", "accepted", "rejected", "withdrawn"]);
+
+export const competitions = pgTable(
+  "competitions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    tagline: text("tagline").notNull().default(""),
+    description: text("description").notNull().default(""),
+    format: text("format").notNull(),
+    coverAssetId: uuid("cover_asset_id").references(() => mediaAssets.id),
+    status: competitionStatus("status").notNull().default("draft"),
+    startAt: timestamp("start_at", { withTimezone: true }),
+    endAt: timestamp("end_at", { withTimezone: true }),
+    resultsBy: timestamp("results_by", { withTimezone: true }),
+    currency: text("currency").notNull(),
+    judgingMethod: text("judging_method").notNull(),
+    engagementMetric: text("engagement_metric"),
+    rubric: jsonb("rubric").$type<{ key: string; label: string; weight: number }[]>().notNull().default([]),
+    eligibility: jsonb("eligibility").$type<Record<string, unknown>>().notNull(),
+    entryRules: jsonb("entry_rules").$type<Record<string, unknown>>().notNull(),
+    /** Current published rules version (0 while draft). */
+    rulesVersion: integer("rules_version").notNull().default(0),
+    liabilityMinor: integer("liability_minor").notNull().default(0),
+    riskTier: text("risk_tier").notNull().default("low"),
+    reviewNote: text("review_note"),
+    reviewedBy: uuid("reviewed_by").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    submittedBy: uuid("submitted_by").references(() => users.id),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    finalizedAt: timestamp("finalized_at", { withTimezone: true }),
+    finalizedBy: uuid("finalized_by").references(() => users.id),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelReason: text("cancel_reason"),
+    /** Draw seed commitment (sha256) for random-draw competitions. */
+    drawSeedHash: text("draw_seed_hash"),
+    ...timestamps,
+  },
+  (t) => [index("competitions_business_idx").on(t.businessId, t.status), index("competitions_status_idx").on(t.status, t.endAt)],
+);
+
+export const competitionPrizes = pgTable(
+  "competition_prizes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // rank | award
+    rank: integer("rank"),
+    awardName: text("award_name"),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    prizeType: text("prize_type").notNull(),
+    valueMinor: integer("value_minor").notNull(),
+    quantity: integer("quantity").notNull().default(1),
+    fulfillmentMethod: text("fulfillment_method").notNull(),
+    deliveryDays: integer("delivery_days").notNull(),
+    claimWindowDays: integer("claim_window_days").notNull().default(14),
+    shipsTo: text("ships_to").array(),
+    taxResponsibility: text("tax_responsibility").notNull(),
+    restrictions: text("restrictions").notNull().default(""),
+    riskTier: text("risk_tier").notNull().default("low"),
+    assuranceStatus: assuranceStatus("assurance_status").notNull().default("none"),
+    assuranceNote: text("assurance_note"),
+    position: integer("position").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("competition_prizes_comp_idx").on(t.competitionId)],
+);
+
+/** First-class guaranteed participant reward (one per competition). */
+export const participantRewards = pgTable("participant_rewards", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  competitionId: uuid("competition_id").notNull().unique().references(() => competitions.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  rewardType: text("reward_type").notNull(),
+  completionCriteria: text("completion_criteria").notNull(),
+  unitValueMinor: integer("unit_value_minor").notNull(),
+  cap: integer("cap").notNull(),
+  inventoryCommitted: integer("inventory_committed").notNull(),
+  fulfillmentMethod: text("fulfillment_method").notNull(),
+  deliveryDays: integer("delivery_days").notNull(),
+  redeemWithinDays: integer("redeem_within_days").notNull(),
+  terms: text("terms").notNull().default(""),
+  riskTier: text("risk_tier").notNull().default("low"),
+  assuranceStatus: assuranceStatus("assurance_status").notNull().default("none"),
+  assuranceNote: text("assurance_note"),
+  ...timestamps,
+});
+
+/** Proof uploaded for prize/reward assurance (invoice, inventory photo, funding confirmation). */
+export const assuranceEvidence = pgTable(
+  "assurance_evidence",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+    prizeId: uuid("prize_id").references(() => competitionPrizes.id, { onDelete: "cascade" }),
+    rewardId: uuid("reward_id").references(() => participantRewards.id, { onDelete: "cascade" }),
+    mediaAssetId: uuid("media_asset_id").notNull().references(() => mediaAssets.id),
+    evidenceType: text("evidence_type").notNull(), // invoice | inventory_photo | funding_confirmation | provider_confirmation
+    note: text("note").notNull().default(""),
+    uploadedBy: uuid("uploaded_by").notNull().references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("assurance_evidence_comp_idx").on(t.competitionId)],
+);
+
+export const competitionProducts = pgTable(
+  "competition_products",
+  {
+    competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+    productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.competitionId, t.productId] })],
+);
+
+/** Immutable rules snapshots. Entries and results record the version they were made under. */
+export const competitionRuleVersions = pgTable(
+  "competition_rule_versions",
+  {
+    competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+    officialRules: text("official_rules").array().notNull(),
+    createdBy: uuid("created_by").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.competitionId, t.version] })],
+);
+
+export const competitionEntries = pgTable(
+  "competition_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id),
+    videoId: uuid("video_id").notNull().references(() => videos.id),
+    productId: uuid("product_id").references(() => products.id),
+    status: entryStatus("status").notNull().default("submitted"),
+    rulesVersion: integer("rules_version").notNull(),
+    eligibilitySnapshot: jsonb("eligibility_snapshot").$type<Record<string, unknown>>().notNull(),
+    /** Winner may be named publicly only with this consent. */
+    publicConsent: boolean("public_consent").notNull().default(false),
+    rejectionReason: text("rejection_reason"),
+    reviewedBy: uuid("reviewed_by").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /** Engagement snapshot frozen at submission close (for engagement judging). */
+    metricSnapshot: jsonb("metric_snapshot").$type<{ likes: number; views: number; at: string }>(),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("competition_entries_video_uq").on(t.competitionId, t.videoId),
+    index("competition_entries_user_idx").on(t.competitionId, t.userId),
+    index("competition_entries_status_idx").on(t.competitionId, t.status),
+  ],
+);
+
+export const competitionScores = pgTable(
+  "competition_scores",
+  {
+    entryId: uuid("entry_id").notNull().references(() => competitionEntries.id, { onDelete: "cascade" }),
+    judgeUserId: uuid("judge_user_id").notNull().references(() => users.id),
+    scores: jsonb("scores").$type<Record<string, number>>().notNull(),
+    comment: text("comment"),
+    ...timestamps,
+  },
+  (t) => [primaryKey({ columns: [t.entryId, t.judgeUserId] })],
+);
+
+/** Final, auditable results. One row per ranked entry. */
+export const competitionResults = pgTable(
+  "competition_results",
+  {
+    competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+    entryId: uuid("entry_id").notNull().references(() => competitionEntries.id),
+    rank: integer("rank").notNull(),
+    score: text("score").notNull(),
+    prizeId: uuid("prize_id").references(() => competitionPrizes.id),
+    rulesVersion: integer("rules_version").notNull(),
+    method: text("method").notNull(),
+    evidence: jsonb("evidence").$type<Record<string, unknown>>().notNull(),
+    finalizedBy: uuid("finalized_by").notNull().references(() => users.id),
+    finalizedAt: timestamp("finalized_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.competitionId, t.entryId] }), uniqueIndex("competition_results_rank_uq").on(t.competitionId, t.rank)],
+);
+
+/**
+ * Awards created at finalisation (rank prizes and guaranteed participant rewards).
+ * Unique constraints make issuance idempotent. Claim/fulfilment lifecycle is added in M5.
+ */
+export const competitionAwards = pgTable(
+  "competition_awards",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // prize | participant_reward
+    prizeId: uuid("prize_id").references(() => competitionPrizes.id),
+    rewardId: uuid("reward_id").references(() => participantRewards.id),
+    entryId: uuid("entry_id").notNull().references(() => competitionEntries.id),
+    userId: uuid("user_id").notNull().references(() => users.id),
+    status: text("status").notNull().default("awarded"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("competition_awards_prize_user_uq").on(t.competitionId, t.userId, t.kind),
+    index("competition_awards_user_idx").on(t.userId),
+  ],
+);
+
+export type Competition = typeof competitions.$inferSelect;
+export type CompetitionPrize = typeof competitionPrizes.$inferSelect;
+export type ParticipantReward = typeof participantRewards.$inferSelect;
+export type CompetitionEntry = typeof competitionEntries.$inferSelect;
+
 export type Product = typeof products.$inferSelect;
 export type ProductVariant = typeof productVariants.$inferSelect;
 export type Video = typeof videos.$inferSelect;

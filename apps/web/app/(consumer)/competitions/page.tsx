@@ -1,0 +1,61 @@
+import clsx from "clsx";
+import { Trophy } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CompetitionCard } from "@/components/competition/competition-card";
+import { ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/feedback";
+import type { CompetitionCard as Card } from "@/lib/competition-types";
+import { getMe, serverApi } from "@/lib/server";
+
+export const metadata: Metadata = { title: "Competitions" };
+
+const TABS = [
+  { key: "active", label: "Open now" },
+  { key: "upcoming", label: "Upcoming" },
+  { key: "ended", label: "Ended" },
+] as const;
+
+export default async function CompetitionsHub({ searchParams }: { searchParams: Promise<{ status?: string; mine?: string }> }) {
+  const sp = await searchParams;
+  const status = TABS.some((t) => t.key === sp.status) ? sp.status! : "active";
+  const me = await getMe().catch(() => null);
+  const eligibleOnly = sp.mine === "1" && !!me;
+  const { data } = await serverApi<{ data: Card[] }>(`/competitions?status=${status}${eligibleOnly ? "&eligibleOnly=true" : ""}`);
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 py-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="flex items-center gap-2 text-sm font-semibold text-gold-400"><Trophy className="size-4" aria-hidden />Competitions</p>
+          <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">Compete. Win. Get rewarded either way.</h1>
+          <p className="mt-2 max-w-2xl text-ink-300">Every competition shows its full rules, prizes and who&apos;s eligible before you enter. Many reward every eligible finisher — the cap is always shown up front.</p>
+        </div>
+        {me && <ButtonLink href="/me/entries" variant="secondary" size="sm">My entries</ButtonLink>}
+      </div>
+
+      <div className="mt-8 flex flex-wrap items-center gap-2">
+        <nav className="flex rounded-full bg-white/[0.04] p-1 ring-1 ring-white/10" aria-label="Competition status">
+          {TABS.map((t) => (
+            <Link key={t.key} href={`/competitions?status=${t.key}${eligibleOnly ? "&mine=1" : ""}`} aria-current={status === t.key ? "page" : undefined}
+              className={clsx("rounded-full px-4 py-1.5 text-sm font-semibold", status === t.key ? "bg-white text-ink-950" : "text-ink-200 hover:text-white")}>{t.label}</Link>
+          ))}
+        </nav>
+        {me && (
+          <Link href={`/competitions?status=${status}${eligibleOnly ? "" : "&mine=1"}`} aria-pressed={eligibleOnly}
+            className={clsx("rounded-full px-4 py-2 text-sm font-semibold ring-1", eligibleOnly ? "bg-volt-400 text-ink-950 ring-volt-400" : "text-ink-200 ring-white/10 hover:ring-white/25")}>
+            Open in my country
+          </Link>
+        )}
+      </div>
+
+      {data.length === 0 ? (
+        <EmptyState tone="dark" className="mt-8" icon={<Trophy className="size-6" aria-hidden />} title={status === "active" ? "No competitions open right now" : status === "upcoming" ? "Nothing scheduled yet" : "No finished competitions yet"}>
+          Follow businesses you like to hear when they launch one.
+        </EmptyState>
+      ) : (
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{data.map((c) => <CompetitionCard key={c.id} c={c} />)}</div>
+      )}
+    </div>
+  );
+}

@@ -3,6 +3,7 @@ import { seed } from "@vybe/db/seed";
 import { buildApp } from "./app";
 import { loadConfig } from "./config";
 import { createServices } from "./services";
+import { tickCompetitions } from "./modules/competitions/service";
 
 const config = loadConfig();
 const handle = createDbFromEnv(REPO_ROOT);
@@ -16,7 +17,11 @@ if (handle.driver === "pglite" && config.env !== "production") {
 
 const app = await buildApp({ db: handle.db, config, services });
 
+// Time-driven competition transitions (scheduled → active → closed). Production: a scheduled job.
+const tick = setInterval(() => { tickCompetitions(handle.db).catch((e) => app.log.error({ err: e }, "competition tick failed")); }, 60_000);
+
 const shutdown = async () => {
+  clearInterval(tick);
   await app.close();
   await handle.close();
   process.exit(0);
