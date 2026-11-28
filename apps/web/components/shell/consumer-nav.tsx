@@ -5,6 +5,7 @@ import { Compass, Home, PlusSquare, Trophy, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
+import { NotificationBell } from "./notification-bell";
 
 /** Primary consumer navigation. Items for features not yet built are disabled with the milestone that delivers them. */
 const ITEMS: { label: string; icon: typeof Home; href: string | null; soon: string | null }[] = [
@@ -27,9 +28,12 @@ export function ConsumerNav({ hasStudio, signedIn }: { hasStudio: boolean; signe
             {ITEMS.map((it) => <NavItem key={it.label} item={it} active={isActive(it.href)} layout="row" />)}
           </nav>
           {signedIn ? (
+            <span className="flex items-center gap-2">
+            <NotificationBell />
             <Link href="/studio" className="rounded-full bg-white/5 px-4 py-2 text-sm font-semibold text-ink-100 ring-1 ring-white/10 hover:bg-white/10">
               {hasStudio ? "Business Studio" : "For business"}
             </Link>
+            </span>
           ) : (
             <span className="flex gap-2">
               <Link href="/login" className="rounded-full px-4 py-2 text-sm font-semibold text-ink-100 hover:bg-white/5">Log in</Link>

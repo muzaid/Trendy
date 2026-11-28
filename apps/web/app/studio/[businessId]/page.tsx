@@ -134,9 +134,9 @@ export default async function Overview({ params }: { params: Promise<{ businessI
           <ul className="space-y-4 text-sm">
             {[
               [Megaphone, "Audience broadcasts & inbox", "M6"],
-              [Package, "Product tags in competitions & deals", "M4"],
-              [Trophy, "Competition builder with guaranteed rewards", "M4"],
-              [Gift, "Prize assurance & fulfillment tracking", "M5"],
+              [Gift, "Email & push notifications with preferences", "M6"],
+              [Trophy, "Live events, stories & ads", "M7"],
+              [Package, "Mobile app kickoff", "M8"],
             ].map(([Icon, label, m]) => {
               const I = Icon as typeof Trophy;
               return (

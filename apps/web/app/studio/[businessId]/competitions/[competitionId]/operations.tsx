@@ -135,7 +135,7 @@ export function Operations({ data }: { data: ManageData }) {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-sm text-ink-600">{results.participantRewards.toLocaleString("en")} participant reward{results.participantRewards === 1 ? "" : "s"} issued{results.rewardCap ? ` (cap ${results.rewardCap.toLocaleString("en")})` : ""}. Winners claim and track delivery in the fulfilment centre (Milestone 5).</p>
+          <p className="mt-4 text-sm text-ink-600">{results.participantRewards.toLocaleString("en")} participant reward{results.participantRewards === 1 ? "" : "s"} issued{results.rewardCap ? ` (cap ${results.rewardCap.toLocaleString("en")})` : ""}. Winners claim and track delivery from their rewards page; manage delivery in <a href="../fulfillment" className="font-semibold underline">Prize fulfillment</a>.</p>
         </Panel>
       )}
 

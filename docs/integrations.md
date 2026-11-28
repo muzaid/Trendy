@@ -11,8 +11,8 @@ All vendors sit behind adapter interfaces so domain logic never depends on a spe
 | Jobs / queues | `JobQueue` | In-process | Redis + BullMQ | M5/M6 |
 | Email / push / SMS | `NotificationChannel` | Console + in-app inbox | Postmark/SES, APNs/FCM, Twilio | M6 |
 | Payments, payouts, tax | `PaymentProvider` | Mock ledger | Stripe Connect, Adyen for Platforms | M5+ |
-| Carrier tracking | `DeliveryEvidenceProvider` | Manual evidence review | AfterShip, EasyPost | M5 |
-| Digital vouchers | `VoucherProvider` | Internal unique codes | Tango, Tremendous | M5 |
+| Carrier tracking | Signed webhook `POST /webhooks/carrier` (HMAC of the raw body, `CARRIER_WEBHOOK_SECRET`, replay-safe) | **Mock:** dev-only simulator (`/dev/carrier/:id/simulate`, labelled in the Studio) + sponsor photo evidence | AfterShip, EasyPost (map their events to the webhook) | ✅ M5 (adapter); provider TBD |
+| Digital vouchers | Sponsor-issued codes (encrypted, winner-only) | Sponsor enters the code in the Studio | Tango, Tremendous | ✅ M5 (manual); provider later |
 | Business verification (KYB) | `VerificationProvider` | Manual admin review | Persona, Sumsub, Onfido | M7 |
 | Age assurance | `AgeAssuranceProvider` | Self-declared DOB (current) | Yoti, Persona | M7 |
 | Live video & realtime | `LiveVideoProvider`, `RealtimeProvider` | Not available | Mux Live, LiveKit, Ably | M7 |

@@ -23,6 +23,10 @@ import { catalogRoutes } from "./modules/catalog/routes";
 import { analyticsRoutes } from "./modules/analytics";
 import { competitionRoutes } from "./modules/competitions/routes";
 import { adminRoutes } from "./modules/admin";
+import { fulfillmentRoutes } from "./modules/fulfillment/routes";
+import { fulfillmentAdminRoutes } from "./modules/fulfillment/admin";
+import { winnerRoutes } from "./modules/winners";
+import { notificationRoutes } from "./modules/notifications";
 
 export interface AppDeps {
   db: Db;
@@ -96,6 +100,10 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
       await v1.register(analyticsRoutes, deps);
       await v1.register(competitionRoutes, deps);
       await v1.register(adminRoutes, deps);
+      await v1.register(fulfillmentRoutes, deps);
+      await v1.register(fulfillmentAdminRoutes, deps);
+      await v1.register(winnerRoutes, deps);
+      await v1.register(notificationRoutes, deps);
     },
     { prefix: "/api/v1" },
   );

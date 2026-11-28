@@ -100,7 +100,7 @@ Original identity — **"Ink & Volt"**: deep ink/navy foundations, a single elec
 | **M2 ✅** | Feed (tabs, policy filtering), media upload adapter (local + ffmpeg), video publish, likes/comments/saves/follows, search v1 | Feed + publish usable with seed content; all states. |
 | **M3 ✅** | Public business profile, product catalog & variants, video-product tags, Studio content library & metrics | Business manages profile/content/products, sees metrics. |
 | **M4 ✅** | **Competition engine**: wizard, versioned rules, eligibility checker, prizes, guaranteed reward, liability calc, prize assurance launch gate, entries, judging/scoring, results | Server-side validation + domain tests; full participant journey. |
-| **M5** | **Prize fulfillment**: reservations, claims, fulfillment state machine, evidence adapter, receipt confirmation, disputes, overdue escalation, ledger; **Winners & Rewards Center** | Brief §16.5 tests pass. |
+| **M5 ✅** | **Prize fulfillment**: reservations, claims, fulfillment state machine, evidence adapter, receipt confirmation, disputes, overdue escalation, ledger; **Winners & Rewards Center** | Brief §16.5 tests pass. |
 | M6 | Notifications & preferences, inbox, broadcasts with consent/frequency/quiet hours, jobs on Redis | Delivery logs, opt-outs, rate limits enforced. |
 | M7 | Moderation/admin, policy engine UI, appeals, MFA for admin/payouts, stories, live (adapter), ads v1 | Report → decision flow; policy gates enforced. |
 | M8 | Accessibility & performance pass, CI, observability, security review, staging deploy, Expo mobile app kickoff | CI green, docs complete. |

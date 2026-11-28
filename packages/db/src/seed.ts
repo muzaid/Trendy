@@ -17,6 +17,7 @@ import {
 import { SEED_CLIPS } from "./seed-clips";
 import { SEED_PRODUCTS } from "./seed-products";
 import { seedCompetitions } from "./seed-competitions";
+import { seedFulfillment } from "./seed-fulfillment";
 
 export const DEMO_PASSWORD = "VybeDemo2026!";
 
@@ -187,6 +188,7 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
     const videoIds = await seedContent(db, userIds, resolve(opts.rootDir, opts.mediaDir), log);
     const productIdByKey = await seedCatalog(db, videoIds, resolve(opts.rootDir, opts.mediaDir), log);
     await seedCompetitions(db, { userIds, videoIdByClip: videoIds, productIdByKey }, log);
+    await seedFulfillment(db, log);
   }
 }
 

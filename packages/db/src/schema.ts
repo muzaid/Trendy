@@ -7,7 +7,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
-  boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 const timestamps = {
@@ -155,6 +155,9 @@ export const businesses = pgTable(
     contactEmail: text("contact_email"),
     verificationStatus: verificationStatus("verification_status").notNull().default("unverified"),
     status: businessStatus("status").notNull().default("active"),
+    /** Set by the fulfilment escalation policy; blocks new competitions until reviewed (appealable). */
+    competitionsFrozenAt: timestamp("competitions_frozen_at", { withTimezone: true }),
+    competitionsFrozenReason: text("competitions_frozen_reason"),
     ...timestamps,
   },
   (t) => [uniqueIndex("businesses_slug_uq").on(sql`lower(${t.slug})`), index("businesses_owner_idx").on(t.ownerUserId)],
@@ -704,6 +707,199 @@ export const competitionAwards = pgTable(
     index("competition_awards_user_idx").on(t.userId),
   ],
 );
+
+// ───────────────────────────── Prize assurance & fulfilment (M5) ─────────────────────────────
+
+/** Prize/reward quantity locked for a published competition; can't be reassigned or sold while held. */
+export const prizeReservations = pgTable(
+  "prize_reservations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+    prizeId: uuid("prize_id").references(() => competitionPrizes.id, { onDelete: "cascade" }),
+    rewardId: uuid("reward_id").references(() => participantRewards.id, { onDelete: "cascade" }),
+    quantityReserved: integer("quantity_reserved").notNull(),
+    assuranceType: text("assurance_type").notNull(), // declaration | evidence_and_review
+    assuranceStatus: text("assurance_status").notNull(), // declared | verified
+    verifiedBy: uuid("verified_by").references(() => users.id),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("prize_reservations_prize_uq").on(t.prizeId), uniqueIndex("prize_reservations_reward_uq").on(t.rewardId)],
+);
+
+/** Obligations ledger: expected → reserved → issued → fulfilled/expired, per prize line and reward pool. */
+export const rewardLiabilityLedger = pgTable(
+  "reward_liability_ledger",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    prizeId: uuid("prize_id").references(() => competitionPrizes.id, { onDelete: "cascade" }),
+    rewardId: uuid("reward_id").references(() => participantRewards.id, { onDelete: "cascade" }),
+    rewardKind: text("reward_kind").notNull(), // prize | participant_reward
+    label: text("label").notNull(),
+    expectedQuantity: integer("expected_quantity").notNull(),
+    reservedQuantity: integer("reserved_quantity").notNull(),
+    issuedQuantity: integer("issued_quantity").notNull().default(0),
+    fulfilledQuantity: integer("fulfilled_quantity").notNull().default(0),
+    expiredQuantity: integer("expired_quantity").notNull().default(0),
+    unitValueMinor: integer("unit_value_minor").notNull(),
+    currency: text("currency").notNull(),
+    reconciliationStatus: text("reconciliation_status").notNull().default("open"), // open | balanced | attention
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("ledger_prize_uq").on(t.prizeId),
+    uniqueIndex("ledger_reward_uq").on(t.rewardId),
+    index("ledger_business_idx").on(t.businessId),
+    // A prize can never be issued beyond what was reserved for it.
+    check("ledger_issued_within_reserved", sql`${t.issuedQuantity} <= ${t.reservedQuantity}`),
+  ],
+);
+
+export const fulfillmentStatus = pgEnum("fulfillment_status", ["claim_pending", "claimed", "preparing", "shipped", "delivered", "closed", "disputed", "expired", "cancelled"]);
+
+/** One case per award (rank prize or participant reward). */
+export const fulfillmentCases = pgTable(
+  "fulfillment_cases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    awardId: uuid("award_id").notNull().unique().references(() => competitionAwards.id),
+    competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+    businessId: uuid("business_id").notNull().references(() => businesses.id),
+    prizeId: uuid("prize_id").references(() => competitionPrizes.id),
+    rewardId: uuid("reward_id").references(() => participantRewards.id),
+    winnerUserId: uuid("winner_user_id").notNull().references(() => users.id),
+    kind: text("kind").notNull(), // prize | participant_reward
+    method: text("method").notNull(), // fulfilment method copied from the prize
+    deliveryDays: integer("delivery_days").notNull(),
+    status: fulfillmentStatus("status").notNull().default("claim_pending"),
+    evidenceLevel: text("evidence_level"),
+    claimDeadline: timestamp("claim_deadline", { withTimezone: true }).notNull(),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    preparedAt: timestamp("prepared_at", { withTimezone: true }),
+    shippedAt: timestamp("shipped_at", { withTimezone: true }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    expiredAt: timestamp("expired_at", { withTimezone: true }),
+    carrier: text("carrier"),
+    trackingNumber: text("tracking_number"),
+    providerReference: text("provider_reference"),
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+    overdueSince: timestamp("overdue_since", { withTimezone: true }),
+    disputeReason: text("dispute_reason"),
+    disputeDetails: text("dispute_details"),
+    disputeOpenedAt: timestamp("dispute_opened_at", { withTimezone: true }),
+    disputeResolution: text("dispute_resolution"),
+    resolvedBy: uuid("resolved_by").references(() => users.id),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    /** The case this one replaced (alternate winner after an unclaimed prize). */
+    replacesCaseId: uuid("replaces_case_id"),
+    ...timestamps,
+  },
+  (t) => [
+    index("fulfillment_business_idx").on(t.businessId, t.status),
+    index("fulfillment_winner_idx").on(t.winnerUserId),
+    index("fulfillment_tracking_idx").on(t.trackingNumber),
+    index("fulfillment_competition_idx").on(t.competitionId),
+  ],
+);
+
+/**
+ * Sensitive claim data (address, phone, delivery email, issued codes) — AES-256-GCM encrypted at rest,
+ * readable only by the winner and the sponsor's fulfilment team, purged after the retention window.
+ */
+export const fulfillmentPrivate = pgTable("fulfillment_private", {
+  caseId: uuid("case_id").primaryKey().references(() => fulfillmentCases.id, { onDelete: "cascade" }),
+  ciphertext: text("ciphertext"),
+  keyVersion: integer("key_version").notNull().default(1),
+  purgedAt: timestamp("purged_at", { withTimezone: true }),
+  ...timestamps,
+});
+
+/** Append-only audit trail for every fulfilment step. */
+export const fulfillmentEvents = pgTable(
+  "fulfillment_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    caseId: uuid("case_id").notNull().references(() => fulfillmentCases.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    actorType: text("actor_type").notNull(), // winner | business | provider | staff | system
+    actorId: uuid("actor_id").references(() => users.id),
+    fromStatus: text("from_status"),
+    toStatus: text("to_status"),
+    safeMetadata: jsonb("safe_metadata").$type<Record<string, unknown>>().notNull().default({}),
+    evidenceAssetId: uuid("evidence_asset_id").references(() => mediaAssets.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("fulfillment_events_case_idx").on(t.caseId, t.createdAt)],
+);
+
+/** Carrier webhook idempotency (duplicate deliveries of the same event are ignored). */
+export const carrierEvents = pgTable("carrier_events", {
+  eventId: text("event_id").primaryKey(),
+  trackingNumber: text("tracking_number").notNull(),
+  status: text("status").notNull(),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Opt-in public winner listing (Winners & Rewards Center). Revocable by the winner at any time. */
+export const winnerPublications = pgTable(
+  "winner_publications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    awardId: uuid("award_id").notNull().unique().references(() => competitionAwards.id),
+    caseId: uuid("case_id").references(() => fulfillmentCases.id),
+    competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id),
+    consent: boolean("consent").notNull().default(false),
+    displayNameSnapshot: text("display_name_snapshot").notNull(),
+    locationLevel: text("location_level").notNull().default("country"), // none | country | region
+    countryCode: text("country_code").notNull(),
+    regionId: uuid("region_id").references(() => regions.id),
+    mediaPermission: boolean("media_permission").notNull().default(false),
+    rank: integer("rank"),
+    publicationStart: timestamp("publication_start", { withTimezone: true }).notNull().defaultNow(),
+    publicationEnd: timestamp("publication_end", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("winner_publications_listing_idx").on(t.consent, t.publicationStart), index("winner_publications_country_idx").on(t.countryCode)],
+);
+
+/** Aggregated sponsor reliability (recomputed by the fulfilment job). */
+export const businessFulfillmentMetrics = pgTable("business_fulfillment_metrics", {
+  businessId: uuid("business_id").primaryKey().references(() => businesses.id, { onDelete: "cascade" }),
+  dueCases: integer("due_cases").notNull().default(0),
+  onTime: integer("on_time").notNull().default(0),
+  verifiedCompletions: integer("verified_completions").notNull().default(0),
+  unresolvedOverdue: integer("unresolved_overdue").notNull().default(0),
+  openDisputes: integer("open_disputes").notNull().default(0),
+  disputesUpheld90d: integer("disputes_upheld_90d").notNull().default(0),
+  windowDays: integer("window_days").notNull().default(180),
+  computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** In-app notifications (preferences, push and email arrive in M6). Dedupe keys make emission idempotent. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    link: text("link"),
+    dedupeKey: text("dedupe_key").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("notifications_dedupe_uq").on(t.userId, t.dedupeKey), index("notifications_user_idx").on(t.userId, t.createdAt)],
+);
+
+export type FulfillmentCase = typeof fulfillmentCases.$inferSelect;
 
 export type Competition = typeof competitions.$inferSelect;
 export type CompetitionPrize = typeof competitionPrizes.$inferSelect;

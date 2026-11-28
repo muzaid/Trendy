@@ -26,8 +26,8 @@
 | ~~Upload type/size validation~~ ✅ M2 (declared type + magic bytes + streaming size cap + duration check); malware scan and signed CDN URLs with the storage provider | M2/M8 |
 | Content moderation adapter + report intake ✅ M2 (mock provider); review queue, appeals, enforcement M7 | M7 |
 | ~~Server-side competition eligibility snapshots, versioned rules, auditable scoring~~ ✅ M4 — eligibility re-checked at award time; per-competition row locks for entries and finalisation; idempotent awards; staff-only evidence access | M4 |
-| Idempotent reward issuance, fulfillment state machine, evidence levels, dispute handling | M5 |
-| Winner publication consent; no sensitive fulfillment data in public views | M5 |
+| ~~Idempotent reward issuance, fulfillment state machine, evidence levels, dispute handling~~ ✅ M5 — DB-enforced reservation limits; actor-checked transitions with optimistic guards; append-only events; staff-only dispute resolution; HMAC-signed, replay-safe carrier webhook | M5 |
+| ~~Winner publication consent; no sensitive fulfillment data in public views~~ ✅ M5 — consent-only listings with winner-chosen location level; claim data AES-256-GCM encrypted (`FULFILLMENT_DATA_KEY`), visible only to the sponsor's fulfilment team, every view audited, purged 30 days after closing; codes visible only to the winner; evidence images readable only by the case's winner, sponsor team and staff | M5 |
 | Marketing consent enforcement, quiet hours, frequency caps, opt-out for broadcasts | M6 |
 | Email verification, password reset, new-login alerts | M6 |
 | MFA / step-up for admins, payouts and sensitive campaign changes | M7 |

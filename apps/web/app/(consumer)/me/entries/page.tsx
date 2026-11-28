@@ -53,7 +53,7 @@ export default async function MyEntriesPage() {
                           {a.kind === "prize" ? <Trophy className="mt-0.5 size-4 shrink-0 text-gold-400" aria-hidden /> : <Gift className="mt-0.5 size-4 shrink-0 text-volt-400" aria-hidden />}
                           <span>
                             <span className="font-semibold">{a.prize ? `${a.prize.kind === "rank" ? `${ordinal(a.prize.rank ?? 0)} place` : a.prize.awardName}: ${a.prize.title}` : a.reward?.title}</span>
-                            <span className="block text-xs text-ink-400">Awarded · claim & delivery tracking arrive with the Winners & Rewards Center</span>
+                            <Link href="/me/rewards" className="block text-xs text-ink-300 underline hover:text-white">Claim and track it in My rewards</Link>
                           </span>
                         </li>
                       ))}

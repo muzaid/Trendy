@@ -16,6 +16,7 @@ const envSchema = z.object({
   RATE_LIMIT_GLOBAL_PER_MIN: z.coerce.number().int().min(1).default(600),
   MEDIA_DIR: z.string().default(".data/media"),
   FFMPEG_PATH: z.string().optional(),
+  CARRIER_WEBHOOK_SECRET: z.string().optional(),
 });
 
 export interface AppConfig {
@@ -30,6 +31,7 @@ export interface AppConfig {
   rateLimitGlobalPerMin: number;
   mediaDir: string;
   ffmpegPath?: string;
+  carrierWebhookSecret: string;
 }
 
 const DEV_ONLY_SECRET = "dev-only-insecure-session-secret-change-me-0000000000";
@@ -54,5 +56,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     rateLimitGlobalPerMin: e.RATE_LIMIT_GLOBAL_PER_MIN,
     mediaDir: e.MEDIA_DIR,
     ffmpegPath: e.FFMPEG_PATH,
+    carrierWebhookSecret: e.CARRIER_WEBHOOK_SECRET?.trim() || (e.NODE_ENV === "production" ? (() => { throw new Error("CARRIER_WEBHOOK_SECRET is required in production"); })() : "dev-only-carrier-webhook-secret"),
   };
 }

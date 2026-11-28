@@ -7,3 +7,4 @@ export * from "./errors";
 export * from "./content";
 export * from "./catalog";
 export * from "./competition";
+export * from "./fulfillment";

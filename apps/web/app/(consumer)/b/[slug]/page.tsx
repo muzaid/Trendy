@@ -67,7 +67,9 @@ export default async function BusinessProfile({ params, searchParams }: { params
         <div className="flex-1 pb-1">
           <h1 className="flex flex-wrap items-center gap-2 font-display text-3xl font-bold sm:text-4xl">{b.name} <VerificationBadge status={b.verificationStatus} compact /></h1>
           {b.tagline && <p className="mt-1 text-lg text-ink-300">{b.tagline}</p>}
-          <p className="mt-2 text-sm text-ink-400">{compact(b.stats.videos)} videos · {compact(b.stats.likes)} likes</p>
+          <p className="mt-2 text-sm text-ink-400">{compact(b.stats.videos)} videos · {compact(b.stats.likes)} likes
+            {b.prizeReliability && <> · <span className="text-ink-200" title={`${b.prizeReliability.dueCases} prizes due in the last 180 days; ${b.prizeReliability.verifiedCompletions} delivered with carrier or winner confirmation`}>{b.prizeReliability.onTimeRate}% of prizes delivered on time</span></>}
+          </p>
         </div>
         <div className="flex items-center gap-3 pb-1">
           {b.viewer.isMember ? (

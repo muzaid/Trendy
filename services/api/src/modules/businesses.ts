@@ -1,7 +1,7 @@
-import { auditLogs, businessFollows, businessMembers, businesses, categories, userProfiles, users, videos } from "@vybe/db";
+import { auditLogs, businessFulfillmentMetrics, businessFollows, businessMembers, businesses, categories, userProfiles, users, videos } from "@vybe/db";
 import {
   canAssignRole, canRemoveMember, createBusinessSchema, DomainError, effectivePermissions, ErrorCode,
-  evaluateAccountAgeGate, inviteMemberSchema, RESERVED_SLUGS, slugify, updateBusinessSchema, updateMemberSchema,
+  evaluateAccountAgeGate, inviteMemberSchema, reliability, RESERVED_SLUGS, slugify, updateBusinessSchema, updateMemberSchema,
   type PermissionOverrides,
 } from "@vybe/domain";
 import { and, desc, eq, lt, ne, sql } from "drizzle-orm";
@@ -95,6 +95,8 @@ export const businessRoutes: ModulePlugin = async (app, { db }) => {
       db.select({ n: sql<number>`count(*)::int`, likes: sql<number>`coalesce(sum(${videos.likeCount}),0)::int` }).from(videos)
         .where(and(eq(videos.businessId, b.id), eq(videos.status, "published"), eq(videos.moderationStatus, "approved"), eq(videos.visibility, "public"))),
     ]);
+    const [metrics] = await db.select().from(businessFulfillmentMetrics).where(eq(businessFulfillmentMetrics.businessId, b.id));
+    const rel = metrics ? reliability(metrics) : { show: false, onTimeRate: null };
     const [membership] = req.user
       ? await db.select({ id: businessMembers.id }).from(businessMembers)
           .where(and(eq(businessMembers.businessId, b.id), eq(businessMembers.userId, req.user.id), eq(businessMembers.status, "active"))).limit(1)
@@ -107,6 +109,8 @@ export const businessRoutes: ModulePlugin = async (app, { db }) => {
         category: row.category ? { slug: row.category.slug, name: row.category.name } : null,
         stats: { followers: followers?.n ?? 0, videos: published?.n ?? 0, likes: published?.likes ?? 0 },
         viewer: { following: (following?.n ?? 0) > 0, isMember: !!membership },
+        // Shown only once there are enough prizes due to be meaningful (see domain reliability()).
+        prizeReliability: rel.show && metrics ? { onTimeRate: rel.onTimeRate, dueCases: metrics.dueCases, verifiedCompletions: metrics.verifiedCompletions, openDisputes: metrics.openDisputes } : null,
       },
     };
   });

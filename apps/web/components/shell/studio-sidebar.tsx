@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
+import { NotificationBell } from "./notification-bell";
 
 interface Item { label: string; icon: typeof Activity; href?: string; milestone?: string }
 
@@ -29,7 +30,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { label: "Products", icon: Package, href: "/products" },
       { label: "Analytics", icon: BarChart3, href: "/analytics" },
       { label: "Competitions", icon: Trophy, href: "/competitions" },
-      { label: "Prize fulfillment", icon: Gift, milestone: "M5" },
+      { label: "Prize fulfillment", icon: Gift, href: "/fulfillment" },
     ],
   },
   {
@@ -86,10 +87,13 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
   return (
     <>
       <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col bg-ink-950 p-4 text-ink-100 lg:flex">
-        <Link href="/me" className="flex items-center gap-2.5 px-2 py-2" aria-label="VYBE — back to your profile">
-          <LogoMark size={28} />
-          <span className="font-display text-base font-extrabold">VYBE <span className="text-[10px] font-bold tracking-[0.2em] text-volt-400 uppercase">Studio</span></span>
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link href="/me" className="flex items-center gap-2.5 px-2 py-2" aria-label="VYBE — back to your profile">
+            <LogoMark size={28} />
+            <span className="font-display text-base font-extrabold">VYBE <span className="text-[10px] font-bold tracking-[0.2em] text-volt-400 uppercase">Studio</span></span>
+          </Link>
+          <NotificationBell />
+        </div>
         <Link href="/studio" className={clsx("mt-4 flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10", multi ? "hover:bg-white/[0.07]" : "pointer-events-none")} aria-label={multi ? "Switch business" : undefined}>
           <Avatar name={name} src={logoUrl} size={36} square />
           <span className="min-w-0 flex-1">
@@ -106,16 +110,17 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
             </div>
           ))}
         </nav>
-        <p className="px-3 pt-4 text-[11px] leading-relaxed text-ink-500">Sections marked M5–M8 are scheduled milestones.</p>
+        <p className="px-3 pt-4 text-[11px] leading-relaxed text-ink-500">Sections marked M6–M8 are scheduled milestones.</p>
       </aside>
 
       <div className="sticky top-0 z-20 bg-ink-950 text-ink-100 lg:hidden">
         <div className="flex items-center gap-3 px-4 py-3">
           <Link href="/me" aria-label="VYBE — back to your profile"><LogoMark size={28} /></Link>
           <Link href="/studio" className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</Link>
+          <NotificationBell />
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3" aria-label="Studio">
-          {[...GROUPS[0]!.items, ...GROUPS[1]!.items.slice(0, 4)].map((it) => link(it, true))}
+          {[...GROUPS[0]!.items, ...GROUPS[1]!.items.slice(0, 5)].map((it) => link(it, true))}
         </nav>
       </div>
     </>

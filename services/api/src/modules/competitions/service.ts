@@ -11,6 +11,7 @@ import {
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { conflict, invalid } from "../../lib/errors";
+import { issueAllCases } from "../fulfillment/service";
 import { mediaUrl } from "../../lib/media-url";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0] | Db;
@@ -324,6 +325,7 @@ export async function finalize(db: Db, competitionId: string, actorId: string, o
       }
       overCap = alloc.overCap.length;
     }
+    await issueAllCases(tx, f.c.id, now);
     await tx.update(competitions).set({ status: "finalized", finalizedAt: now, finalizedBy: actorId }).where(eq(competitions.id, f.c.id));
     return { alreadyFinalized: false, ranked: ranked.length, prizesAwarded: winners.size + special.length, rewardsIssued, overCap, excluded: excluded.length };
   });

@@ -6,6 +6,7 @@ import { conflict, invalid, notFound } from "../lib/errors";
 import { mediaUrl } from "../lib/media-url";
 import { requireUser, type AnyRequest } from "../lib/session";
 import { loadFull, runLaunchCheck, syncClock } from "./competitions/service";
+import { createReservations } from "./fulfillment/service";
 import type { ModulePlugin } from "./types";
 
 /** Platform staff only. Non-staff get 404 so the admin surface isn't discoverable. */
@@ -79,6 +80,7 @@ export const adminRoutes: ModulePlugin = async (app, { db }) => {
       if (f.reward && f.reward.assuranceStatus === "evidence_submitted") await tx.update(participantRewards).set({ assuranceStatus: "verified" }).where(eq(participantRewards.id, f.reward.id));
       await tx.update(competitions).set({ status, publishedAt: now, reviewNote: req.body.note || null, reviewedBy: staff.id, reviewedAt: now }).where(eq(competitions.id, f.c.id));
     });
+    await createReservations(db, (await loadFull(db, f.c.id))!, staff.id);
     const [fresh] = await db.select().from(competitions).where(eq(competitions.id, f.c.id));
     await syncClock(db, fresh!, now);
     await audit(db, req, { action: "competition.review_approved", targetType: "competition", targetId: f.c.id, businessId: f.c.businessId, metadata: { status } });

@@ -1,4 +1,4 @@
-import { assuranceEvidence, businesses, businessMembers, competitions, mediaAssets, productImages, products, videos, type MediaAsset } from "@vybe/db";
+import { assuranceEvidence, businesses, businessMembers, competitions, fulfillmentCases, fulfillmentEvents, mediaAssets, productImages, products, videos, type MediaAsset } from "@vybe/db";
 import { ALL_MEDIA_MIME, DomainError, ErrorCode, MEDIA_LIMITS, mimeCompatible, sniffMime, uploadSessionSchema } from "@vybe/domain";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { tmpdir } from "node:os";
@@ -48,6 +48,17 @@ async function canRead(db: ModuleDeps["db"], asset: MediaAsset, viewer: SessionU
   if (viewer && (viewer.platformRole === "moderator" || viewer.platformRole === "admin")) {
     const [ev] = await db.select({ id: assuranceEvidence.id }).from(assuranceEvidence).where(eq(assuranceEvidence.mediaAssetId, asset.id)).limit(1);
     if (ev) return true;
+  }
+  // Fulfilment evidence (delivery proof, dispute photos): only the case's winner, the sponsor team and staff.
+  if (viewer && asset.kind === "image") {
+    const [ev] = await db.select({ businessId: fulfillmentCases.businessId, winner: fulfillmentCases.winnerUserId }).from(fulfillmentEvents)
+      .innerJoin(fulfillmentCases, eq(fulfillmentCases.id, fulfillmentEvents.caseId)).where(eq(fulfillmentEvents.evidenceAssetId, asset.id)).limit(1);
+    if (ev) {
+      if (ev.winner === viewer.id || viewer.platformRole === "moderator" || viewer.platformRole === "admin") return true;
+      const [m] = await db.select({ id: businessMembers.id }).from(businessMembers)
+        .where(and(eq(businessMembers.businessId, ev.businessId), eq(businessMembers.userId, viewer.id), eq(businessMembers.status, "active"))).limit(1);
+      if (m) return true;
+    }
   }
   // Covers of published competitions are public.
   if (asset.kind === "image") {

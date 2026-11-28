@@ -2,7 +2,7 @@
 
 A global video-commerce, social and **competition** platform. Businesses publish short videos, showcase products and run competitions with ranked prizes **plus a guaranteed reward for every eligible participant** — with every prize tracked from reservation to delivery.
 
-> **Status: Milestones 1–4 complete** (foundation; video feed & social; catalog & analytics; competition engine). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
+> **Status: Milestones 1–5 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
 
 ## Quick start
 
@@ -42,7 +42,9 @@ All use the password `VybeDemo2026!` (defined in [packages/db/src/seed.ts](packa
 | priya@lumenskin.example | Owner · Lumen Skin Lab (UK, verification pending) |
 | arjun@example.com | Consumer + Analyst at Pixel Forge |
 | sofia@example.com, maya@example.com | Consumers |
+| ben@example.com | Consumer · won 3rd place in Trail Story (unclaimed — try claiming it) |
 | tom@example.com | 15-year-old consumer (age-gated features) |
+| trust@vybe.example | VYBE moderator (competition review, dispute queue) |
 
 ## Scripts
 
@@ -104,9 +106,39 @@ Full design: [docs/competitions.md](docs/competitions.md).
 - **Staff review queue** at `/admin/competitions` (moderator/admin accounts only; demo: `trust@vybe.example`).
 - **Seed:** one competition in each state — active (Spice Challenge), finalized with results (Trail Story), scheduled (Cosy Village), in review (Handloom Story Awards) and an incomplete draft (Glow Routine Review).
 
+## What works in Milestone 5 — prize fulfilment & Winners Center
+
+Full design: [docs/fulfillment.md](docs/fulfillment.md).
+
+- **Obligations ledger:** prizes and the participant reward are reserved at launch. A database constraint stops any prize being issued beyond its quantity.
+- **My rewards** (`/me/rewards`):
+  - claim with an eligibility re-check and an encrypted shipping address or delivery email;
+  - a status timeline, and codes visible only to the winner;
+  - "I received it" and "Report a problem";
+  - Winners Center privacy controls: listing, location level, video thumbnail.
+- **Studio → Prize fulfillment:**
+  - health KPIs and the obligations ledger;
+  - case filters (needs action, waiting, in transit, overdue, disputed, completed);
+  - case sheets: decrypted address (audited), ship with tracking, issue code, mark delivered with proof, respond to disputes;
+  - bulk "preparing" and a shipping-manifest CSV export (audited).
+- **Trust rules:**
+  - public labels come from verified evidence; sponsor self-reports are labelled "sponsor-reported";
+  - disputes stay open until VYBE staff decide;
+  - unclaimed prizes pass to the next eligible entrant;
+  - overdue prizes notify everyone involved, and repeated misses freeze the sponsor's new competitions.
+- **Staff queue** at `/admin/fulfillment`: disputes (decide with a note), overdue prizes, frozen sponsors (lift with a note).
+- **Winners & Rewards Center** (`/winners`):
+  - consent-only listings;
+  - filters: worldwide, country, region, category, period, placing, delivery status, plus search;
+  - totals and a weekly trend.
+
+  Sponsor on-time delivery rate appears on business profiles once enough prizes are due.
+- **Notifications:** an in-app bell and a `/notifications` page, deduplicated (email and push in M6).
+
 ## Mocked / not yet built (clearly labelled in the UI)
 
-- **Prize claims, delivery tracking, disputes and the Winners & Rewards Center are Milestone 5.** Winners see their award but can't claim it yet.
+- **Carrier tracking is mocked.** The signed webhook (`POST /webhooks/carrier`) is real, but no carrier is connected. In development, the Studio case sheet has a "Mock carrier — development only" panel that simulates scans through the same code path.
+- Cash-payout prizes can't be claimed in-app until a payment provider is connected. Winners are told to contact the sponsor or support.
 - Deposit/escrow for high-value prizes needs the payment provider (with payouts); until then, staff review of evidence is the control. Seeded evidence images are placeholders.
 - Risk tiers use indicative FX rates (development values).
 
@@ -119,7 +151,7 @@ Full design: [docs/competitions.md](docs/competitions.md).
 - Media is stored on local disk and streamed by the API (with HTTP range support). Production needs object storage + CDN + a transcoding provider (adaptive streaming).
 - Search is Postgres text matching; similarity search is later.
 
-Catalog & analytics (M3) · competition engine (M4) · prize fulfillment & Winners Center (M5) · notifications, inbox, broadcasts, email delivery, password reset (M6) · moderation/admin, KYB verification, live, MFA (M7) · billing, CI, deployment (M8). Disabled controls show which milestone delivers them. See [docs/integrations.md](docs/integrations.md) for the provider adapter plan.
+Catalog & analytics (M3) · competition engine (M4) · prize fulfilment & Winners Center (M5) · notification preferences, email/push, inbox, broadcasts, email delivery, password reset (M6) · moderation/admin, KYB verification, live, MFA (M7) · billing, CI, deployment (M8). Disabled controls show which milestone delivers them. See [docs/integrations.md](docs/integrations.md) for the provider adapter plan.
 
 ## Deployment (outline — finalised in M8)
 

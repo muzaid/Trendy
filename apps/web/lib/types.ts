@@ -128,6 +128,8 @@ export interface PublicBusiness extends BusinessSummary {
   category: { slug: string; name: string } | null;
   stats: { followers: number; videos: number; likes: number };
   viewer: { following: boolean; isMember: boolean };
+  /** Prize delivery track record; null until enough prizes have come due. */
+  prizeReliability: { onTimeRate: number | null; dueCases: number; verifiedCompletions: number; openDisputes: number } | null;
 }
 
 export interface FeedPage { tab: string; data: VideoDto[]; nextCursor: string | null }

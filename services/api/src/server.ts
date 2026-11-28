@@ -1,11 +1,14 @@
 import { createDbFromEnv, REPO_ROOT } from "@vybe/db";
+import { dataKey } from "@vybe/db/crypto";
 import { seed } from "@vybe/db/seed";
 import { buildApp } from "./app";
 import { loadConfig } from "./config";
 import { createServices } from "./services";
 import { tickCompetitions } from "./modules/competitions/service";
+import { tickFulfillment } from "./modules/fulfillment/service";
 
 const config = loadConfig();
+dataKey(); // fail fast: production refuses to start without FULFILLMENT_DATA_KEY
 const handle = createDbFromEnv(REPO_ROOT);
 const services = await createServices(config, REPO_ROOT);
 
@@ -18,7 +21,12 @@ if (handle.driver === "pglite" && config.env !== "production") {
 const app = await buildApp({ db: handle.db, config, services });
 
 // Time-driven competition transitions (scheduled → active → closed). Production: a scheduled job.
-const tick = setInterval(() => { tickCompetitions(handle.db).catch((e) => app.log.error({ err: e }, "competition tick failed")); }, 60_000);
+const tick = setInterval(() => {
+  tickCompetitions(handle.db)
+    .catch((e) => app.log.error({ err: e }, "competition tick failed"))
+    .then(() => tickFulfillment(handle.db))
+    .catch((e) => app.log.error({ err: e }, "fulfillment tick failed"));
+}, 60_000);
 
 const shutdown = async () => {
   clearInterval(tick);

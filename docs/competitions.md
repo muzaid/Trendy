@@ -67,6 +67,6 @@ Entries are `submitted` (or `accepted` with auto-accept), then reviewed by the b
 
 Public results name a winner and show their video **only** if they opted in at entry; otherwise they're listed as “Winner”. Eligibility snapshots and judging notes are visible only to the sponsor's team.
 
-## Not yet built (M5)
+## After finalisation (M5)
 
-Winner claim flow, prize reservations, delivery evidence and tracking, receipt confirmation, disputes, overdue escalation, the obligations ledger and the public Winners & Rewards Center. `competition_awards.status` is the hand-off point.
+Publishing reserves every prize in the obligations ledger. Finalising issues one fulfilment case per award: claims, delivery evidence, disputes, expiry to alternates, overdue escalation and the Winners Center. See [fulfillment.md](fulfillment.md). Sponsors whose new competitions are frozen by the escalation policy get a 403 with the reason when they create or submit.

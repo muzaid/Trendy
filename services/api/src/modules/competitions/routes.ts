@@ -15,6 +15,7 @@ import { requireBusinessAccess, requireUser, type AnyRequest } from "../../lib/s
 import type { ModulePlugin } from "../types";
 import { hydrate, publicEligibility, videoSelect } from "../videos/query";
 import { loadProducts, publicProduct } from "../catalog/service";
+import { createReservations } from "../fulfillment/service";
 import {
   coverUrl, entrantFor, entryCounts, finalize, loadFull, publicPrize, publicReward, rulesOf, runLaunchCheck, saveDraft, snapshotRules, sponsorOf,
   syncClock, toDraft, type FullCompetition,
@@ -46,6 +47,7 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
   app.post("/businesses/:id/competitions", { schema: { tags: ["competitions"], params: idParam, body: createCompetitionSchema } }, async (req, reply) => {
     const access = await requireBusinessAccess(db, req, req.params.id, "campaigns.manage");
     if (access.business.status !== "active") throw forbidden("Suspended businesses can't create competitions.");
+    if (access.business.competitionsFrozenAt) throw forbidden(`New competitions are paused: ${access.business.competitionsFrozenReason ?? "outstanding prize obligations"} Deliver outstanding prizes or contact support to appeal.`);
     const country = access.business.country;
     const currency = { US: "USD", GB: "GBP", DE: "EUR", AE: "AED", PK: "PKR", IN: "INR", BR: "BRL" }[country] ?? "USD";
     const [c] = await db.insert(competitions).values({
@@ -156,6 +158,7 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
     const access = await manageAccess(req, f);
     requireDraft(f);
     if (access.business.status !== "active") throw forbidden("Suspended businesses can't publish competitions.");
+    if (access.business.competitionsFrozenAt) throw forbidden(`New competitions are paused: ${access.business.competitionsFrozenReason ?? "outstanding prize obligations"} Deliver outstanding prizes or contact support to appeal.`);
     const check = await runLaunchCheck(db, f);
     if (!check.ready) throw invalid("This competition isn't ready to launch yet.", check.issues.map((i) => ({ path: i.field, message: i.message })));
     const now = new Date();
@@ -165,6 +168,7 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
       await tx.update(competitions).set({
         status, submittedBy: req.user!.id, submittedAt: now, reviewNote: null, ...(status === "review_pending" ? {} : { publishedAt: now }),
       }).where(eq(competitions.id, f.c.id));
+      if (status !== "review_pending") await createReservations(tx, (await loadFull(tx, f.c.id))!, null);
       return { status, version };
     });
     await audit(db, req, { action: "competition.submitted", targetType: "competition", targetId: f.c.id, businessId: f.c.businessId, metadata: { ...result, confirmations: req.body.confirmations, liabilityMinor: check.liability.totalMinor, tier: check.liability.overallTier } });

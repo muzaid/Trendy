@@ -107,6 +107,34 @@ Base path `/api/v1`. Live OpenAPI/Swagger UI at `http://localhost:4000/api/docs`
 
 `GET /feed` gained `tab=competitions`.
 
+## Implemented (M5)
+
+Design: [fulfillment.md](fulfillment.md).
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/me/rewards` | session | Own cases, timeline, decrypted own claim data and code, publication settings |
+| POST | `/fulfillment/:id/claim` | winner | `confirmEligible: true`; eligibility re-check; ships-to check; encrypted storage |
+| POST | `/fulfillment/:id/confirm-receipt` | winner | → closed, `winner_confirmed` |
+| POST | `/fulfillment/:id/dispute` | winner | Reason + details (+ optional own image); within 14 days of closing |
+| PATCH | `/me/winner-publications/:id` | winner | consent, location level (none/country/region), media permission |
+| GET | `/businesses/:id/fulfillment` | `fulfillment.manage` | Cases, ledger, metrics, reliability, freeze status |
+| GET | `/fulfillment/:id` | `fulfillment.manage` | Case + decrypted claim data (audited `fulfillment.claim_data_viewed`) |
+| POST | `/fulfillment/:id/prepare`, `/ship`, `/issue-code`, `/mark-delivered`, `/respond` | `fulfillment.manage` | State machine enforced; mark-delivered needs an image you uploaded |
+| POST | `/businesses/:id/fulfillment/bulk-prepare` | `fulfillment.manage` | Up to 100 cases |
+| GET | `/businesses/:id/fulfillment/manifest` | `fulfillment.manage` | CSV of claimed/preparing shipments (audited, `no-store`) |
+| POST | `/webhooks/carrier` | HMAC (`X-Vybe-Signature`) | Raw-body HMAC-SHA256; idempotent by `eventId` |
+| POST | `/dev/carrier/:id/simulate` | `fulfillment.manage`, **non-production only** | MOCK carrier scan |
+| GET | `/admin/fulfillment?view=disputes\|overdue\|frozen` | moderator/admin | Ops queue with timelines and evidence |
+| POST | `/admin/fulfillment/:id/resolve` | moderator/admin | `delivered_confirmed \| redeliver \| sponsor_at_fault_closed \| winner_claim_rejected` + note |
+| POST | `/admin/businesses/:id/unfreeze` | moderator/admin | Note required; audited |
+| GET | `/winners` | — | Consent-only; `scope, country, region, category, period, rank, status, q, cursor, limit` |
+| GET | `/winners/stats` | — | Totals, top countries/categories, 8-week trend |
+| GET | `/me/notifications`, `/me/notifications/unread-count` | session | Newest first, `before` cursor |
+| POST | `/me/notifications/:id/read`, `/me/notifications/read-all` | session | Own notifications only |
+
+`GET /businesses/:slug` gained `prizeReliability`. It is null until 3 prizes are due.
+
 ## Planned
 
-Follows the Build Brief §6 and §16.4: campaigns/competitions/entries/results/rewards (M4), prize reservations, claims, fulfillment evidence/receipt/dispute, winners feed (M5), notifications/broadcasts/inbox (M6), reports & admin moderation (M7).
+Follows the Build Brief §6 and §16.4: campaigns/competitions/entries/results/rewards (M4), notification preferences/broadcasts/inbox (M6), reports & admin moderation (M7).
