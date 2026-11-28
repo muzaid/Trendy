@@ -1,5 +1,5 @@
 import { ROLE_LABELS } from "@vybe/domain";
-import { ArrowUpRight, CheckCircle2, Circle, Clapperboard, Gift, Megaphone, Package, Trophy, Upload, Users } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Circle, Clapperboard, CreditCard, Gift, Megaphone, Package, Trophy, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { Panel, PageHeader } from "@/components/studio/page-header";
 import { Avatar } from "@/components/ui/avatar";
@@ -28,7 +28,7 @@ export default async function Overview({ params }: { params: Promise<{ businessI
     { done: !!b.description && b.description.length >= 40, label: "Write an About section (40+ characters)", href: "/profile" },
     { done: !!b.websiteUrl, label: "Link your website", href: "/profile" },
     { done: ws.teamSize > 1, label: "Invite a teammate", href: "/team" },
-    { done: b.verificationStatus === "verified", label: "Get verified (provider integration in M7)", href: null },
+    { done: b.verificationStatus === "verified", label: b.verificationStatus === "pending" ? "Get verified (request under review)" : "Get verified (unlocks ads)", href: "/ads" },
   ];
   const doneCount = checklist.filter((c) => c.done).length;
   const pct = Math.round((doneCount / checklist.length) * 100);
@@ -133,9 +133,8 @@ export default async function Overview({ params }: { params: Promise<{ businessI
         <Panel title="Coming to your Studio">
           <ul className="space-y-4 text-sm">
             {[
-              [Megaphone, "Live events & live shopping", "M7"],
-              [Gift, "Moderation & appeals centre", "M7"],
-              [Trophy, "Stories & ads", "M7"],
+              [CreditCard, "Billing & invoices for ads", "M8"],
+              [Gift, "Payment provider for cash prizes", "M8"],
               [Package, "Mobile app kickoff", "M8"],
             ].map(([Icon, label, m]) => {
               const I = Icon as typeof Trophy;

@@ -9,6 +9,7 @@ import { z } from "zod";
 import { audit } from "../lib/audit";
 import { conflict, forbidden, invalid, notFound } from "../lib/errors";
 import { requireBusinessAccess, requireUser } from "../lib/session";
+import { requireStepUp } from "../lib/guards";
 import type { ModulePlugin } from "./types";
 
 const MAX_OWNED_BUSINESSES = 5;
@@ -215,6 +216,7 @@ export const businessRoutes: ModulePlugin = async (app, { db }) => {
 
   app.patch("/businesses/:id/members/:memberId", { schema: { tags: ["team"], params: memberParams, body: updateMemberSchema } }, async (req) => {
     const access = await requireBusinessAccess(db, req, req.params.id, "business.members.manage");
+    requireStepUp(req);
     const target = await loadTarget(access.businessId, req.params.memberId);
     if (target.id === access.memberId) throw forbidden("You cannot change your own role");
     const nextRole = req.body.role ?? target.role;
@@ -234,6 +236,7 @@ export const businessRoutes: ModulePlugin = async (app, { db }) => {
   app.delete("/businesses/:id/members/:memberId", { schema: { tags: ["team"], params: memberParams } }, async (req, reply) => {
     const access = await requireBusinessAccess(db, req, req.params.id);
     const self = access.memberId === req.params.memberId; // any non-owner may leave a team
+    if (!self) requireStepUp(req);
     const target = await loadTarget(access.businessId, req.params.memberId);
     if (target.role === "owner") throw forbidden("The owner cannot be removed. Transfer ownership first.");
     if (!self) {

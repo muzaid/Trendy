@@ -32,7 +32,7 @@ export function categoryOf(type: string): NotificationCategory {
   if (p === "message") return "messages";
   if (p === "competition" || p === "entry") return "competitions";
   if (p === "social") return "social";
-  if (p === "broadcast") return "announcements";
+  if (p === "broadcast" || p === "live") return "announcements";
   return "business"; // fulfillment.*, business.*, ops.*, inbox.*, team.*
 }
 

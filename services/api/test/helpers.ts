@@ -22,12 +22,12 @@ export interface TestCtx {
  * Fresh in-memory Postgres + temp media directory per test file.
  * `processor: "detect"` uses ffmpeg when installed; default is a no-op processor for speed/portability.
  */
-export async function setup(opts: { processor?: "detect" | MediaProcessor } = {}): Promise<TestCtx> {
+export async function setup(opts: { processor?: "detect" | MediaProcessor; env?: Record<string, string> } = {}): Promise<TestCtx> {
   const handle = createDb({ pgliteDir: "memory://" });
   await handle.migrate();
   const root = mkdtempSync(join(tmpdir(), "vybe-test-"));
   await seed(handle.db, { mediaDir: "media", rootDir: root });
-  const config = loadConfig({ NODE_ENV: "test", RATE_LIMIT_AUTH_PER_MIN: "1000", RATE_LIMIT_GLOBAL_PER_MIN: "100000", MEDIA_DIR: "media" });
+  const config = loadConfig({ NODE_ENV: "test", RATE_LIMIT_AUTH_PER_MIN: "1000", RATE_LIMIT_GLOBAL_PER_MIN: "100000", MEDIA_DIR: "media", ...opts.env });
   const services = await createServices(config, root, opts.processor === "detect" ? {} : { processor: opts.processor ?? new NoopProcessor() });
   const app = await buildApp({ db: handle.db, config, services });
   await app.ready();

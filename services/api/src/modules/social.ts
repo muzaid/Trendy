@@ -11,6 +11,7 @@ import { requireBusinessAccess, requireUser, type AnyRequest } from "../lib/sess
 import type { ModulePlugin } from "./types";
 import { bumpBusiness } from "../lib/metrics";
 import { notify } from "../lib/notify";
+import { targetExists } from "./trust/service";
 import { decodeCursor, encodeCursor, hydrate, publicEligibility, videoSelect } from "./videos/query";
 
 const idParam = z.object({ id: z.string().uuid() });
@@ -219,12 +220,7 @@ export const socialRoutes: ModulePlugin = async (app, { db, config, services }) 
   app.post("/reports", { config: { rateLimit: { max: 10, timeWindow: "1 minute" } }, schema: { tags: ["trust"], body: reportSchema } }, async (req, reply) => {
     const user = requireUser(req);
     const { targetType, targetId, reason, details } = req.body;
-    const exists = await (async () => {
-      if (targetType === "video") return (await db.select({ id: videos.id }).from(videos).where(eq(videos.id, targetId)).limit(1)).length > 0;
-      if (targetType === "comment") return (await db.select({ id: comments.id }).from(comments).where(eq(comments.id, targetId)).limit(1)).length > 0;
-      if (targetType === "business") return (await db.select({ id: businesses.id }).from(businesses).where(eq(businesses.id, targetId)).limit(1)).length > 0;
-      return (await db.select({ id: userProfiles.userId }).from(userProfiles).where(eq(userProfiles.userId, targetId)).limit(1)).length > 0;
-    })();
+    const exists = await targetExists(db, targetType, targetId);
     if (!exists) throw notFound("Reported item");
     const inserted = await db.insert(moderationCases).values({ targetType, targetId, reporterId: user.id, reason, details }).onConflictDoNothing().returning({ id: moderationCases.id });
     return reply.status(inserted.length ? 201 : 200).send({ received: true, duplicate: inserted.length === 0 });

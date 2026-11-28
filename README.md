@@ -2,7 +2,7 @@
 
 A global video-commerce, social and **competition** platform. Businesses publish short videos, showcase products and run competitions with ranked prizes **plus a guaranteed reward for every eligible participant** — with every prize tracked from reservation to delivery.
 
-> **Status: Milestones 1–6 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
+> **Status: Milestones 1–7 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
 
 ## Quick start
 
@@ -44,7 +44,8 @@ All use the password `VybeDemo2026!` (defined in [packages/db/src/seed.ts](packa
 | sofia@example.com, maya@example.com | Consumers |
 | ben@example.com | Consumer · won 3rd place in Trail Story (unclaimed — try claiming it) |
 | tom@example.com | 15-year-old consumer (age-gated features) |
-| trust@vybe.example | VYBE moderator (competition review, dispute queue) |
+| trust@vybe.example | VYBE moderator (moderation queue, competition review, disputes, ads review) |
+| ops@vybe.example | VYBE admin (can change country policy; reviews appeals of the moderator's decisions) |
 | lena@pixelforge.example | Owner · Pixel Forge (try Inbox and Audience & broadcasts) |
 
 Emails in development go to the **mock mailbox at http://localhost:3000/dev/mail** (or your web port). Nothing is really sent.
@@ -169,7 +170,45 @@ Full design: [docs/messaging.md](docs/messaging.md). Job queue: [ADR 0002](docs/
   - recipients can *Stop updates*, *Report spam*, or use one-click email unsubscribe.
 - **Also notified:** comment replies, comments on your business's videos, entry accepted or rejected, competition results, inbox assignments and escalations.
 
+## What works in Milestone 7 — Trust & Safety, MFA, stories, live & ads
+
+Full design: [docs/trust-and-safety.md](docs/trust-and-safety.md).
+
+- **Moderation** (`/admin/moderation`):
+  - reports and automated flags grouped per item, with child safety and fraud first;
+  - decisions are enforced immediately (remove, restrict or suspend the account or business), audited and explained to the person affected;
+  - repeat offenders are restricted after 3 violations and suspended after 5, within 90 days.
+- **Appeals:**
+  - people appeal at `/me/appeals` (once, within 30 days);
+  - a *different* moderator reviews at `/admin/appeals`;
+  - overturning restores the content and removes the strike.
+- **Business verification queue** (`/admin/verification`). Verification is required to advertise.
+- **Country policy engine** (`/admin/policies`): a versioned country × feature matrix with age rules. Admin-only edits, each needing a reason, take effect immediately for stories, live, ads, competitions and broadcasts.
+- **Two-step verification:**
+  - authenticator app (TOTP) with recovery codes, required at login once enabled;
+  - required for staff when `REQUIRE_STAFF_MFA` is on (default in production);
+  - step-up codes before sensitive business actions: finalising results, broadcasting, team changes, ads.
+- **Stories:**
+  - 24-hour stories from **Studio → Stories**, with product, competition or link stickers;
+  - a rail on Discover and business profiles;
+  - unique view counts.
+- **Live:**
+  - schedule and go live from **Studio → Live events**;
+  - a live room with pinned products, a linked competition and viewer count;
+  - moderated chat with slow mode, blocked words, timeouts and message removal;
+  - 18+ events, reporting, and emergency stop (business or VYBE staff).
+- **Ads v1:**
+  - **Studio → Ads**: promote one of your videos to adults in chosen countries; reviewed by staff;
+  - labelled "Sponsored" in For You, at most one per page;
+  - 3 per person per day, paced evenly, stopping at the budget;
+  - stats per campaign, and a public **ad library** (`/ads/library`).
+
 ## Mocked / not yet built (clearly labelled in the UI)
+
+- **Live video is mocked**: `MockLiveProvider` loops one of the business's videos and the room says "Simulated stream (mock provider)". Chat and safety tools are real. A real provider (Mux, IVS, Cloudflare Stream) plugs into `LiveProvider`.
+- **Ad billing is mocked**: spend is calculated and shown, no charges are made (Milestone 8). Pricing is a fixed CPM; auctions come later.
+- **Business verification is manual**: there's no automated KYB/document provider yet.
+- Staff MFA is **not enforced in development** by default (`REQUIRE_STAFF_MFA=true` turns it on); the admin header says so.
 
 - **Email is mocked**: the `MemoryEmailProvider` shows messages at `/dev/mail` (development only) and sends nothing. Production logs a warning until a real provider (Postmark/SES/Resend) is configured.
 - **Push notifications** arrive with the mobile app. Real-time message delivery is polling-based (15 s) for now.
@@ -189,7 +228,7 @@ Full design: [docs/messaging.md](docs/messaging.md). Job queue: [ADR 0002](docs/
 - Media is stored on local disk and streamed by the API (with HTTP range support). Production needs object storage + CDN + a transcoding provider (adaptive streaming).
 - Search is Postgres text matching; similarity search is later.
 
-Catalog & analytics (M3) · competition engine (M4) · prize fulfilment & Winners Center (M5) · notifications, inbox & broadcasts (M6) · push with the mobile app, broadcasts, email delivery, password reset (M6) · moderation/admin, KYB verification, live, MFA (M7) · billing, CI, deployment (M8). Disabled controls show which milestone delivers them. See [docs/integrations.md](docs/integrations.md) for the provider adapter plan.
+Catalog & analytics (M3) · competition engine (M4) · prize fulfilment & Winners Center (M5) · notifications, inbox & broadcasts (M6) · Trust & Safety, MFA, stories, live & ads (M7) · billing, CI, deployment, accessibility pass (M8) · push with the mobile app, broadcasts, email delivery, password reset (M6) · moderation/admin, KYB verification, live, MFA (M7) · billing, CI, deployment (M8). Disabled controls show which milestone delivers them. See [docs/integrations.md](docs/integrations.md) for the provider adapter plan.
 
 ## Deployment (outline — finalised in M8)
 

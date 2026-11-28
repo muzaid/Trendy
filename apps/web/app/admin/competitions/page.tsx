@@ -1,10 +1,12 @@
-import { serverApi } from "@/lib/server";
+import { staffApi } from "@/lib/server";
 import { ReviewQueue, type QueueItem } from "./queue";
 
 export const metadata = { title: "Competition review" };
 
 export default async function AdminCompetitions() {
-  const { data } = await serverApi<{ data: QueueItem[] }>("/admin/competitions?status=review_pending");
+  const res = await staffApi<{ data: QueueItem[] }>("/admin/competitions?status=review_pending");
+  if (!res) return null;
+  const { data } = res;
   return (
     <>
       <h1 className="font-display text-3xl font-bold text-ink-950">Competition review</h1>

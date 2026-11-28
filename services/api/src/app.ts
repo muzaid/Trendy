@@ -28,6 +28,11 @@ import { fulfillmentAdminRoutes } from "./modules/fulfillment/admin";
 import { winnerRoutes } from "./modules/winners";
 import { notificationRoutes } from "./modules/notifications";
 import { accountRoutes } from "./modules/account";
+import { mfaRoutes } from "./modules/mfa";
+import { trustRoutes } from "./modules/trust/routes";
+import { storyRoutes } from "./modules/stories";
+import { liveRoutes } from "./modules/live";
+import { adRoutes } from "./modules/ads";
 import { broadcastRoutes } from "./modules/messaging/broadcasts";
 import { inboxRoutes } from "./modules/messaging/inbox";
 
@@ -73,6 +78,8 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
   if (config.env !== "production") await app.register(swaggerUi, { routePrefix: "/api/docs" });
 
   app.decorateRequest("user", null);
+  // Read by requireStaff(): whether platform staff must have a verified authenticator on this session.
+  app.decorate("requireStaffMfa", config.requireStaffMfa);
 
   // CSRF defence-in-depth: cookies are SameSite=Lax and bodies must be JSON; additionally reject
   // state-changing requests whose Origin is present and not our web origin.
@@ -108,6 +115,11 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
       await v1.register(winnerRoutes, deps);
       await v1.register(notificationRoutes, deps);
       await v1.register(accountRoutes, deps);
+      await v1.register(mfaRoutes, deps);
+      await v1.register(trustRoutes, deps);
+      await v1.register(storyRoutes, deps);
+      await v1.register(liveRoutes, deps);
+      await v1.register(adRoutes, deps);
       await v1.register(broadcastRoutes, deps);
       await v1.register(inboxRoutes, deps);
     },

@@ -174,6 +174,8 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
     }, 290);
   }
 
+  /** Sponsored placements: count a click-through (once per day server-side). */
+  const adClick = () => { if (v.sponsored) void fetch(`/api/v1/ads/${v.sponsored.campaignId}/click`, { method: "POST", credentials: "same-origin", keepalive: true }).catch(() => {}); };
   const name = v.business?.name ?? v.creator.displayName;
   const href = v.business ? `/b/${v.business.slug}` : null;
   const actionBtn = "flex flex-col items-center gap-1 text-[12px] font-semibold text-white drop-shadow";
@@ -230,7 +232,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
         <div className="absolute inset-x-0 bottom-0 z-20 space-y-2.5 p-4 pr-20 md:pr-4">
           <div className="flex items-center gap-2.5">
             {href ? (
-              <Link href={href} className="flex min-w-0 items-center gap-2.5">
+              <Link href={href} onClick={adClick} className="flex min-w-0 items-center gap-2.5">
                 <Avatar name={name} src={v.business?.logoUrl ?? v.creator.avatarUrl} size={38} square={!!v.business} />
                 <span className="flex min-w-0 items-center gap-1 truncate font-semibold text-white">{name}{v.business && <VerificationBadge status={v.business.verificationStatus} compact />}</span>
               </Link>
@@ -250,14 +252,20 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
               </button>
             )}
           </div>
-          {v.isSponsored && <span className="inline-block rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-950 uppercase">Paid partnership</span>}
+          {v.sponsored && (
+            <span className="flex items-center gap-2">
+              <span className="inline-block rounded-md bg-gold-400 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-950 uppercase">{v.sponsored.label}</span>
+              <Link href="/ads/library" className="text-[11px] text-white/70 underline hover:text-white">Why am I seeing this?</Link>
+            </span>
+          )}
+          {v.isSponsored && !v.sponsored && <span className="inline-block rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-950 uppercase">Paid partnership</span>}
           {(v.products?.length ?? 0) > 0 && (
             <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
               {v.products.map((p) => (
                 <Link
                   key={p.id}
                   href={`/p/${p.id}`}
-                  onClick={() => { void fetch(`/api/v1/products/${p.id}/views`, { method: "POST", credentials: "same-origin", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ source: "video" }) }).catch(() => {}); }}
+                  onClick={() => { adClick(); void fetch(`/api/v1/products/${p.id}/views`, { method: "POST", credentials: "same-origin", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ source: "video" }) }).catch(() => {}); }}
                   className="flex max-w-[240px] shrink-0 items-center gap-2.5 rounded-xl bg-white/95 p-1.5 pr-3 text-ink-950 shadow-card transition hover:bg-white"
                 >
                   <span className="size-10 shrink-0 overflow-hidden rounded-lg bg-ink-100">

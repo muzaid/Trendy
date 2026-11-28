@@ -7,7 +7,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
-  boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  bigint, boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 const timestamps = {
@@ -70,6 +70,8 @@ export const sessions = pgTable(
     ipHash: text("ip_hash"),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    /** Last successful MFA check on this session (login or step-up). */
+    mfaVerifiedAt: timestamp("mfa_verified_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("sessions_token_hash_uq").on(t.tokenHash), index("sessions_user_idx").on(t.userId)],
@@ -361,6 +363,7 @@ export const moderationCases = pgTable(
     status: text("status").notNull().default("open"), // open | in_review | actioned | dismissed
     decision: text("decision"),
     reviewerId: uuid("reviewer_id").references(() => users.id),
+    enforcementId: uuid("enforcement_id"),
     ...timestamps,
   },
   (t) => [
@@ -1095,3 +1098,191 @@ export type Business = typeof businesses.$inferSelect;
 export type BusinessMember = typeof businessMembers.$inferSelect;
 export type Category = typeof categories.$inferSelect;
 
+
+// ───────────────────────────── Milestone 7: Trust & Safety, MFA, stories, live, ads ─────────────────────────────
+
+/** An enforcement decision (immutable; reversal is recorded, never deleted). Strikes drive the repeat-offender policy. */
+export const enforcementActions = pgTable(
+  "enforcement_actions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    targetType: text("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
+    subjectUserId: uuid("subject_user_id").references(() => users.id),
+    subjectBusinessId: uuid("subject_business_id").references(() => businesses.id),
+    action: text("action").notNull(),
+    policy: text("policy").notNull(),
+    note: text("note").notNull(),
+    strike: boolean("strike").notNull().default(false),
+    automatic: boolean("automatic").notNull().default(false),
+    decidedBy: uuid("decided_by").references(() => users.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }).notNull().defaultNow(),
+    reversedAt: timestamp("reversed_at", { withTimezone: true }),
+    reversedBy: uuid("reversed_by").references(() => users.id),
+  },
+  (t) => [index("enforcement_subject_user_idx").on(t.subjectUserId, t.decidedAt), index("enforcement_subject_business_idx").on(t.subjectBusinessId, t.decidedAt), index("enforcement_target_idx").on(t.targetType, t.targetId)],
+);
+
+export const appeals = pgTable(
+  "appeals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    enforcementId: uuid("enforcement_id").notNull().unique().references(() => enforcementActions.id),
+    appellantUserId: uuid("appellant_user_id").notNull().references(() => users.id),
+    statement: text("statement").notNull(),
+    status: text("status").notNull().default("open"), // open | upheld | overturned
+    decidedBy: uuid("decided_by").references(() => users.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("appeals_status_idx").on(t.status, t.createdAt)],
+);
+
+/** TOTP second factor. The secret is AES-GCM encrypted; recovery codes are stored as hashes. */
+export const userMfa = pgTable("user_mfa", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  secretCiphertext: text("secret_ciphertext").notNull(),
+  enabledAt: timestamp("enabled_at", { withTimezone: true }),
+  recoveryCodeHashes: text("recovery_code_hashes").array().notNull().default(sql`'{}'::text[]`),
+  /** Last accepted TOTP time step — prevents replaying a code. */
+  lastStep: bigint("last_step", { mode: "number" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const mfaChallenges = pgTable("mfa_challenges", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  attempts: integer("attempts").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const stories = pgTable(
+  "stories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    createdBy: uuid("created_by").notNull().references(() => users.id),
+    mediaAssetId: uuid("media_asset_id").notNull().references(() => mediaAssets.id),
+    caption: text("caption").notNull().default(""),
+    sticker: jsonb("sticker").$type<Record<string, unknown> | null>(),
+    status: text("status").notNull().default("active"), // active | removed | deleted
+    views: integer("views").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("stories_business_idx").on(t.businessId, t.createdAt), index("stories_live_idx").on(t.status, t.expiresAt)],
+);
+
+export const storyViews = pgTable("story_views", {
+  storyId: uuid("story_id").notNull().references(() => stories.id, { onDelete: "cascade" }),
+  viewerKey: text("viewer_key").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.storyId, t.viewerKey] })]);
+
+export const liveEvents = pgTable(
+  "live_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    createdBy: uuid("created_by").notNull().references(() => users.id),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    status: text("status").notNull().default("scheduled"), // scheduled | live | ended | cancelled | stopped
+    scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    ageRestricted: boolean("age_restricted").notNull().default(false),
+    productIds: uuid("product_ids").array().notNull().default(sql`'{}'::uuid[]`),
+    pinnedProductId: uuid("pinned_product_id"),
+    competitionId: uuid("competition_id").references(() => competitions.id),
+    slowModeSeconds: integer("slow_mode_seconds").notNull().default(0),
+    blockedKeywords: text("blocked_keywords").array().notNull().default(sql`'{}'::text[]`),
+    provider: text("provider").notNull(),
+    providerStreamId: text("provider_stream_id"),
+    stopReason: text("stop_reason"),
+    stoppedBy: uuid("stopped_by").references(() => users.id),
+    peakViewers: integer("peak_viewers").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("live_events_business_idx").on(t.businessId, t.scheduledAt), index("live_events_status_idx").on(t.status, t.scheduledAt)],
+);
+
+export const liveMessages = pgTable(
+  "live_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id").notNull().references(() => liveEvents.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id),
+    body: text("body").notNull(),
+    status: text("status").notNull().default("visible"), // visible | removed
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("live_messages_event_idx").on(t.eventId, t.createdAt)],
+);
+
+export const liveTimeouts = pgTable("live_timeouts", {
+  eventId: uuid("event_id").notNull().references(() => liveEvents.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  until: timestamp("until", { withTimezone: true }).notNull(),
+}, (t) => [primaryKey({ columns: [t.eventId, t.userId] })]);
+
+/** Live presence (viewer heartbeats) for the viewer count. */
+export const livePresence = pgTable("live_presence", {
+  eventId: uuid("event_id").notNull().references(() => liveEvents.id, { onDelete: "cascade" }),
+  viewerKey: text("viewer_key").notNull(),
+  seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.eventId, t.viewerKey] })]);
+
+export const adCampaigns = pgTable(
+  "ad_campaigns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+    createdBy: uuid("created_by").notNull().references(() => users.id),
+    name: text("name").notNull(),
+    objective: text("objective").notNull(),
+    videoId: uuid("video_id").notNull().references(() => videos.id),
+    currency: text("currency").notNull(),
+    budgetMinor: integer("budget_minor").notNull(),
+    /** Spend in thousandths of a minor unit (impressions cost fractions of a cent). */
+    spentMilli: bigint("spent_milli", { mode: "number" }).notNull().default(0),
+    startAt: timestamp("start_at", { withTimezone: true }).notNull(),
+    endAt: timestamp("end_at", { withTimezone: true }).notNull(),
+    countries: text("countries").array().notNull(),
+    minAge: integer("min_age").notNull().default(18),
+    status: text("status").notNull().default("in_review"), // in_review | active | paused | rejected | completed
+    reviewNote: text("review_note"),
+    reviewedBy: uuid("reviewed_by").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    impressions: integer("impressions").notNull().default(0),
+    clicks: integer("clicks").notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("ad_campaigns_business_idx").on(t.businessId, t.createdAt), index("ad_campaigns_status_idx").on(t.status, t.endAt)],
+);
+
+/** Daily per-viewer impression counter: frequency caps + dedupe. */
+export const adImpressions = pgTable("ad_impressions", {
+  campaignId: uuid("campaign_id").notNull().references(() => adCampaigns.id, { onDelete: "cascade" }),
+  viewerKey: text("viewer_key").notNull(),
+  day: date("day", { mode: "string" }).notNull(),
+  count: integer("count").notNull().default(0),
+  clicked: boolean("clicked").notNull().default(false),
+}, (t) => [primaryKey({ columns: [t.campaignId, t.viewerKey, t.day] })]);
+
+export const adDaily = pgTable("ad_daily", {
+  campaignId: uuid("campaign_id").notNull().references(() => adCampaigns.id, { onDelete: "cascade" }),
+  day: date("day", { mode: "string" }).notNull(),
+  impressions: integer("impressions").notNull().default(0),
+  clicks: integer("clicks").notNull().default(0),
+  spentMilli: bigint("spent_milli", { mode: "number" }).notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.campaignId, t.day] })]);
+
+export type EnforcementAction = typeof enforcementActions.$inferSelect;
+export type LiveEvent = typeof liveEvents.$inferSelect;
+export type AdCampaign = typeof adCampaigns.$inferSelect;
+export type Story = typeof stories.$inferSelect;

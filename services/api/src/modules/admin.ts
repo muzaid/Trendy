@@ -4,16 +4,15 @@ import { z } from "zod";
 import { audit } from "../lib/audit";
 import { conflict, invalid, notFound } from "../lib/errors";
 import { mediaUrl } from "../lib/media-url";
-import { requireUser, type AnyRequest } from "../lib/session";
+import { type AnyRequest } from "../lib/session";
+import { staffGate } from "../lib/guards";
 import { loadFull, runLaunchCheck, syncClock } from "./competitions/service";
 import { createReservations } from "./fulfillment/service";
 import type { ModulePlugin } from "./types";
 
-/** Platform staff only. Non-staff get 404 so the admin surface isn't discoverable. */
+/** Platform staff only. Non-staff get 404 so the admin surface isn't discoverable; MFA required when configured. */
 export function requireStaff(req: AnyRequest) {
-  const u = requireUser(req);
-  if (u.platformRole !== "moderator" && u.platformRole !== "admin") throw notFound("Page");
-  return u;
+  return staffGate(req, !!(req.server as unknown as { requireStaffMfa?: boolean }).requireStaffMfa);
 }
 
 const idParam = z.object({ id: z.string().uuid() });

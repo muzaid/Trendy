@@ -3,7 +3,7 @@
 import { ROLE_LABELS, type BusinessRole } from "@vybe/domain";
 import clsx from "clsx";
 import {
-  Activity, BarChart3, Building2, ChevronsUpDown, Clapperboard, CreditCard, Gift, Inbox, LayoutDashboard, Megaphone, Package, Radio, Trophy, Users,
+  Activity, BadgeDollarSign, BarChart3, Building2, CircleDashed, ChevronsUpDown, Clapperboard, CreditCard, Gift, Inbox, LayoutDashboard, Megaphone, Package, Radio, Trophy, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,10 +27,12 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Grow",
     items: [
       { label: "Content", icon: Clapperboard, href: "/content" },
+      { label: "Stories", icon: CircleDashed, href: "/stories" },
       { label: "Products", icon: Package, href: "/products" },
       { label: "Analytics", icon: BarChart3, href: "/analytics" },
       { label: "Competitions", icon: Trophy, href: "/competitions" },
       { label: "Prize fulfillment", icon: Gift, href: "/fulfillment" },
+      { label: "Ads", icon: BadgeDollarSign, href: "/ads" },
     ],
   },
   {
@@ -38,7 +40,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { label: "Audience & broadcasts", icon: Megaphone, href: "/broadcasts" },
       { label: "Inbox", icon: Inbox, href: "/inbox" },
-      { label: "Live events", icon: Radio, milestone: "M7" },
+      { label: "Live events", icon: Radio, href: "/live" },
       { label: "Billing", icon: CreditCard, milestone: "M8" },
     ],
   },
@@ -110,7 +112,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
             </div>
           ))}
         </nav>
-        <p className="px-3 pt-4 text-[11px] leading-relaxed text-ink-500">Sections marked M7–M8 are scheduled milestones.</p>
+        <p className="px-3 pt-4 text-[11px] leading-relaxed text-ink-500">Billing arrives in Milestone 8.</p>
       </aside>
 
       <div className="sticky top-0 z-20 bg-ink-950 text-ink-100 lg:hidden">
@@ -120,7 +122,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
           <NotificationBell />
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3" aria-label="Studio">
-          {[...GROUPS[0]!.items, ...GROUPS[1]!.items.slice(0, 5), ...GROUPS[2]!.items.filter((i) => i.href !== undefined)].map((it) => link(it, true))}
+          {[...GROUPS[0]!.items, ...GROUPS[1]!.items, ...GROUPS[2]!.items.filter((i) => i.href !== undefined)].map((it) => link(it, true))}
         </nav>
       </div>
     </>

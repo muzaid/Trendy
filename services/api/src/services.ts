@@ -5,6 +5,7 @@ import { detectProcessor, type MediaProcessor } from "./media/processor";
 import { LocalDiskStorage } from "./media/storage";
 import type { AppServices } from "./modules/types";
 import { MemoryEmailProvider, type EmailProvider } from "./email/provider";
+import { MockLiveProvider } from "./live/provider";
 
 /** Wire provider adapters. Swap implementations here when production providers are chosen. */
 export async function createServices(config: AppConfig, rootDir: string, overrides: { processor?: MediaProcessor; email?: EmailProvider } = {}): Promise<AppServices> {
@@ -14,5 +15,7 @@ export async function createServices(config: AppConfig, rootDir: string, overrid
     moderation: new KeywordModeration(),
     // MOCK until an email provider is chosen (docs/integrations.md). Production logs a warning at startup.
     email: overrides.email ?? new MemoryEmailProvider(),
+    // MOCK until a live video provider is chosen (docs/integrations.md).
+    live: new MockLiveProvider(),
   };
 }

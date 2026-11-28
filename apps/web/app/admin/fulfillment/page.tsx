@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import Link from "next/link";
-import { serverApi } from "@/lib/server";
+import { staffApi } from "@/lib/server";
 import { OpsQueue, type OpsCase, type FrozenBiz } from "./queue";
 
 export const metadata = { title: "Prize fulfilment" };
@@ -10,7 +10,8 @@ const VIEWS = [{ key: "disputes", label: "Disputes" }, { key: "overdue", label: 
 export default async function AdminFulfillmentPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const sp = await searchParams;
   const view = VIEWS.some((v) => v.key === sp.view) ? sp.view! : "disputes";
-  const data = await serverApi<{ counts: Record<string, number>; cases: OpsCase[]; businesses: FrozenBiz[] }>(`/admin/fulfillment?view=${view}`);
+  const data = await staffApi<{ counts: Record<string, number>; cases: OpsCase[]; businesses: FrozenBiz[] }>(`/admin/fulfillment?view=${view}`);
+  if (!data) return null;
   return (
     <>
       <h1 className="font-display text-3xl font-bold text-ink-950">Prize fulfilment</h1>

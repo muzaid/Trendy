@@ -17,6 +17,7 @@ import { hydrate, publicEligibility, videoSelect } from "../videos/query";
 import { loadProducts, publicProduct } from "../catalog/service";
 import { createReservations } from "../fulfillment/service";
 import { notify } from "../../lib/notify";
+import { requireStepUp } from "../../lib/guards";
 import {
   coverUrl, entrantFor, entryCounts, finalize, loadFull, publicPrize, publicReward, rulesOf, runLaunchCheck, saveDraft, snapshotRules, sponsorOf,
   syncClock, toDraft, type FullCompetition,
@@ -272,6 +273,7 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
   app.post("/competitions/:id/finalize", { schema: { tags: ["competitions"], params: idParam, body: z.object({ awards: z.array(z.object({ prizeId: z.string().uuid(), entryId: z.string().uuid() })).max(20).default([]) }) } }, async (req) => {
     const f = await load(req.params.id);
     await manageAccess(req, f);
+    requireStepUp(req);
     const res = await finalize(db, f.c.id, req.user!.id, { awards: req.body.awards });
     if (!res.alreadyFinalized) {
       await audit(db, req, { action: "competition.finalized", targetType: "competition", targetId: f.c.id, businessId: f.c.businessId, metadata: res as Record<string, unknown> });

@@ -9,14 +9,14 @@ import type { FeedPage } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Home" };
 
-const TABS: { key: FeedTab | string; label: string; soon?: string }[] = [
+const TABS: { key: FeedTab | string; label: string; soon?: string; href?: string }[] = [
   { key: "for_you", label: "For You" },
   { key: "following", label: "Following" },
   { key: "trending", label: "Trending" },
   { key: "local", label: "Local" },
   { key: "deals", label: "Deals" },
   { key: "competitions", label: "Competitions" },
-  { key: "live", label: "Live", soon: "M7" },
+  { key: "live", label: "Live", href: "/live" },
 ];
 
 export default async function FeedPageRoute({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -46,7 +46,7 @@ export default async function FeedPageRoute({ searchParams }: { searchParams: Pr
                 </span>
               ) : (
                 <Link
-                  href={`/feed?tab=${t.key}`}
+                  href={t.href ?? `/feed?tab=${t.key}`}
                   aria-current={tab === t.key ? "page" : undefined}
                   className={clsx("block rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition", tab === t.key ? "bg-white text-ink-950" : "text-white/80 hover:text-white")}
                 >

@@ -19,6 +19,7 @@ import { SEED_PRODUCTS } from "./seed-products";
 import { seedCompetitions } from "./seed-competitions";
 import { seedFulfillment } from "./seed-fulfillment";
 import { seedMessaging } from "./seed-messaging";
+import { seedTrust } from "./seed-trust";
 
 export const DEMO_PASSWORD = "VybeDemo2026!";
 
@@ -140,6 +141,9 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
       { countryCode: c.code, featureKey: "competitions.random_draw", enabled: c.randomDrawAllowed, notes: "Disabled until legal review" },
       { countryCode: c.code, featureKey: "competitions.purchase_required", enabled: false, notes: "Purchase-linked entry disabled by default" },
       { countryCode: c.code, featureKey: "broadcasts", enabled: true, notes: "Requires marketing consent" },
+      { countryCode: c.code, featureKey: "stories", enabled: true, notes: "Placeholder - confirm with legal review" },
+      { countryCode: c.code, featureKey: "live", enabled: true, ageRule: { min: 13 }, notes: "Placeholder - 18+ events stay 18+" },
+      { countryCode: c.code, featureKey: "ads", enabled: true, ageRule: { min: 18 }, notes: "Ads never shown to minors" },
     ]),
   );
   await db.insert(categories).values(SEED_CATEGORIES.map((c, i) => ({ ...c, sortOrder: i })));
@@ -191,6 +195,7 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
     await seedCompetitions(db, { userIds, videoIdByClip: videoIds, productIdByKey }, log);
     await seedFulfillment(db, log);
     await seedMessaging(db, userIds, log);
+    await seedTrust(db, userIds, log);
   }
 }
 

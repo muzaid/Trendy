@@ -8,6 +8,8 @@ export const ErrorCode = {
   RATE_LIMITED: "rate_limited",
   AGE_RESTRICTED: "age_restricted",
   REGION_UNAVAILABLE: "region_unavailable",
+  MFA_REQUIRED: "mfa_required",
+  STEP_UP_REQUIRED: "step_up_required",
   INTERNAL: "internal_error",
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

@@ -82,6 +82,8 @@ export interface Invitation {
 
 export interface VideoDto {
   id: string;
+  /** Ads v1: present when this item is a paid placement. */
+  sponsored?: { campaignId: string; label: string };
   caption: string;
   altText: string | null;
   hashtags: string[];

@@ -45,3 +45,13 @@ export async function requireMe(next: string): Promise<Me> {
   if (!me) redirect(`/login?next=${encodeURIComponent(next)}`);
   return me;
 }
+
+/** Admin pages: the layout shows the MFA gate on 403, so the page renders nothing instead of erroring. */
+export async function staffApi<T>(path: string): Promise<T | null> {
+  try {
+    return await serverApi<T>(path);
+  } catch (e) {
+    if (e instanceof ServerApiError && e.status === 403) return null;
+    throw e;
+  }
+}

@@ -102,7 +102,7 @@ Original identity — **"Ink & Volt"**: deep ink/navy foundations, a single elec
 | **M4 ✅** | **Competition engine**: wizard, versioned rules, eligibility checker, prizes, guaranteed reward, liability calc, prize assurance launch gate, entries, judging/scoring, results | Server-side validation + domain tests; full participant journey. |
 | **M5 ✅** | **Prize fulfillment**: reservations, claims, fulfillment state machine, evidence adapter, receipt confirmation, disputes, overdue escalation, ledger; **Winners & Rewards Center** | Brief §16.5 tests pass. |
 | **M6 ✅** | Notifications & preferences, inbox, broadcasts with consent/frequency/quiet hours, background jobs (Postgres queue — [ADR 0002](adr/0002-job-queue.md); Redis adapter later), email verification & password reset | Delivery logs, opt-outs, rate limits enforced. |
-| M7 | Moderation/admin, policy engine UI, appeals, MFA for admin/payouts, stories, live (adapter), ads v1 | Report → decision flow; policy gates enforced. |
+| **M7 ✅** | Moderation/admin, policy engine UI, appeals, MFA for admin/payouts, stories, live (adapter), ads v1 | Report → decision flow; policy gates enforced. |
 | M8 | Accessibility & performance pass, CI, observability, security review, staging deploy, Expo mobile app kickoff | CI green, docs complete. |
 
 The blueprint's M4/M5 (competitions & fulfillment) are scheduled immediately after the minimum content loop because they are the product's core; nothing in them is dropped.

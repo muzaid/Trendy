@@ -7,16 +7,17 @@ All vendors sit behind adapter interfaces so domain logic never depends on a spe
 | Database | Drizzle `Db` | PGlite embedded Postgres (**working**) | Managed PostgreSQL (Neon, RDS, Supabase) | M1 |
 | Video upload / transcoding / CDN | `MediaStorage` + `MediaProcessor` | Local disk + ffmpeg probe/poster + range streaming (**working, dev only**) | Mux, Cloudflare Stream, AWS MediaConvert | M2 |
 | Search & similarity | (inline SQL in v1) | Postgres ILIKE over captions, hashtags, names (**working**) | Meilisearch, OpenSearch, pgvector | M2 |
-| Content moderation | `ModerationProvider` | **MOCK** caption/comment keyword check; flagged items held for review | Hive, AWS Rekognition, OpenAI moderation | M2/M7 |
+| Content moderation | `ModerationProvider` | **MOCK** text keyword check (captions, comments, messages, chat, stories, ads); flagged items held for the M7 review queue | Hive, AWS Rekognition, OpenAI moderation | ✅ M2 adapter + M7 queue; provider TBD |
 | Jobs / queues | `JobQueue` | In-process | Redis + BullMQ | M5/M6 |
 | Email | `EmailProvider` (`services/api/src/email/provider.ts`) | **Mock:** `MemoryEmailProvider` + dev mailbox `/dev/mail`; production logs a warning | Postmark, SES, Resend | ✅ M6 (adapter + templates + List-Unsubscribe); provider TBD |
+| Live video | `LiveProvider` (`services/api/src/live/provider.ts`) | **Mock:** `MockLiveProvider` loops a business video ("Simulated stream") | Mux, Amazon IVS, Cloudflare Stream | ✅ M7 (adapter); provider TBD |
+| Ads billing | — | **Mock:** spend computed, nothing charged | Payment provider (with billing) | M8 |
+| Business verification (KYB) | Staff review queue | Manual review | Stripe Identity, Persona, Onfido | ✅ M7 (manual); provider later |
 | Push / SMS | Channel adapter | Not built — shown as "Soon" in settings | APNs/FCM, Twilio | Mobile app (M8+) |
 | Job queue | `enqueue` / `runJobs` (`lib/jobs.ts`) | Postgres queue (also production-capable) | Redis/BullMQ or SQS adapter if volume requires | ✅ M6 — [ADR 0002](adr/0002-job-queue.md) |
 | Payments, payouts, tax | `PaymentProvider` | Mock ledger | Stripe Connect, Adyen for Platforms | M5+ |
 | Carrier tracking | Signed webhook `POST /webhooks/carrier` (HMAC of the raw body, `CARRIER_WEBHOOK_SECRET`, replay-safe) | **Mock:** dev-only simulator (`/dev/carrier/:id/simulate`, labelled in the Studio) + sponsor photo evidence | AfterShip, EasyPost (map their events to the webhook) | ✅ M5 (adapter); provider TBD |
 | Digital vouchers | Sponsor-issued codes (encrypted, winner-only) | Sponsor enters the code in the Studio | Tango, Tremendous | ✅ M5 (manual); provider later |
-| Business verification (KYB) | `VerificationProvider` | Manual admin review | Persona, Sumsub, Onfido | M7 |
-| Age assurance | `AgeAssuranceProvider` | Self-declared DOB (current) | Yoti, Persona | M7 |
-| Live video & realtime | `LiveVideoProvider`, `RealtimeProvider` | Not available | Mux Live, LiveKit, Ably | M7 |
+| Age assurance | `AgeAssuranceProvider` | Self-declared DOB (current) | Yoti, Persona | Later (per-market requirement) |
 | Analytics warehouse | `AnalyticsSink` | Postgres daily roll-ups written in-request (**working**) | BigQuery, ClickHouse (+ queue) | M3+ |
 | Merchant checkout attribution | — | UTM parameters on outbound links (**working**) | Merchant pixel / server postback | Later |

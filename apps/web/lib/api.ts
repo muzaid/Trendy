@@ -38,6 +38,10 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
   if (!res.ok) {
     const e = data?.error;
     if (res.status >= 500 && !e) throw new ApiError(res.status, "unavailable", "VYBE is temporarily unavailable. Please try again shortly.");
+    // Two-step verification needed: the global <MfaPrompt> asks for a code (the person then retries).
+    if ((e?.code === "step_up_required" || e?.code === "mfa_required") && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("vybe:mfa", { detail: { code: e.code, message: e.message } }));
+    }
     throw new ApiError(res.status, e?.code ?? "unknown", e?.message ?? "Something went wrong", e?.details, e?.requestId);
   }
   return data as T;

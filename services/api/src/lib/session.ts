@@ -1,4 +1,4 @@
-import { businessMembers, businesses, sessions, userProfiles, users, type Db } from "@vybe/db";
+import { businessMembers, businesses, sessions, userMfa, userProfiles, users, type Db } from "@vybe/db";
 import { effectivePermissions, type BusinessPermission, type BusinessRole, type PermissionOverrides } from "@vybe/domain";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { createHash, createHmac, randomBytes } from "node:crypto";
@@ -21,6 +21,8 @@ export interface SessionUser {
   status: string;
   handle: string;
   displayName: string;
+  mfaEnabled: boolean;
+  mfaVerifiedAt: Date | null;
 }
 
 export function hashToken(secret: string, token: string) {
@@ -31,7 +33,7 @@ export function hashIp(secret: string, ip: string) {
   return createHash("sha256").update(`${secret}:${ip}`).digest("base64url").slice(0, 22);
 }
 
-export async function createSession(db: Db, config: AppConfig, req: AnyRequest, reply: FastifyReply, userId: string) {
+export async function createSession(db: Db, config: AppConfig, req: AnyRequest, reply: FastifyReply, userId: string, opts: { mfaVerified?: boolean } = {}) {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + config.sessionTtlDays * 86_400_000);
   await db.insert(sessions).values({
@@ -40,6 +42,7 @@ export async function createSession(db: Db, config: AppConfig, req: AnyRequest, 
     userAgent: req.headers["user-agent"]?.slice(0, 300) ?? null,
     ipHash: hashIp(config.sessionSecret, req.ip),
     expiresAt,
+    mfaVerifiedAt: opts.mfaVerified ? new Date() : null,
   });
   reply.setCookie(SESSION_COOKIE, token, {
     httpOnly: true,
@@ -63,15 +66,19 @@ export async function resolveSession(db: Db, config: AppConfig, token: string | 
       status: users.status,
       handle: userProfiles.handle,
       displayName: userProfiles.displayName,
+      mfaVerifiedAt: sessions.mfaVerifiedAt,
+      mfaEnabledAt: userMfa.enabledAt,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .innerJoin(userProfiles, eq(userProfiles.userId, users.id))
+    .leftJoin(userMfa, eq(userMfa.userId, users.id))
     .where(and(eq(sessions.tokenHash, hashToken(config.sessionSecret, token)), isNull(sessions.revokedAt), gt(sessions.expiresAt, new Date())))
     .limit(1);
   const row = rows[0];
   if (!row || row.status === "suspended" || row.status === "deleted") return null;
-  return row;
+  const { mfaEnabledAt, ...rest } = row;
+  return { ...rest, mfaEnabled: !!mfaEnabledAt };
 }
 
 export async function revokeSession(db: Db, sessionId: string) {

@@ -1,5 +1,6 @@
 import { businessFollows, businesses, categories, competitionEntries, competitions, products, userProfiles, videoProducts, videos } from "@vybe/db";
-import { COUNTRY_CODES, FEED_TABS, rankScore, searchSchema, trendingScore } from "@vybe/domain";
+import { AD_LIMITS, COUNTRY_CODES, FEED_TABS, rankScore, searchSchema, trendingScore } from "@vybe/domain";
+import { serveAd } from "./ads";
 import { and, desc, eq, gte, ilike, inArray, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { unauthenticated } from "../lib/errors";
@@ -84,9 +85,21 @@ export const feedRoutes: ModulePlugin = async (app, { db }) => {
     scored.sort((a, b) => b.s - a.s || b.r.v.id.localeCompare(a.r.v.id));
     const offset = decodeCursor<{ o: number }>(req.query.cursor)?.o ?? 0;
     const page = scored.slice(offset, offset + limit).map((x) => x.r);
+    const data: (Awaited<ReturnType<typeof hydrate>>[number] & { sponsored?: { campaignId: string; label: string } })[] = await hydrate(db, viewer, page);
+    // Ads v1: at most one clearly labelled sponsored video per page of the For You feed.
+    if (tab === "for_you" && data.length >= AD_LIMITS.insertEvery - 1) {
+      const ad = await serveAd(db, viewer, data.map((d) => d.id));
+      if (ad) {
+        const [row] = await videoSelect(db).where(and(eligible, eq(videos.id, ad.videoId))).limit(1);
+        if (row) {
+          const [dto] = await hydrate(db, viewer, [row]);
+          data.splice(AD_LIMITS.insertEvery - 1, 0, { ...dto!, sponsored: { campaignId: ad.id, label: "Sponsored" } });
+        }
+      }
+    }
     return {
       tab,
-      data: await hydrate(db, viewer, page),
+      data,
       nextCursor: offset + limit < scored.length ? encodeCursor({ o: offset + limit }) : null,
     };
   });

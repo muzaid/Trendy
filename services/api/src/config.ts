@@ -19,6 +19,8 @@ const envSchema = z.object({
   CARRIER_WEBHOOK_SECRET: z.string().optional(),
   /** Public URL of the web app, used in email links. Defaults to the first WEB_ORIGIN. */
   PUBLIC_WEB_URL: z.string().url().optional(),
+  /** Require an authenticator (TOTP) for platform staff. Defaults to on in production, off in development and tests. */
+  REQUIRE_STAFF_MFA: z.enum(["true", "false"]).optional(),
 });
 
 export interface AppConfig {
@@ -35,6 +37,7 @@ export interface AppConfig {
   ffmpegPath?: string;
   carrierWebhookSecret: string;
   publicWebUrl: string;
+  requireStaffMfa: boolean;
 }
 
 const DEV_ONLY_SECRET = "dev-only-insecure-session-secret-change-me-0000000000";
@@ -59,6 +62,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     rateLimitGlobalPerMin: e.RATE_LIMIT_GLOBAL_PER_MIN,
     mediaDir: e.MEDIA_DIR,
     ffmpegPath: e.FFMPEG_PATH,
+    requireStaffMfa: e.REQUIRE_STAFF_MFA ? e.REQUIRE_STAFF_MFA === "true" : e.NODE_ENV === "production",
     publicWebUrl: (e.PUBLIC_WEB_URL ?? e.WEB_ORIGIN.split(",")[0]!.trim()).replace(/\/$/, ""),
     carrierWebhookSecret: e.CARRIER_WEBHOOK_SECRET?.trim() || (e.NODE_ENV === "production" ? (() => { throw new Error("CARRIER_WEBHOOK_SECRET is required in production"); })() : "dev-only-carrier-webhook-secret"),
   };

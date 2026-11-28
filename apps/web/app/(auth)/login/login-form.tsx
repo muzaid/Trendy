@@ -23,6 +23,23 @@ export function LoginForm({ next, showDemo }: { next: string; showDemo: boolean 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+
+  async function onCode(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    setLoading(true);
+    try {
+      await api("/auth/mfa", { method: "POST", body: { challenge, code } });
+      router.replace(next);
+      router.refresh();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) { setChallenge(null); setCode(""); setFormError("That sign-in expired. Enter your password again."); }
+      else setFormError(err instanceof ApiError ? (err.fieldErrors().code ?? err.message) : "Could not verify");
+      setLoading(false);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -35,7 +52,8 @@ export function LoginForm({ next, showDemo }: { next: string; showDemo: boolean 
     setErrors({});
     setLoading(true);
     try {
-      await api("/auth/login", { method: "POST", body: parsed.data });
+      const r = await api<{ mfaRequired?: boolean; challenge?: string }>("/auth/login", { method: "POST", body: parsed.data });
+      if (r.mfaRequired && r.challenge) { setChallenge(r.challenge); setLoading(false); return; }
       router.replace(next);
       router.refresh();
     } catch (err) {
@@ -51,6 +69,15 @@ export function LoginForm({ next, showDemo }: { next: string; showDemo: boolean 
         New to VYBE? <Link href={`/signup${next !== "/feed" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-volt-400 hover:underline">Create an account</Link>
       </p>
 
+      {challenge ? (
+        <form onSubmit={onCode} noValidate className="mt-10 space-y-5">
+          {formError && <Alert kind="danger">{formError}</Alert>}
+          <p className="text-ink-300">Enter the 6-digit code from your authenticator app, or one of your recovery codes.</p>
+          <Field label="Verification code">{(p) => <Input {...p} inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" />}</Field>
+          <Button type="submit" size="lg" loading={loading} disabled={code.trim().length < 6} className="w-full">Verify and log in</Button>
+          <button type="button" onClick={() => { setChallenge(null); setCode(""); }} className="w-full text-center text-sm font-semibold text-ink-300 hover:text-white">Use a different account</button>
+        </form>
+      ) : (
       <form onSubmit={onSubmit} noValidate className="mt-10 space-y-5">
         {formError && <Alert kind="danger">{formError}</Alert>}
         <Field label="Email" error={errors.email}>
@@ -62,6 +89,7 @@ export function LoginForm({ next, showDemo }: { next: string; showDemo: boolean 
         <Button type="submit" size="lg" loading={loading} className="w-full">Log in</Button>
         <p className="text-center text-sm"><Link href="/forgot-password" className="font-semibold text-ink-300 hover:text-white hover:underline">Forgot your password?</Link></p>
       </form>
+      )}
 
       {showDemo && (
         <div className="mt-10 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10">

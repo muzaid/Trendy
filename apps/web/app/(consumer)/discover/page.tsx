@@ -8,7 +8,8 @@ import { VerificationBadge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/feedback";
 import { VideoTile } from "@/components/video/video-tile";
 import { compact } from "@/lib/format";
-import { serverApi } from "@/lib/server";
+import { getMe, serverApi } from "@/lib/server";
+import { StoriesRail } from "@/components/stories/stories";
 import type { Category, FeedPage, ProductDto, VideoDto } from "@/lib/types";
 import { ProductCard } from "@/components/product/product-card";
 
@@ -31,6 +32,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   const type = TYPES.some((t) => t.key === sp.type) ? sp.type! : "all";
   const category = sp.category && /^[a-z-]{2,40}$/.test(sp.category) ? sp.category : undefined;
   const { data: categories } = await serverApi<{ data: Category[] }>("/categories");
+  const me = await getMe().catch(() => null);
 
   const qs = (extra: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
@@ -40,6 +42,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
+      <StoriesRail signedIn={!!me} className="mb-6" />
       <form action="/discover" role="search" className="relative">
         <label htmlFor="q" className="sr-only">Search VYBE</label>
         <Search className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-ink-400" aria-hidden />

@@ -8,6 +8,7 @@ import { audit } from "../../lib/audit";
 import { conflict, forbidden, invalid, notFound } from "../../lib/errors";
 import { enqueue } from "../../lib/jobs";
 import { requireBusinessAccess } from "../../lib/session";
+import { requireStepUp } from "../../lib/guards";
 import type { ModulePlugin } from "../types";
 import { basisFor, businessSendCounts, computeAudience, refreshBroadcastStats } from "./broadcast-service";
 
@@ -66,6 +67,7 @@ export const broadcastRoutes: ModulePlugin = async (app, { db, services }) => {
 
   app.post("/businesses/:id/broadcasts", { config: { rateLimit: { max: 10, timeWindow: "1 hour" } }, schema: { tags: ["broadcasts"], params: idParam, body: broadcastSchema } }, async (req, reply) => {
     const access = await requireBusinessAccess(db, req, req.params.id, "audience.broadcast");
+    requireStepUp(req);
     if (access.business.status !== "active") throw forbidden("Your business can't send broadcasts right now.");
     await validate(access.businessId, req.body);
     const now = new Date();

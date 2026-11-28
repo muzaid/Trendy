@@ -21,7 +21,7 @@ const LABELS: Record<(typeof REPORT_REASONS)[number], string> = {
   other: "Something else",
 };
 
-export function ReportDialog({ open, onClose, targetType, targetId }: { open: boolean; onClose: () => void; targetType: "video" | "comment" | "business"; targetId: string }) {
+export function ReportDialog({ open, onClose, targetType, targetId }: { open: boolean; onClose: () => void; targetType: "video" | "comment" | "business" | "story" | "live_event" | "live_message" | "ad"; targetId: string }) {
   const toast = useToast();
   const [reason, setReason] = useState<(typeof REPORT_REASONS)[number] | null>(null);
   const [details, setDetails] = useState("");
@@ -44,7 +44,7 @@ export function ReportDialog({ open, onClose, targetType, targetId }: { open: bo
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={`Report this ${targetType}`}>
+    <Dialog open={open} onClose={onClose} title={`Report this ${targetType.replace("live_event", "live event").replace("live_message", "message")}`}>
       <div className="space-y-4 p-5">
         <fieldset>
           <legend className="mb-3 text-sm text-ink-300">Why are you reporting it?</legend>

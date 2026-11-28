@@ -13,6 +13,8 @@ const STATUS: Record<ErrorCode, number> = {
   rate_limited: 429,
   age_restricted: 403,
   region_unavailable: 403,
+  mfa_required: 403,
+  step_up_required: 403,
   internal_error: 500,
 };
 

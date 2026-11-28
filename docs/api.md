@@ -172,6 +172,39 @@ Design: [messaging.md](messaging.md). The brief's `GET /notifications` and `PATC
 
 `GET /businesses/:slug` gained `viewer.subscribed`, `viewer.blocked`, `viewer.canMessage` and `viewer.conversationId`.
 
+## Implemented (M7)
+
+Design: [trust-and-safety.md](trust-and-safety.md). The brief's `GET /admin/moderation-queue` and `POST /admin/moderation/:id/decision` map to `GET /admin/moderation` and `POST /admin/moderation/decide`, which decide per target, covering every case about it.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/admin/moderation?status=open\|closed&type=` | staff (+MFA if required) | Grouped per target, prioritised, staff-only previews |
+| POST | `/admin/moderation/decide` | staff | `targetType, targetId, action, policy, note`; enforced, audited, notified; repeat-offender escalation |
+| GET | `/me/enforcement` | session | Decisions about me / my businesses, appeal status, strikes |
+| POST | `/enforcement/:id/appeal` | subject or business owner/admin | Once, within 30 days |
+| GET | `/admin/appeals?status=` · POST `/admin/appeals/:id/decide` | staff | Different reviewer required; overturn reverses |
+| POST | `/businesses/:id/verification-request` | `business.settings.manage` | → pending |
+| GET | `/admin/verification` · POST `/admin/businesses/:id/verification` | staff | verified / rejected + note |
+| GET | `/admin/policies` · GET `/admin/policies/history` | staff | Country × feature matrix |
+| POST | `/admin/policies` | **admin** | New version with reason |
+| GET | `/me/mfa` · POST `/me/mfa/setup`, `/enable`, `/verify`, `/disable` | session | TOTP; `verify` = step-up |
+| POST | `/auth/mfa` | challenge | Second login step |
+| POST | `/businesses/:id/stories` · DELETE `/stories/:id` | `content.publish` / `content.manage` | Policy-gated, moderated |
+| GET | `/stories` · POST `/stories/:id/view` · GET `/businesses/:id/stories` | — / session / member | Rail, unique views, Studio list |
+| POST | `/businesses/:id/live` · GET `/businesses/:id/live` | `campaigns.manage` | Schedule; list + provider info |
+| POST | `/live/:id/start`, `/end`, `/cancel` | `campaigns.manage` | Start returns one-time ingest details |
+| POST | `/live/:id/emergency-stop` | business moderators or staff | Audited |
+| PATCH | `/live/:id/settings` | moderators | Slow mode, blocked words, pinned product |
+| GET | `/live?business=` · GET `/live/:id` | — | Policy + 18+ gates |
+| POST | `/live/:id/presence` · GET/POST `/live/:id/chat` | — / session | Slow mode, filter, moderation, timeouts |
+| POST | `/live/messages/:id/remove` · POST `/live/:id/timeout` | moderators | |
+| GET/POST | `/businesses/:id/ads` | `campaigns.manage` (+ step-up) | Verified businesses only; policy-checked countries |
+| POST | `/ads/:id/pause`, `/resume`, `/click` | team / viewer | |
+| GET | `/admin/ads?status=` · POST `/admin/ads/:id/review` | staff | |
+| GET | `/ads/library?country=&q=` | — | Public transparency archive |
+
+Also: `GET /feed?tab=for_you` may include one item with `sponsored: { campaignId, label }`, and `POST /reports` accepts `story`, `live_event`, `live_message` and `ad`.
+
 ## Planned
 
-Follows the Build Brief §6 and §16.4: campaigns/competitions/entries/results/rewards (M4), reports & admin moderation (M7).
+Follows the Build Brief §6 and §16.4: campaigns/competitions/entries/results/rewards (M4), billing, payouts and the payment provider (M8).

@@ -185,7 +185,7 @@ export function OnboardingWizard({ categories, countries, defaultCountry }: { ca
         </div>
         <p className="mt-4 flex gap-2 text-[13px] leading-relaxed text-ink-500">
           <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-          Identity verification (KYB) is a provider integration scheduled for Milestone 7. Until then your profile shows “Not verified”.
+          After setup you can request verification. VYBE staff review it manually for now (an automated KYB provider comes later). Until then your profile shows “Not verified”.
         </p>
       </aside>
     </div>

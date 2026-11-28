@@ -1,6 +1,6 @@
 import { getCountry } from "@vybe/domain";
 import clsx from "clsx";
-import { CalendarDays, Clapperboard, Globe, MapPin, Settings2, ShoppingBag, Trophy } from "lucide-react";
+import { CalendarDays, Clapperboard, Globe, MapPin, Radio, Settings2, ShoppingBag, Trophy } from "lucide-react";
 import { CompetitionCard } from "@/components/competition/competition-card";
 import type { CompetitionCard as CompetitionCardData } from "@/lib/competition-types";
 import { ProductCard } from "@/components/product/product-card";
@@ -15,9 +15,11 @@ import { EmptyState } from "@/components/ui/feedback";
 import { FollowButton } from "@/components/video/follow-button";
 import { VideoTile } from "@/components/video/video-tile";
 import { compact } from "@/lib/format";
-import { serverApi, ServerApiError } from "@/lib/server";
+import { getMe, serverApi, ServerApiError } from "@/lib/server";
 import type { FeedPage, ProductDto, PublicBusiness } from "@/lib/types";
 import { BusinessActions } from "@/components/business/business-actions";
+import { LiveCard, type LiveCardData } from "@/components/live/live-card";
+import { StoriesRail } from "@/components/stories/stories";
 
 async function load(slug: string) {
   try {
@@ -38,18 +40,20 @@ const TABS = [
   { key: "about", label: "About", soon: null },
   { key: "shop", label: "Shop", soon: null },
   { key: "competitions", label: "Competitions", soon: null },
-  { key: "live", label: "Live", soon: "M7" },
+  { key: "live", label: "Live", soon: null },
 ] as const;
 
 export default async function BusinessProfile({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string; cursor?: string }> }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const b = await load(slug);
-  const tab = sp.tab === "about" ? "about" : sp.tab === "shop" ? "shop" : sp.tab === "competitions" ? "competitions" : "videos";
+  const me = await getMe().catch(() => null);
+  const tab = sp.tab === "about" ? "about" : sp.tab === "shop" ? "shop" : sp.tab === "competitions" ? "competitions" : sp.tab === "live" ? "live" : "videos";
   const country = getCountry(b.country);
   const videos = tab === "videos"
     ? await serverApi<FeedPage>(`/businesses/${b.id}/videos?limit=24${sp.cursor ? `&cursor=${encodeURIComponent(sp.cursor)}` : ""}`)
     : null;
   const shop = tab === "shop" ? await serverApi<{ data: ProductDto[] }>(`/businesses/${b.id}/products`) : null;
+  const lives = tab === "live" ? await serverApi<{ live: LiveCardData[]; upcoming: LiveCardData[]; past: LiveCardData[] }>(`/live?business=${b.id}`) : null;
   const comps = tab === "competitions" ? await serverApi<{ data: CompetitionCardData[] }>(`/competitions?status=all&business=${b.id}`) : null;
 
   return (
@@ -83,6 +87,8 @@ export default async function BusinessProfile({ params, searchParams }: { params
           )}
         </div>
       </div>
+
+      <StoriesRail signedIn={!!me} filterSlug={b.slug} className="mt-6" />
 
       <nav className="mt-8 flex gap-1 overflow-x-auto border-b border-white/10 [scrollbar-width:none]" aria-label="Business profile sections">
         {TABS.map((t) =>
@@ -126,6 +132,19 @@ export default async function BusinessProfile({ params, searchParams }: { params
             </EmptyState>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{shop.data.map((p) => <ProductCard key={p.id} product={p} showBusiness={false} />)}</div>
+          )}
+        </div>
+      )}
+
+      {tab === "live" && lives && (
+        <div className="mt-8">
+          {lives.live.length + lives.upcoming.length + lives.past.length === 0 ? (
+            <EmptyState tone="dark" icon={<Radio className="size-6" aria-hidden />} title="No live events yet"
+              action={b.viewer.isMember ? <ButtonLink href={`/studio/${b.id}/live`}>Schedule a live event</ButtonLink> : undefined}>
+              {b.viewer.isMember ? "Go live with cook-alongs, launches and Q&As." : `Tap “Get updates” to hear when ${b.name} goes live.`}
+            </EmptyState>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">{[...lives.live, ...lives.upcoming, ...lives.past].map((e) => <LiveCard key={e.id} e={e} />)}</div>
           )}
         </div>
       )}

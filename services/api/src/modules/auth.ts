@@ -1,10 +1,11 @@
-import { consents, countries, userProfiles, users } from "@vybe/db";
+import { consents, countries, userMfa, userProfiles, users } from "@vybe/db";
 import { getDummyHash, hashPassword, verifyPassword } from "@vybe/db/password";
 import { DomainError, ErrorCode, evaluateAccountAgeGate, getCountry, loginSchema, registerSchema } from "@vybe/domain";
 import { eq, sql } from "drizzle-orm";
 import { conflict } from "../lib/errors";
 import { createSession, hashIp, requireUser, revokeSession, SESSION_COOKIE } from "../lib/session";
 import { newSignInAlert, sendVerificationEmail } from "./account";
+import { startMfaChallenge } from "./mfa";
 import { buildMe } from "./me-view";
 import type { ModulePlugin } from "./types";
 
@@ -62,6 +63,9 @@ export const authRoutes: ModulePlugin = async (app, { db, config, services }) =>
     if (user.status === "suspended" || user.status === "deleted") {
       throw new DomainError(ErrorCode.FORBIDDEN, "This account is unavailable. Contact support if you think this is a mistake.");
     }
+    // Two-step verification: no session until the authenticator code is checked (POST /auth/mfa).
+    const [mfa] = await db.select({ enabledAt: userMfa.enabledAt }).from(userMfa).where(eq(userMfa.userId, user.id)).limit(1);
+    if (mfa?.enabledAt) return { mfaRequired: true, challenge: await startMfaChallenge(db, config, user.id) };
     await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
     await newSignInAlert(db, user.id, req.headers["user-agent"], hashIp(config.sessionSecret, req.ip));
     await createSession(db, config, req, reply, user.id);

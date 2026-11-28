@@ -144,7 +144,7 @@ export function SignupForm({ categories, countries, next }: { categories: Catego
               checked={v.acceptTerms}
               onChange={(e) => set("acceptTerms", e.target.checked)}
               error={errors.acceptTerms}
-              label={<>I agree to the VYBE Terms of Service and Privacy Policy <span className="text-ink-400">(legal documents are drafted in Milestone 7)</span>.</>}
+              label={<>I agree to the VYBE Terms of Service and Privacy Policy <span className="text-ink-400">(draft documents — final versions need legal review before launch)</span>.</>}
             />
           </div>
           <Checkbox
