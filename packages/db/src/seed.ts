@@ -21,6 +21,7 @@ import { seedFulfillment } from "./seed-fulfillment";
 import { seedMessaging } from "./seed-messaging";
 import { seedTrust } from "./seed-trust";
 import { seedX1 } from "./seed-x1";
+import { seedX2 } from "./seed-x2";
 
 export const DEMO_PASSWORD = "VybeDemo2026!";
 
@@ -178,6 +179,7 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
         ownerUserId: ownerId, name: b.name, slug: b.slug, tagline: b.tagline, description: b.description,
         categoryId: cats.find((c) => c.slug === b.category)?.id, country: b.country, websiteUrl: b.websiteUrl,
         verificationStatus: b.verification,
+        timeZone: ({ AE: "Asia/Dubai", US: "America/New_York", GB: "Europe/London", PK: "Asia/Karachi", DE: "Europe/Berlin", IN: "Asia/Kolkata", BR: "America/Sao_Paulo" } as Record<string, string>)[b.country] ?? "UTC",
       })
       .returning({ id: businesses.id });
     await db.insert(businessMembers).values({ businessId: biz!.id, userId: ownerId, role: "owner", acceptedAt: new Date() });
@@ -198,6 +200,7 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
     await seedMessaging(db, userIds, log);
     await seedTrust(db, userIds, log);
     await seedX1(db, userIds, log);
+    await seedX2(db, userIds, log);
   }
 }
 

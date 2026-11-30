@@ -41,14 +41,15 @@ test("a business sees its own support cases only", async ({ page }) => {
   await expect(page.getByText("Jacket arrived in the wrong size")).toBeVisible();
 });
 
-test("services show duration and location, and are booked by message", async ({ page }) => {
+test("services show duration and location", async ({ page }) => {
   const search = await (await page.request.get("/api/v1/search?q=cooking%20class&type=products")).json();
   const svc = search.products.find((p: { kind: string }) => p.kind === "service");
   await page.goto(`/p/${svc.id}`);
   await expect(page.getByText("2 h 30 min")).toBeVisible();
-  await expect(page.getByText("At the business")).toBeVisible();
-  await expect(page.getByRole("button", { name: /to book$/ })).toBeVisible();
-  await expect(page.getByText("Online booking isn't available yet")).toBeVisible();
+  await expect(page.getByText("At the business").first()).toBeVisible();
+  // The seeded class takes online bookings (X2); businesses can still be messaged first.
+  await expect(page.getByRole("heading", { name: "Book a time" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Questions first\? Message/ })).toBeVisible();
 });
 
 test("verification badges say exactly what was checked", async ({ page }) => {

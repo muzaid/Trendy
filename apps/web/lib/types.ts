@@ -163,6 +163,8 @@ export interface ProductDto {
   fulfillmentOptions: ("shipping" | "pickup" | "digital")[];
   pickupNote: string | null;
   tags: string[];
+  /** X2: booking settings (services only). */
+  booking: { bookable: boolean; bufferMinutes: number; minNoticeHours: number; maxAdvanceDays: number; cancelHours: number; autoConfirm: boolean } | null;
   availability: { available: boolean; reason: "unavailable" | "out_of_stock" | "not_shipping_to_country" | null };
   category: { slug: string; name: string } | null;
   business: { id: string; name: string; slug: string; logoUrl: string | null; verificationStatus: BusinessSummary["verificationStatus"]; country: string };

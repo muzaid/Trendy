@@ -20,6 +20,10 @@ import type { FeedPage, ProductDto, PublicBusiness } from "@/lib/types";
 import { BusinessActions } from "@/components/business/business-actions";
 import { LiveCard, type LiveCardData } from "@/components/live/live-card";
 import { StoriesRail } from "@/components/stories/stories";
+import { LoyaltyCard, type PublicLoyalty } from "@/components/loyalty/loyalty-card";
+import { PassportSections, ReviewItem } from "@/components/passport/passport-sections";
+import { getFlags } from "@/lib/i18n/server";
+import type { PassportDto, ReviewDto } from "@/lib/x2-types";
 
 async function load(slug: string) {
   try {
@@ -41,13 +45,19 @@ const TABS = [
   { key: "shop", label: "Shop", soon: null },
   { key: "competitions", label: "Competitions", soon: null },
   { key: "live", label: "Live", soon: null },
+  { key: "reviews", label: "Reviews", soon: null },
 ] as const;
 
 export default async function BusinessProfile({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string; cursor?: string }> }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const b = await load(slug);
   const me = await getMe().catch(() => null);
-  const tab = sp.tab === "about" ? "about" : sp.tab === "shop" ? "shop" : sp.tab === "competitions" ? "competitions" : sp.tab === "live" ? "live" : "videos";
+  const tab = sp.tab === "about" ? "about" : sp.tab === "shop" ? "shop" : sp.tab === "competitions" ? "competitions" : sp.tab === "live" ? "live" : sp.tab === "reviews" ? "reviews" : "videos";
+  const flags = await getFlags();
+  const passport = tab === "about" && flags.business_passport ? await serverApi<PassportDto>(`/businesses/${b.slug}/passport`).catch(() => null) : null;
+  const loyalty = tab === "about" && flags.loyalty && (!passport || passport.sections.loyalty)
+    ? await serverApi<PublicLoyalty>(`/businesses/${b.id}/loyalty/public`).catch(() => null) : null;
+  const reviews = tab === "reviews" && flags.reviews ? await serverApi<{ data: ReviewDto[]; nextBefore: string | null }>(`/businesses/${b.id}/reviews`) : null;
   const country = getCountry(b.country);
   const videos = tab === "videos"
     ? await serverApi<FeedPage>(`/businesses/${b.id}/videos?limit=24${sp.cursor ? `&cursor=${encodeURIComponent(sp.cursor)}` : ""}`)
@@ -162,12 +172,26 @@ export default async function BusinessProfile({ params, searchParams }: { params
         </div>
       )}
 
+      {tab === "reviews" && (
+        <section className="mt-8 rounded-3xl bg-white/[0.02] p-6 ring-1 ring-white/10" aria-labelledby="all-reviews">
+          <h2 id="all-reviews" className="font-display text-lg font-semibold">Verified reviews</h2>
+          <p className="mt-1 text-sm text-ink-300">Only customers with a completed booking or a used loyalty reward can review. Businesses can reply but can&apos;t remove reviews.</p>
+          {!reviews ? <p className="mt-4 text-sm text-ink-300">Reviews aren&apos;t available yet.</p>
+            : reviews.data.length === 0 ? <p className="mt-4 text-sm text-ink-300">No reviews yet.</p>
+              : <ul className="divide-y divide-white/10">{reviews.data.map((r) => <ReviewItem key={r.id} r={r} signedIn={!!me} />)}</ul>}
+        </section>
+      )}
+
       {tab === "about" && (
         <div className="mt-8 grid gap-6 md:grid-cols-[1.6fr_1fr]">
+          <div className="space-y-6">
           <section className="rounded-3xl bg-white/[0.02] p-6 ring-1 ring-white/10">
             <h2 className="font-display text-lg font-semibold">About</h2>
             <p className="mt-3 leading-relaxed whitespace-pre-line text-ink-200">{b.description || `${b.name} hasn't added a description yet.`}</p>
           </section>
+          {loyalty && <LoyaltyCard businessId={b.id} data={loyalty} signedIn={!!me} isTeam={b.viewer.isMember} />}
+          {passport && <PassportSections p={passport} slug={b.slug} signedIn={!!me} />}
+          </div>
           <aside className="space-y-4 rounded-3xl bg-white/[0.02] p-6 text-sm ring-1 ring-white/10">
             <VerificationBadge status={b.verificationStatus} />
             {b.verifications && b.verifications.length > 0 ? (

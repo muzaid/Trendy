@@ -2,7 +2,7 @@ import { auditLogs, businessBlocks, businessFulfillmentMetrics, businessFollows,
 import {
   canAssignRole, canRemoveMember, createBusinessSchema, DomainError, effectivePermissions, ErrorCode,
   evaluateAccountAgeGate, inviteMemberSchema, reliability, RESERVED_SLUGS, slugify, updateBusinessSchema, updateMemberSchema,
-  type PermissionOverrides,
+  type PermissionOverrides, COUNTRY_TIME_ZONES,
 } from "@vybe/domain";
 import { and, desc, eq, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -64,6 +64,7 @@ export const businessRoutes: ModulePlugin = async (app, { db }) => {
         .values({
           ownerUserId: user.id, name: input.name, slug, tagline: input.tagline, description: input.description,
           categoryId: category.id, country: input.country, websiteUrl: input.websiteUrl, contactEmail: input.contactEmail,
+          timeZone: COUNTRY_TIME_ZONES[input.country] ?? "UTC",
           // Restricted categories go through manual verification before any public promotion.
           verificationStatus: category.restricted ? "pending" : "unverified",
         })

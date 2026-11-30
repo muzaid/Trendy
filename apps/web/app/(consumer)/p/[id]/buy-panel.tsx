@@ -7,6 +7,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { BookingPicker } from "@/components/bookings/booking-picker";
+import { useFlag } from "@/components/i18n/provider";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import type { ProductDto } from "@/lib/types";
@@ -30,6 +32,7 @@ function minutes(m: number) {
 /** Services have no checkout: people message the business to arrange a time (online booking arrives in X2). */
 function ServicePanel({ product: p, preview }: { product: ProductDto; preview: boolean }) {
   const toast = useToast();
+  const bookingsOn = useFlag("bookings");
   const router = useRouter();
   const path = usePathname();
   const [variantId, setVariantId] = useState(p.variants[0]?.id);
@@ -76,12 +79,20 @@ function ServicePanel({ product: p, preview }: { product: ProductDto; preview: b
           </div>
         </fieldset>
       )}
-      <div className="mt-6 space-y-3">
-        <Button size="lg" className="w-full" onClick={compose} disabled={preview || !p.availability.available} icon={<MessageCircle className="size-4" aria-hidden />}>
-          Message {p.business.name} to book
-        </Button>
-        <p className="text-xs text-ink-400">Online booking isn&apos;t available yet. The business will reply in your VYBE inbox to arrange a time and payment.</p>
-      </div>
+      {p.booking?.bookable && bookingsOn && !preview ? (
+        <div className="mt-6 space-y-4">
+          <h2 className="font-display text-lg font-semibold">Book a time</h2>
+          <BookingPicker productId={p.id} variantId={v?.id} />
+          <button type="button" onClick={compose} className="text-sm text-ink-300 underline hover:text-white">Questions first? Message {p.business.name}</button>
+        </div>
+      ) : (
+        <div className="mt-6 space-y-3">
+          <Button size="lg" className="w-full" onClick={compose} disabled={preview || !p.availability.available} icon={<MessageCircle className="size-4" aria-hidden />}>
+            Message {p.business.name} to book
+          </Button>
+          <p className="text-xs text-ink-400">This business doesn&apos;t take online bookings for this service. They&apos;ll reply in your VYBE inbox to arrange a time and payment.</p>
+        </div>
+      )}
       <Dialog open={open} onClose={() => setOpen(false)} title={`Book with ${p.business.name}`}>
         <form onSubmit={send} className="space-y-4 p-5">
           <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={2000} required aria-label="Message"

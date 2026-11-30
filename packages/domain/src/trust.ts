@@ -9,7 +9,7 @@ const DAY = 86_400_000;
 
 // ───────────────────────────── Moderation ─────────────────────────────
 
-export const MODERATION_TARGETS = ["video", "comment", "message", "conversation", "broadcast", "business", "user", "story", "live_event", "live_message", "ad"] as const;
+export const MODERATION_TARGETS = ["video", "comment", "message", "conversation", "broadcast", "business", "user", "story", "live_event", "live_message", "ad", "review"] as const;
 export type ModerationTarget = (typeof MODERATION_TARGETS)[number];
 
 /** Decisions a moderator can take; which apply depends on the target. */
@@ -28,6 +28,7 @@ export const ACTIONS_FOR: Record<ModerationTarget, ModerationAction[]> = {
   live_event: ["dismiss", "remove", "restrict_business", "suspend_business"],
   live_message: ["dismiss", "remove", "restrict_account", "suspend_account"],
   ad: ["dismiss", "remove", "restrict_business", "suspend_business"],
+  review: ["dismiss", "approve", "remove", "restrict_account", "suspend_account"],
 };
 
 export const ACTION_LABEL: Record<ModerationAction, string> = {

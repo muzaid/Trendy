@@ -3,7 +3,7 @@
 import { ROLE_LABELS, type BusinessRole } from "@vybe/domain";
 import clsx from "clsx";
 import {
-  Activity, BadgeCheck, BadgeDollarSign, BarChart3, Building2, CircleDashed, ChevronsUpDown, Clapperboard, CreditCard, Gift, Inbox, LayoutDashboard, LifeBuoy, Megaphone, Package, Radio, Trophy, Users,
+  Activity, BadgeCheck, BadgeDollarSign, BarChart3, CalendarDays, Contact, Gauge, Heart, IdCard, Building2, CircleDashed, ChevronsUpDown, Clapperboard, CreditCard, Gift, Inbox, LayoutDashboard, LifeBuoy, Megaphone, Package, Radio, Trophy, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -23,6 +23,8 @@ const GROUPS: { title: MessageKey; items: Item[] }[] = [
       { label: "studio.overview", icon: LayoutDashboard, href: "" },
       { label: "studio.profile", icon: Building2, href: "/profile" },
       { label: "studio.verification", icon: BadgeCheck, href: "/verification", flag: "verification_levels" },
+      { label: "studio.passport", icon: IdCard, href: "/passport", flag: "business_passport" },
+      { label: "studio.growth", icon: Gauge, href: "/growth", flag: "growth_score" },
       { label: "studio.team", icon: Users, href: "/team" },
       { label: "studio.activity", icon: Activity, href: "/activity" },
     ],
@@ -37,6 +39,7 @@ const GROUPS: { title: MessageKey; items: Item[] }[] = [
       { label: "studio.competitions", icon: Trophy, href: "/competitions" },
       { label: "studio.fulfillment", icon: Gift, href: "/fulfillment" },
       { label: "studio.ads", icon: BadgeDollarSign, href: "/ads" },
+      { label: "studio.loyalty", icon: Heart, href: "/loyalty", flag: "loyalty" },
     ],
   },
   {
@@ -44,6 +47,8 @@ const GROUPS: { title: MessageKey; items: Item[] }[] = [
     items: [
       { label: "studio.broadcasts", icon: Megaphone, href: "/broadcasts" },
       { label: "studio.inbox", icon: Inbox, href: "/inbox" },
+      { label: "studio.customers", icon: Contact, href: "/customers", flag: "crm" },
+      { label: "studio.bookings", icon: CalendarDays, href: "/bookings", flag: "bookings" },
       { label: "studio.support", icon: LifeBuoy, href: "/support", flag: "support_center" },
       { label: "studio.live", icon: Radio, href: "/live" },
       { label: "studio.billing", icon: CreditCard, href: "/billing" },
@@ -54,7 +59,10 @@ const GROUPS: { title: MessageKey; items: Item[] }[] = [
 export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { businessId: string; name: string; logoUrl: string | null; role: BusinessRole; multi: boolean }) {
   const path = usePathname();
   const t = useT();
-  const flagOn = { support_center: useFlag("support_center"), verification_levels: useFlag("verification_levels") } as Partial<Record<FeatureFlagKey, boolean>>;
+  const flagOn = {
+    support_center: useFlag("support_center"), verification_levels: useFlag("verification_levels"), business_passport: useFlag("business_passport"),
+    growth_score: useFlag("growth_score"), loyalty: useFlag("loyalty"), crm: useFlag("crm"), bookings: useFlag("bookings"),
+  } as Partial<Record<FeatureFlagKey, boolean>>;
   const visible = (it: Item) => !it.flag || flagOn[it.flag];
   const base = `/studio/${businessId}`;
 

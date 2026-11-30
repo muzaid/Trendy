@@ -57,6 +57,13 @@
       "when": 1796058055301,
       "tag": "0007_x1_foundations",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796060444896,
+      "tag": "0008_x2_business_tools",
+      "breakpoints": true
     }
   ]
 }

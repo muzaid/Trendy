@@ -60,3 +60,19 @@ Additive only: new tables and nullable/defaulted columns. Rollback SQL: [expansi
 | `users.time_zone` | Preferred time zone (`users.locale` already existed) |
 
 Data step: businesses verified before X1 get a registration-level check (method `legacy_manual_review`, valid one year from the migration).
+
+
+## Expansion X2 (migration `0008_x2_business_tools`)
+
+Additive only. Rollback: [expansion/rollback-0008.sql](expansion/rollback-0008.sql).
+
+| Table / column | Purpose |
+|---|---|
+| `businesses.time_zone`, `businesses.passport_hidden` | Booking time zone (defaulted per country by the migration) · Passport sections hidden by the business |
+| `products.bookable`, `buffer_minutes`, `min_notice_hours`, `max_advance_days`, `cancel_hours`, `auto_confirm` | Booking settings for services |
+| `business_hours`, `business_closures` | Weekly opening hours (minutes after local midnight) and closed dates |
+| `bookings` | Appointments with a reference, the business time zone snapshot, status (requested → confirmed → completed / cancelled / declined / no_show), late-cancel flag, reminder timestamp, idempotency key per customer. Overlaps are prevented by re-validating the slot inside a transaction holding a per-business advisory lock |
+| `crm_contacts`, `crm_notes`, `crm_follow_ups` | One record per customer or lead per business; notes and follow-ups stay inside the business. Erase removes notes, follow-ups and entered details |
+| `loyalty_programs`, `loyalty_rewards`, `loyalty_members`, `loyalty_redemptions` | Program settings and terms, rewards, memberships with member codes, single-use reward codes. Points are `ledger_entries` (ledger `loyalty_points`, scope = business) |
+| `business_score_snapshots` | One Growth Score per business per day (computed; no ad inputs) |
+| `reviews` | Unique per interaction (`basis_type`, `basis_id`); status visible / held / hidden |

@@ -1,0 +1,54 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { BookingPicker } from "@/components/bookings/booking-picker";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
+import { api, ApiError } from "@/lib/api";
+import type { BookingActionName, BookingDto } from "@/lib/x2-types";
+
+export function CustomerActions({ booking: b, actions }: { booking: BookingDto; actions: BookingActionName[] }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [mode, setMode] = useState<null | "cancel" | "reschedule">(null);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const late = new Date(b.startAt).getTime() - Date.now() < b.cancelHours * 3_600_000;
+
+  async function cancel() {
+    setBusy(true);
+    try { await api(`/bookings/${b.id}/cancel`, { method: "POST", body: { reason } }); toast("success", "Booking cancelled"); setMode(null); router.refresh(); }
+    catch (e) { toast("error", e instanceof ApiError ? e.message : "Couldn't cancel"); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="mt-6 space-y-4 rounded-3xl bg-white/[0.02] p-6 ring-1 ring-white/10">
+      {mode === null && (
+        <div className="flex flex-wrap gap-2">
+          {actions.includes("reschedule") && <Button variant="secondary" onClick={() => setMode("reschedule")}>Change time</Button>}
+          {actions.includes("cancel") && <Button variant="ghost" onClick={() => setMode("cancel")}>Cancel booking</Button>}
+          {!actions.includes("reschedule") && actions.includes("cancel") && <p className="w-full text-xs text-ink-400">Changes are possible up to {b.cancelHours} hours before. To move it now, message the business.</p>}
+        </div>
+      )}
+      {mode === "reschedule" && (
+        <>
+          <BookingPicker productId={b.productId} rescheduleId={b.id} onDone={() => setMode(null)} />
+          <Button variant="ghost" onClick={() => setMode(null)}>Keep the current time</Button>
+        </>
+      )}
+      {mode === "cancel" && (
+        <div className="space-y-3">
+          {late && <p className="text-sm text-gold-300">This is within {b.cancelHours} hours of your appointment, so it&apos;s recorded as a late cancellation. VYBE doesn&apos;t charge any fee.</p>}
+          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} aria-label="Reason (shared with the business)" placeholder="Reason (shared with the business)"
+            className="w-full rounded-2xl bg-white/[0.04] p-3 text-sm ring-1 ring-white/10 focus:ring-2 focus:ring-volt-400 focus:outline-none" />
+          <div className="flex gap-2">
+            <Button variant="danger" loading={busy} disabled={reason.trim().length < 3} onClick={cancel}>Cancel booking</Button>
+            <Button variant="ghost" onClick={() => setMode(null)}>Back</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

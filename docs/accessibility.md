@@ -51,3 +51,17 @@ Audited with axe (WCAG 2.1 A/AA), 0 violations after fixes:
 - **Fixed:** the "Verified" pill's contrast was 4.34:1, so its background is lighter.
 - **Right-to-left:** layout classes are logical (start/end), arrow icons mirror, and toggle knobs slide the right way.
 - **Still to check by hand:** a screen reader in Arabic and Urdu, and number formatting preferences (Western digits are used everywhere for now).
+
+
+## Expansion X2
+
+Audited with axe (WCAG 2.1 A/AA), 0 violations after fixes:
+
+- **Pages:**
+  - Studio: Bookings (requests, hours & services), Customers, Loyalty, Growth Score, Passport & reviews;
+  - customer: the service booking picker, My bookings, a booking, Loyalty cards;
+  - business profile: About (Passport and loyalty card) and Reviews.
+- **Fixed:**
+  - Status badges (verified, pending, declined) used light backgrounds even on dark pages, so the verified badge was only 2.16:1. They now use tints that work on both.
+  - The stories rail buttons' accessible name didn't include their visible text.
+- **Keyboard:** the slot picker and star ratings use radio groups.

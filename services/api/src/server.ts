@@ -7,6 +7,10 @@ import { createServices } from "./services";
 import { tickCompetitions } from "./modules/competitions/service";
 import { tickFulfillment } from "./modules/fulfillment/service";
 import { tickVerification } from "./modules/verification";
+import { tickBookings } from "./modules/bookings";
+import { tickCrm } from "./modules/crm";
+import { tickLoyalty } from "./modules/loyalty";
+import { tickGrowth } from "./modules/passport";
 import { startWorker } from "./lib/jobs";
 import { buildJobHandlers } from "./modules/messaging/jobs";
 
@@ -24,13 +28,17 @@ if (handle.driver === "pglite" && config.env !== "production") {
 const app = await buildApp({ db: handle.db, config, services });
 
 // Time-driven competition transitions (scheduled → active → closed). Production: a scheduled job.
-const tick = setInterval(() => {
-  tickCompetitions(handle.db)
-    .catch((e) => app.log.error({ err: e }, "competition tick failed"))
-    .then(() => tickFulfillment(handle.db))
-    .catch((e) => app.log.error({ err: e }, "fulfillment tick failed"))
-    .then(() => tickVerification(handle.db))
-    .catch((e) => app.log.error({ err: e }, "fulfillment tick failed"));
+const TICKS: [string, (db: typeof handle.db) => Promise<unknown>][] = [
+  ["competition", tickCompetitions], ["fulfillment", tickFulfillment], ["verification", tickVerification],
+  ["booking", tickBookings], ["crm", tickCrm], ["loyalty", tickLoyalty], ["growth", tickGrowth],
+];
+let ticking = false;
+const tick = setInterval(async () => {
+  if (ticking) return;
+  ticking = true;
+  // Each job runs on its own: one failing never stops the others.
+  for (const [name, run] of TICKS) await run(handle.db).catch((e) => app.log.error({ err: e }, `${name} tick failed`));
+  ticking = false;
 }, 60_000);
 
 // Durable job queue worker (emails, broadcast fan-out). Safe to run in several instances.

@@ -2,7 +2,7 @@
 
 A global video-commerce, social and **competition** platform. Businesses publish short videos, showcase products and run competitions with ranked prizes **plus a guaranteed reward for every eligible participant** — with every prize tracked from reservation to delivery.
 
-> **Status: Milestones 1–8 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads; hardening, CI, staging artifacts, billing statements & mobile kickoff). **Expansion X1 (foundations) complete**; X2–X6 planned. See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
+> **Status: Milestones 1–8 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads; hardening, CI, staging artifacts, billing statements & mobile kickoff). **Expansion X1 (foundations) and X2 (business tools) complete**; X3–X6 planned. See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
 
 ## Quick start
 
@@ -228,6 +228,22 @@ Full design: [docs/trust-and-safety.md](docs/trust-and-safety.md).
 
 Planning: [docs/expansion/m0-assessment.md](docs/expansion/m0-assessment.md) · progress: [docs/expansion/checklist.md](docs/expansion/checklist.md).
 
+**X2 — business tools (done):**
+
+- **Appointments & booking:**
+  - opening hours and time zone, bookable services, a slot picker in the business's time zone;
+  - requests or instant confirmation, reschedule and cancel windows (late cancellations flagged; no fees on VYBE);
+  - reminders a day ahead, .ics calendar files;
+  - no double booking, even with two simultaneous requests.
+- **Customers (CRM):** contacts built from messages, bookings, loyalty and support cases. Notes, labels, stages, follow-ups with reminders, manual leads with consent, export and erase.
+- **Loyalty:**
+  - points per visit and per booking, tiers, rewards and birthday points (opt-in), with expiry after inactivity;
+  - staff give points by member code, with limits; single-use reward codes.
+- **Growth Score:** six explained factors with next steps. Ads and paid promotion never change it; it isn't a revenue forecast.
+- **Business Passport & reviews:**
+  - the business chooses which public sections to show;
+  - reviews only from a completed booking or a used reward, moderated, reportable, with business replies.
+
 **X1 — foundations (done):**
 
 - **Feature flags** (`/admin/flags`): off, staff only, percentage rollout or on, optionally per country. Admin-only, audited.
@@ -248,6 +264,7 @@ Planning: [docs/expansion/m0-assessment.md](docs/expansion/m0-assessment.md) · 
 ## Mocked / not yet built (clearly labelled in the UI)
 
 - **Machine translation is mocked in development** and unavailable in production until a provider is chosen. Mock output is labelled "not a real translation".
+- **No booking deposits or payments**: customers pay the business directly; VYBE doesn't charge fees. Calendar sync is a .ics download for now.
 - **Verification is manual document review.** No automated identity or company-registry check yet; the verification page says so.
 
 

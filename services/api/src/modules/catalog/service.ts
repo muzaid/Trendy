@@ -42,6 +42,7 @@ export async function loadProducts(db: Db, ids: string[], viewerCountry: string 
         shipsTo: p.shipsTo, deliveryEstimate: p.deliveryEstimate, returnsPolicy: p.returnsPolicy,
         kind: p.kind as "product" | "service", durationMinutes: p.durationMinutes, serviceLocation: p.serviceLocation as "at_business" | "at_customer" | "online" | null,
         fulfillmentOptions: p.fulfillmentOptions as ("shipping" | "pickup" | "digital")[], pickupNote: p.pickupNote, tags: p.tags,
+        booking: p.kind === "service" ? { bookable: p.bookable, bufferMinutes: p.bufferMinutes, minNoticeHours: p.minNoticeHours, maxAdvanceDays: p.maxAdvanceDays, cancelHours: p.cancelHours, autoConfirm: p.autoConfirm } : null,
         availability: availabilityFor(p, vs, viewerCountry),
         category: c ? { slug: c.slug, name: c.name } : null,
         business: { id: b.id, name: b.name, slug: b.slug, logoUrl: b.logoUrl, verificationStatus: b.verificationStatus, country: b.country },

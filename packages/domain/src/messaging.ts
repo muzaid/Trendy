@@ -16,8 +16,8 @@ export type Channel = (typeof CHANNELS)[number];
 
 export const CATEGORY_INFO: Record<NotificationCategory, { label: string; description: string; locked: Channel[]; marketing: boolean }> = {
   security: { label: "Account & security", description: "New sign-ins, password changes, account restrictions.", locked: ["in_app", "email"], marketing: false },
-  rewards: { label: "Prizes & rewards", description: "Wins, claim deadlines, shipping and delivery updates.", locked: ["in_app"], marketing: false },
-  messages: { label: "Messages", description: "Replies from businesses in your inbox.", locked: [], marketing: false },
+  rewards: { label: "Prizes & rewards", description: "Wins, claim deadlines, delivery updates, and loyalty points and rewards.", locked: ["in_app"], marketing: false },
+  messages: { label: "Messages & bookings", description: "Replies from businesses in your inbox, and booking confirmations and reminders.", locked: [], marketing: false },
   competitions: { label: "Competitions", description: "Entry status, results and deadlines for competitions you entered.", locked: [], marketing: false },
   business: { label: "Business workspace", description: "For business teams: new prizes to ship, disputes, inbox requests, invitations.", locked: [], marketing: false },
   social: { label: "Comments & replies", description: "Replies to your comments and comments on your business's videos.", locked: [], marketing: false },
@@ -28,8 +28,8 @@ export const CATEGORY_INFO: Record<NotificationCategory, { label: string; descri
 export function categoryOf(type: string): NotificationCategory {
   const p = type.split(".")[0];
   if (p === "security") return "security";
-  if (p === "prize") return "rewards";
-  if (p === "message") return "messages";
+  if (p === "prize" || p === "loyalty") return "rewards";
+  if (p === "message" || p === "booking") return "messages";
   if (p === "competition" || p === "entry") return "competitions";
   if (p === "social") return "social";
   if (p === "broadcast" || p === "live") return "announcements";

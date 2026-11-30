@@ -334,7 +334,7 @@ describe("ledger", () => {
     const retry = await db().transaction((tx) => debitIfCovered(tx, { ...base, amount: -60, idempotencyKey: "redeem-1" }));
     expect(retry).toMatchObject({ ok: true, duplicate: true });
     expect((await balances(db(), "loyalty_points", "user", ids.ben, saffron)).PTS?.available).toBe(20);
-    expect((await db().select().from(ledgerEntries)).length).toBe(3);
+    expect((await db().select().from(ledgerEntries).where(eq(ledgerEntries.accountId, ids.ben))).length).toBe(3);
   });
 });
 

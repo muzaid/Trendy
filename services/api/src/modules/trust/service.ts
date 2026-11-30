@@ -1,5 +1,5 @@
 import {
-  adCampaigns, businesses, comments, conversations, enforcementActions, liveEvents, liveMessages, messages, broadcasts, sessions, stories, userProfiles, users, videos,
+  adCampaigns, businesses, comments, conversations, enforcementActions, liveEvents, liveMessages, messages, broadcasts, reviews, sessions, stories, userProfiles, users, videos,
   type Db,
 } from "@vybe/db";
 import { escalationFor, STRIKE_ACTIONS, STRIKE_POLICY, type ModerationAction, type ModerationTarget } from "@vybe/domain";
@@ -78,6 +78,11 @@ export async function loadTarget(db: Tx, type: ModerationTarget, id: string): Pr
       if (!a) return none;
       return { exists: true, preview: { title: a.name, link: `/v/${a.videoId}`, state: a.status }, subjectUserId: a.createdBy, subjectBusinessId: a.businessId };
     }
+    case "review": {
+      const [r] = await db.select({ r: reviews, slug: businesses.slug }).from(reviews).innerJoin(businesses, eq(businesses.id, reviews.businessId)).where(eq(reviews.id, id));
+      if (!r) return none;
+      return { exists: true, preview: { title: `Review (${r.r.rating}/5)`, body: r.r.body, link: `/b/${r.slug}?tab=reviews`, state: r.r.status }, subjectUserId: r.r.userId, subjectBusinessId: null };
+    }
   }
 }
 
@@ -88,6 +93,7 @@ export async function applyAction(db: Tx, type: ModerationTarget, id: string, ac
     case "approve":
       if (type === "video") await db.update(videos).set({ moderationStatus: "approved", moderationReason: null }).where(eq(videos.id, id));
       if (type === "message") await db.update(messages).set({ status: "visible" }).where(eq(messages.id, id));
+      if (type === "review") await db.update(reviews).set({ status: "visible" }).where(eq(reviews.id, id));
       return true;
     case "remove":
       if (type === "video") await db.update(videos).set({ moderationStatus: "rejected", moderationReason: "Removed by VYBE Trust & Safety" }).where(eq(videos.id, id));
@@ -100,6 +106,7 @@ export async function applyAction(db: Tx, type: ModerationTarget, id: string, ac
           .where(and(eq(liveEvents.id, id), sql`${liveEvents.status} in ('scheduled','live')`));
       }
       if (type === "ad") await db.update(adCampaigns).set({ status: "rejected", reviewNote: "Removed by VYBE Trust & Safety" }).where(eq(adCampaigns.id, id));
+      if (type === "review") await db.update(reviews).set({ status: "hidden" }).where(eq(reviews.id, id));
       return true;
     case "restrict_account":
     case "suspend_account":
@@ -125,6 +132,7 @@ export async function reverseAction(db: Tx, e: typeof enforcementActions.$inferS
       if (e.targetType === "message") await db.update(messages).set({ status: "visible" }).where(and(eq(messages.id, id), eq(messages.status, "removed")));
       if (e.targetType === "story") await db.update(stories).set({ status: "active" }).where(and(eq(stories.id, id), eq(stories.status, "removed")));
       if (e.targetType === "live_message") await db.update(liveMessages).set({ status: "visible" }).where(eq(liveMessages.id, id));
+      if (e.targetType === "review") await db.update(reviews).set({ status: "visible" }).where(and(eq(reviews.id, id), eq(reviews.status, "hidden")));
       if (e.targetType === "ad") await db.update(adCampaigns).set({ status: "paused", reviewNote: "Reinstated after appeal — resume when ready" }).where(and(eq(adCampaigns.id, id), eq(adCampaigns.status, "rejected")));
       break;
     case "restrict_account":

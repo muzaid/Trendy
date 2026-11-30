@@ -16,6 +16,12 @@ export const FEATURE_FLAGS = {
   service_catalog: { label: "Services in the catalog", description: "Businesses can list services (duration, location) alongside products.", default: "on" },
   content_translation: { label: "Content translation", description: "\"See translation\" on captions and descriptions. Needs a translation provider in production.", default: "on" },
   interface_languages: { label: "Interface languages", description: "Arabic and Urdu interface (right-to-left). Translations are drafts pending professional review.", default: "on" },
+  crm: { label: "Customer CRM", description: "Contacts, notes and follow-ups in Studio → Customers.", default: "on" },
+  bookings: { label: "Appointments & booking", description: "Online booking for services, opening hours and reminders.", default: "on" },
+  loyalty: { label: "Loyalty & rewards", description: "Points programs, rewards and redemption codes. Local consumer and promotions law applies.", default: "on" },
+  growth_score: { label: "Business Growth Score", description: "Explainable business-health score in Studio.", default: "on" },
+  business_passport: { label: "Business Passport", description: "Expanded public business page with sections the business controls.", default: "on" },
+  reviews: { label: "Customer reviews", description: "Reviews from verified interactions (completed bookings, used rewards).", default: "on" },
 } as const satisfies Record<string, { label: string; description: string; default: FlagState }>;
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;
 export const FEATURE_FLAG_KEYS = Object.keys(FEATURE_FLAGS) as FeatureFlagKey[];

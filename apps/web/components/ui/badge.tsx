@@ -7,10 +7,10 @@ const tones: Record<BadgeTone, string> = {
   neutral: "bg-ink-100 text-ink-700",
   volt: "bg-volt-400 text-ink-950",
   gold: "bg-gold-400/15 text-gold-700 ring-1 ring-gold-500/30",
-  success: "bg-success-50 text-success-500 ring-1 ring-success-500/20",
-  warning: "bg-warning-50 text-warning-500 ring-1 ring-warning-500/20",
-  danger: "bg-danger-50 text-danger-500 ring-1 ring-danger-500/20",
-  info: "bg-info-50 text-info-500 ring-1 ring-info-500/20",
+  success: "bg-success-500/10 text-success-500 ring-1 ring-success-500/25",
+  warning: "bg-warning-500/10 text-warning-500 ring-1 ring-warning-500/25",
+  danger: "bg-danger-500/10 text-danger-500 ring-1 ring-danger-500/25",
+  info: "bg-info-500/10 text-info-500 ring-1 ring-info-500/25",
   dark: "bg-white/10 text-ink-100 ring-1 ring-white/10",
 };
 

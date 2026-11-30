@@ -13,11 +13,11 @@ Assessment and plan: [m0-assessment.md](m0-assessment.md).
 | 24 | Support and Dispute Center | X1 | Complete and tested | Customer, business and staff flows. Not yet merged with the prize-dispute and appeal flows (linked by type, shown separately) |
 | 22 | Business Verification Levels | X1 | Complete and tested | Manual review; blocked on a KYB vendor for automated checks; phone check needs SMS provider |
 | 8 | Product and Service Catalog | X1 | Complete and tested | Services, fulfilment options, tags. Bookable services arrive with Booking (X2) |
-| 5 | Business CRM and Customer Inbox | X2 | Not started | Extends the inbox |
-| 7 | Appointments and Booking | X2 | Not started | Deposits blocked by payments |
-| 6 | Loyalty and Rewards | X2 | Not started | Needs the earning decision |
-| 4 | Business Growth Score | X2 | Not started | |
-| 25 | Business Passport | X2 | Not started | Needs the reviews decision |
+| 5 | Business CRM and Customer Inbox | X2 | Complete and tested | Contacts, notes, labels, stages, follow-ups with reminders, consented manual leads, export and erase. Inbox stays the conversation tool |
+| 7 | Appointments and Booking | X2 | Complete and tested (one calendar per business) | Slots in the business time zone, concurrency-safe, reminders, .ics. Not built: per-staff schedules. Blocked: deposits (payments), two-way calendar sync (OAuth) |
+| 6 | Loyalty and Rewards | X2 | Complete and tested | Staff-issued and booking points, tiers, rewards, birthday opt-in, inactivity expiry, single-use codes. Legal review per country before launch |
+| 4 | Business Growth Score | X2 | Complete and tested | Six explained factors; ad spend proven not to change it; daily snapshots |
+| 25 | Business Passport | X2 | Complete and tested | Sections the business controls; verified-interaction reviews with moderation and replies; correction/closure via Support Center |
 | 1 | AI-powered personalized feed | X3 | Not started | Partial today |
 | 2 | Video-to-product discovery | X3 | Not started | Partial today |
 | 3 | Live Trend Radar | X3 | Not started | |

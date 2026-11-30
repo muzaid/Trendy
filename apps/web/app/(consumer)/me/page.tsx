@@ -119,6 +119,7 @@ export default async function MePage() {
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2"><ButtonLink href="/me/rewards" size="sm" variant="gold">My rewards</ButtonLink><ButtonLink href="/me/entries" size="sm" variant="secondary">My entries</ButtonLink><ButtonLink href="/competitions" size="sm" variant="ghost" className="text-ink-200">Browse competitions</ButtonLink></div>
+          <div className="mt-2 flex flex-wrap gap-2"><ButtonLink href="/me/bookings" size="sm" variant="secondary">My bookings</ButtonLink><ButtonLink href="/me/loyalty" size="sm" variant="secondary">Loyalty cards</ButtonLink><ButtonLink href="/support" size="sm" variant="ghost" className="text-ink-200">Help &amp; support</ButtonLink></div>
           <p className="mt-3 text-xs text-ink-400">Claim prizes, track delivery and choose how you appear in the <a href="/winners" className="underline hover:text-white">Winners Center</a>.</p>
         </section>
       </div>

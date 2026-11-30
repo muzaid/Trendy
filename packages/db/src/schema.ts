@@ -162,6 +162,10 @@ export const businesses = pgTable(
     /** Set by the fulfilment escalation policy; blocks new competitions until reviewed (appealable). */
     competitionsFrozenAt: timestamp("competitions_frozen_at", { withTimezone: true }),
     competitionsFrozenReason: text("competitions_frozen_reason"),
+    /** X2: IANA time zone for opening hours and bookings (null until the business sets it). */
+    timeZone: text("time_zone"),
+    /** X2: Business Passport — sections the business has hidden from its public page. */
+    passportHidden: text("passport_hidden").array().notNull().default(sql`'{}'::text[]`),
     ...timestamps,
   },
   (t) => [uniqueIndex("businesses_slug_uq").on(sql`lower(${t.slug})`), index("businesses_owner_idx").on(t.ownerUserId)],
@@ -412,6 +416,13 @@ export const products = pgTable(
     fulfillmentOptions: text("fulfillment_options").array().notNull().default(sql`'{}'::text[]`),
     pickupNote: text("pickup_note"),
     tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    /** X2 booking settings (services only). */
+    bookable: boolean("bookable").notNull().default(false),
+    bufferMinutes: integer("buffer_minutes").notNull().default(0),
+    minNoticeHours: integer("min_notice_hours").notNull().default(2),
+    maxAdvanceDays: integer("max_advance_days").notNull().default(60),
+    cancelHours: integer("cancel_hours").notNull().default(24),
+    autoConfirm: boolean("auto_confirm").notNull().default(true),
     ...timestamps,
   },
   (t) => [index("products_business_idx").on(t.businessId, t.status), index("products_category_idx").on(t.categoryId, t.status)],
@@ -1453,3 +1464,204 @@ export const translationReports = pgTable("translation_reports", {
 export type SupportCase = typeof supportCases.$inferSelect;
 export type BusinessVerification = typeof businessVerifications.$inferSelect;
 export type LedgerEntry = typeof ledgerEntries.$inferSelect;
+
+// ───────────────────────── Expansion X2: business tools ─────────────────────────
+
+/** Weekly opening hours used for bookings (minutes after local midnight, in the business's time zone). */
+export const businessHours = pgTable("business_hours", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  /** 0 = Sunday … 6 = Saturday */
+  weekday: integer("weekday").notNull(),
+  opensMinute: integer("opens_minute").notNull(),
+  closesMinute: integer("closes_minute").notNull(),
+}, (t) => [
+  index("business_hours_business_idx").on(t.businessId, t.weekday),
+  check("business_hours_range_ck", sql`${t.weekday} between 0 and 6 and ${t.opensMinute} >= 0 and ${t.closesMinute} <= 1440 and ${t.opensMinute} < ${t.closesMinute}`),
+]);
+
+/** Days the business takes no bookings (holidays, time off), as local dates. */
+export const businessClosures = pgTable("business_closures", {
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  day: date("day", { mode: "string" }).notNull(),
+  reason: text("reason"),
+}, (t) => [primaryKey({ columns: [t.businessId, t.day] })]);
+
+/**
+ * Appointments. Overlaps are prevented in the API inside a transaction holding a per-business advisory lock
+ * (works on PGlite and Postgres); the state machine lives in @vybe/domain (BOOKING_TRANSITIONS).
+ */
+export const bookings = pgTable("bookings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reference: text("reference").notNull(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  productId: uuid("product_id").notNull().references(() => products.id),
+  variantId: uuid("variant_id").references(() => productVariants.id),
+  customerId: uuid("customer_id").notNull().references(() => users.id),
+  startAt: timestamp("start_at", { withTimezone: true }).notNull(),
+  endAt: timestamp("end_at", { withTimezone: true }).notNull(),
+  /** The business's time zone when booked (times are shown in it). */
+  timeZone: text("time_zone").notNull(),
+  /** requested | confirmed | declined | cancelled | completed | no_show */
+  status: text("status").notNull(),
+  priceMinor: integer("price_minor"),
+  currency: text("currency").notNull(),
+  customerNote: text("customer_note"),
+  businessNote: text("business_note"),
+  cancelledBy: text("cancelled_by"),
+  cancelReason: text("cancel_reason"),
+  lateCancel: boolean("late_cancel").notNull().default(false),
+  rescheduledFrom: timestamp("rescheduled_from", { withTimezone: true }),
+  reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  idempotencyKey: text("idempotency_key"),
+  ...timestamps,
+}, (t) => [
+  uniqueIndex("bookings_reference_uq").on(t.reference),
+  uniqueIndex("bookings_idem_uq").on(t.customerId, t.idempotencyKey),
+  index("bookings_business_time_idx").on(t.businessId, t.startAt),
+  index("bookings_customer_idx").on(t.customerId, t.startAt),
+  check("bookings_time_ck", sql`${t.endAt} > ${t.startAt}`),
+]);
+
+/** CRM: one record per customer or lead, per business. */
+export const crmContacts = pgTable("crm_contacts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  /** VYBE account, when the contact has one. Manual leads have name/email/phone instead. */
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  name: text("name"),
+  email: text("email"),
+  phone: text("phone"),
+  /** lead | customer | inactive */
+  stage: text("stage").notNull().default("lead"),
+  /** inbox | booking | loyalty | support | manual */
+  source: text("source").notNull(),
+  labels: text("labels").array().notNull().default(sql`'{}'::text[]`),
+  lastInteractionAt: timestamp("last_interaction_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by").references(() => users.id),
+  ...timestamps,
+}, (t) => [
+  uniqueIndex("crm_contacts_user_uq").on(t.businessId, t.userId).where(sql`${t.userId} is not null`),
+  index("crm_contacts_business_idx").on(t.businessId, t.lastInteractionAt),
+]);
+
+export const crmNotes = pgTable("crm_notes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  contactId: uuid("contact_id").notNull().references(() => crmContacts.id, { onDelete: "cascade" }),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id").notNull().references(() => users.id),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("crm_notes_contact_idx").on(t.contactId, t.createdAt)]);
+
+export const crmFollowUps = pgTable("crm_follow_ups", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  contactId: uuid("contact_id").notNull().references(() => crmContacts.id, { onDelete: "cascade" }),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  assignedTo: uuid("assigned_to").notNull().references(() => users.id),
+  dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+  note: text("note").notNull(),
+  /** open | done | cancelled */
+  status: text("status").notNull().default("open"),
+  remindedAt: timestamp("reminded_at", { withTimezone: true }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("crm_follow_ups_due_idx").on(t.status, t.dueAt), index("crm_follow_ups_business_idx").on(t.businessId, t.status)]);
+
+/** Loyalty program settings (one per business). Points live in ledger_entries (ledger "loyalty_points", scope = business). */
+export const loyaltyPrograms = pgTable("loyalty_programs", {
+  businessId: uuid("business_id").primaryKey().references(() => businesses.id, { onDelete: "cascade" }),
+  /** active | paused */
+  status: text("status").notNull().default("active"),
+  name: text("name").notNull(),
+  pointsPerVisit: integer("points_per_visit").notNull().default(10),
+  pointsPerBooking: integer("points_per_booking").notNull().default(0),
+  maxPointsPerIssue: integer("max_points_per_issue").notNull().default(100),
+  dailyLimitPerMember: integer("daily_limit_per_member").notNull().default(3),
+  birthdayPoints: integer("birthday_points").notNull().default(0),
+  /** Points expire after this many days without activity (null = never). */
+  inactivityExpiryDays: integer("inactivity_expiry_days"),
+  tiers: jsonb("tiers").$type<{ name: string; minLifetimePoints: number }[]>().notNull().default([]),
+  terms: text("terms").notNull(),
+  ...timestamps,
+});
+
+export const loyaltyRewards = pgTable("loyalty_rewards", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  costPoints: integer("cost_points").notNull(),
+  /** Days a redeemed code stays valid. */
+  validDays: integer("valid_days").notNull().default(30),
+  /** Minimum tier name required (null = everyone). */
+  minTier: text("min_tier"),
+  active: boolean("active").notNull().default(true),
+  ...timestamps,
+}, (t) => [index("loyalty_rewards_business_idx").on(t.businessId, t.active), check("loyalty_rewards_cost_ck", sql`${t.costPoints} > 0`)]);
+
+export const loyaltyMembers = pgTable("loyalty_members", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** Shown to staff at the counter (QR/typed). Not secret, but unguessable. */
+  memberCode: text("member_code").notNull(),
+  birthdayOptIn: boolean("birthday_opt_in").notNull().default(false),
+  lastBirthdayYear: integer("last_birthday_year"),
+  lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).notNull().defaultNow(),
+  joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  leftAt: timestamp("left_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("loyalty_members_pair_uq").on(t.businessId, t.userId), uniqueIndex("loyalty_members_code_uq").on(t.memberCode)]);
+
+export const loyaltyRedemptions = pgTable("loyalty_redemptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  memberId: uuid("member_id").notNull().references(() => loyaltyMembers.id, { onDelete: "cascade" }),
+  rewardId: uuid("reward_id").notNull().references(() => loyaltyRewards.id),
+  points: integer("points").notNull(),
+  /** Code the customer shows; staff mark it used once. */
+  code: text("code").notNull(),
+  /** issued | used | expired | cancelled */
+  status: text("status").notNull().default("issued"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  usedBy: uuid("used_by").references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("loyalty_redemptions_code_uq").on(t.code), index("loyalty_redemptions_member_idx").on(t.memberId, t.createdAt)]);
+
+/** Daily Business Growth Score snapshots (explainable factors; never influenced by ad spend). */
+export const businessScoreSnapshots = pgTable("business_score_snapshots", {
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  day: date("day", { mode: "string" }).notNull(),
+  score: integer("score").notNull(),
+  factors: jsonb("factors").$type<{ key: string; score: number; weight: number }[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.businessId, t.day] })]);
+
+/** Customer reviews — only from a verified interaction (a completed booking or a used loyalty reward). */
+export const reviews = pgTable("reviews", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  rating: integer("rating").notNull(),
+  body: text("body").notNull().default(""),
+  /** booking | loyalty_redemption */
+  basisType: text("basis_type").notNull(),
+  basisId: uuid("basis_id").notNull(),
+  /** visible | held (automated check) | hidden (removed by moderation) */
+  status: text("status").notNull().default("visible"),
+  businessReply: text("business_reply"),
+  repliedAt: timestamp("replied_at", { withTimezone: true }),
+  ...timestamps,
+}, (t) => [
+  uniqueIndex("reviews_basis_uq").on(t.basisType, t.basisId),
+  index("reviews_business_idx").on(t.businessId, t.status, t.createdAt),
+  check("reviews_rating_ck", sql`${t.rating} between 1 and 5`),
+]);
+
+export type Booking = typeof bookings.$inferSelect;
+export type CrmContact = typeof crmContacts.$inferSelect;
+export type LoyaltyProgram = typeof loyaltyPrograms.$inferSelect;
+export type Review = typeof reviews.$inferSelect;

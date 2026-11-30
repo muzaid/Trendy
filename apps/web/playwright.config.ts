@@ -28,7 +28,8 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"], ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}) }, testMatch: /mobile\.spec\.ts/ },
   ],
   webServer: process.env.E2E_NO_SERVER ? undefined : [
-    { command: "pnpm --filter @vybe/api dev", url: `${API}/api/v1/health/ready`, reuseExistingServer: true, timeout: 180_000, cwd: "../.." },
+    // The suite signs in ~10 times a minute; the test API allows that (production keeps its stricter default).
+    { command: "pnpm --filter @vybe/api dev", url: `${API}/api/v1/health/ready`, reuseExistingServer: true, timeout: 180_000, cwd: "../..", env: { RATE_LIMIT_AUTH_PER_MIN: "120" } },
     { command: process.env.CI ? "pnpm --filter @vybe/web start" : "pnpm --filter @vybe/web dev", url: WEB, reuseExistingServer: true, timeout: 180_000, cwd: "../.." },
   ],
 });

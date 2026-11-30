@@ -244,6 +244,40 @@ Changed: product create/update accept `kind` (product/service), `durationMinutes
 
 **Removed:** `POST /businesses/:id/verification-request`, `GET /admin/verification` and `POST /admin/businesses/:id/verification` — replaced by the verification-level endpoints above (only the web app used them).
 
+## Implemented (Expansion X2)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET · PUT | `/businesses/:id/opening-hours` | member · `catalog.manage` | Time zone, weekly hours (HH:MM, no overlaps), closed dates |
+| PUT | `/products/:id/booking-settings` | `catalog.manage` | Services only; bookable needs opening hours. Notice, window, buffer, change window, auto-confirm |
+| GET | `/products/:id/slots?from=&days=` | — | Free start times per local day in the business's time zone |
+| POST | `/bookings` | session | `productId`, `variantId?`, `startAt`, `note?`, `idempotencyKey`. The slot is re-checked under a per-business lock |
+| GET | `/me/bookings?when=` · `/bookings/:id` · `/bookings/:id/ics` | customer or business | Detail includes the caller's allowed actions; .ics calendar file |
+| POST | `/bookings/:id/confirm`, `/decline`, `/cancel`, `/reschedule`, `/complete`, `/no-show` | per state machine | Late customer cancellations are flagged (no fee on VYBE); completing awards loyalty points |
+| GET | `/businesses/:id/bookings?view=upcoming\|requests\|past` | `catalog.manage` or `inbox.reply` | |
+| GET · POST | `/businesses/:id/customers` | `inbox.reply` | Contacts (synced from inbox, bookings, loyalty, support) · manual lead with consent |
+| GET · PATCH · DELETE | `/businesses/:id/customers/:contactId` | `inbox.reply` · erase: `business.settings.manage` | Activity, notes, follow-ups, loyalty balance. Customers' VYBE email/phone never shown |
+| POST · DELETE | `/businesses/:id/customers/:contactId/notes[/:noteId]` | `inbox.reply` | |
+| POST | `/businesses/:id/customers/:contactId/follow-ups` · PATCH `/businesses/:id/follow-ups/:id` · GET `/businesses/:id/follow-ups` | `inbox.reply` | Assignee reminded when due |
+| GET | `/businesses/:id/customers/:contactId/export` | `business.settings.manage` | JSON of everything the CRM holds |
+| GET · PUT | `/businesses/:id/loyalty` | counter staff · `campaigns.manage` | Program settings, tiers, terms |
+| POST · PATCH | `/businesses/:id/loyalty/rewards` · `/loyalty/rewards/:id` | `campaigns.manage` | |
+| GET | `/businesses/:id/loyalty/members` | counter staff | Balances and tiers |
+| POST | `/businesses/:id/loyalty/issue` | counter staff | By member code; per-issue and daily limits; idempotent `requestKey`; audited |
+| POST | `/businesses/:id/loyalty/redemptions/lookup` · `/loyalty/redemptions/:id/use` | counter staff | A code works once |
+| GET | `/businesses/:id/loyalty/public` | — | Program, rewards, terms; viewer's balance and tier |
+| POST | `/businesses/:id/loyalty/join` · `/leave` · `/redeem` | session | Join needs `acceptTerms`; redeem is idempotent and checks balance and tier |
+| GET | `/me/loyalty` | session | Cards, history, reward codes |
+| GET | `/businesses/:id/growth-score` | `analytics.view` | Score, factors with explanations and actions, 90-day history |
+| GET | `/businesses/:slug/passport` | — | Sections the business hasn't hidden (verification always shown) |
+| PUT | `/businesses/:id/passport` | `business.profile.edit` | `hidden` sections |
+| GET | `/businesses/:id/reviews` · `/businesses/:id/reviews/manage` | — · team | Public list · including held reviews |
+| GET | `/me/reviewable` · `/me/reviews` | session | |
+| POST | `/reviews` | session | `basisType` booking / loyalty_redemption + `basisId`; one per interaction; 60-day window; moderated |
+| POST · DELETE | `/reviews/:id/reply` · `/reviews/:id` | business team · author | |
+
+`POST /reports` accepts `targetType: "review"`; reviews are a moderation target (remove hides, appeals restore).
+
 ## Planned
 
 Payouts and charging through a payment provider; push notification registration for the mobile app.
