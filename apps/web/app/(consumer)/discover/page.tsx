@@ -1,6 +1,6 @@
 import { getCountry } from "@vybe/domain";
 import clsx from "clsx";
-import { Hash, Search, SearchX, TrendingUp, Users } from "lucide-react";
+import { Hash, Search, SearchX, TrendingUp, Users, MapPin, Radar, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
@@ -43,6 +43,11 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
       <StoriesRail signedIn={!!me} className="mb-6" />
+      <nav aria-label="Explore" className="mb-4 flex flex-wrap gap-2 text-sm">
+        <Link href="/trends" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Radar className="size-4 text-volt-400" aria-hidden />Trend Radar</Link>
+        <Link href="/local" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><MapPin className="size-4 text-volt-400" aria-hidden />Near you</Link>
+        <Link href="/creators" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Sparkles className="size-4 text-volt-400" aria-hidden />Creators</Link>
+      </nav>
       <form action="/discover" role="search" className="relative">
         <label htmlFor="q" className="sr-only">Search VYBE</label>
         <Search className="pointer-events-none absolute top-1/2 start-5 size-5 -translate-y-1/2 text-ink-400" aria-hidden />

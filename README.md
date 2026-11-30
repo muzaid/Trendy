@@ -2,7 +2,7 @@
 
 A global video-commerce, social and **competition** platform. Businesses publish short videos, showcase products and run competitions with ranked prizes **plus a guaranteed reward for every eligible participant** — with every prize tracked from reservation to delivery.
 
-> **Status: Milestones 1–8 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads; hardening, CI, staging artifacts, billing statements & mobile kickoff). **Expansion X1 (foundations) and X2 (business tools) complete**; X3–X6 planned. See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
+> **Status: Milestones 1–8 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads; hardening, CI, staging artifacts, billing statements & mobile kickoff). **Expansion X1–X3 complete** (foundations, business tools, discovery & creators); X4–X6 planned. See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
 
 ## Quick start
 
@@ -228,6 +228,23 @@ Full design: [docs/trust-and-safety.md](docs/trust-and-safety.md).
 
 Planning: [docs/expansion/m0-assessment.md](docs/expansion/m0-assessment.md) · progress: [docs/expansion/checklist.md](docs/expansion/checklist.md).
 
+**X3 — discovery & creators (done):**
+
+- **Personalised feed:**
+  - every For You video says why it's there (follows, chosen interests, recent likes and saves, country, popularity);
+  - "Not interested" and "Show less" for a business or topic, with reset at `/me/settings/feed`;
+  - no source shows three times in a row;
+  - no sensitive-trait inference, and no ranking on watch time alone.
+- **Product discovery:** "Similar from other businesses" on product and service pages.
+- **Trend Radar** (`/trends`): rising hashtags by window, country and category. Every trend says why, and links videos, businesses and competitions. Small or single-account topics are withheld.
+- **Local discovery** (`/local`): businesses, offers, live events and competitions in and around a chosen city. "Near me" picks the nearest city in the browser; location isn't stored.
+- **Creators:**
+  - opt-in creator profiles (18+), a directory, and a creator hub;
+  - sponsorship briefs and applications;
+  - collaborations with fee, deliverables, usage rights and due date. Deliverables must be marked "Paid partnership" before approval.
+- **Affiliates:** offers with commission, attribution window and returns hold; creator codes and `/r/CODE` links; "Affiliate link" notices; signed merchant postbacks for sales and refunds; velocity holds.
+- **Earnings Center** (`/me/earnings`): campaign fees and commissions by status (confirmed, pending, on hold). **Payouts aren't available**: amounts are records, and businesses pay creators directly.
+
 **X2 — business tools (done):**
 
 - **Appointments & booking:**
@@ -264,6 +281,7 @@ Planning: [docs/expansion/m0-assessment.md](docs/expansion/m0-assessment.md) · 
 ## Mocked / not yet built (clearly labelled in the UI)
 
 - **Machine translation is mocked in development** and unavailable in production until a provider is chosen. Mock output is labelled "not a real translation".
+- **No creator payouts**: the Earnings Center records what businesses owe; payment happens outside VYBE until a payout provider is connected.
 - **No booking deposits or payments**: customers pay the business directly; VYBE doesn't charge fees. Calendar sync is a .ics download for now.
 - **Verification is manual document review.** No automated identity or company-registry check yet; the verification page says so.
 

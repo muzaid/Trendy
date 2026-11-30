@@ -22,6 +22,12 @@ export const FEATURE_FLAGS = {
   growth_score: { label: "Business Growth Score", description: "Explainable business-health score in Studio.", default: "on" },
   business_passport: { label: "Business Passport", description: "Expanded public business page with sections the business controls.", default: "on" },
   reviews: { label: "Customer reviews", description: "Reviews from verified interactions (completed bookings, used rewards).", default: "on" },
+  feed_controls: { label: "Feed controls", description: "\"Why am I seeing this\", \"Show less\" and reset for the For You feed.", default: "on" },
+  trend_radar: { label: "Live Trend Radar", description: "Rising topics by country, category and time window.", default: "on" },
+  local_discovery: { label: "Local discovery", description: "Businesses and offers in a chosen city (curated list).", default: "on" },
+  creators: { label: "Creators & collaborations", description: "Creator profiles, sponsorship briefs and collaborations.", default: "on" },
+  affiliates: { label: "Affiliate marketplace", description: "Affiliate offers, creator codes and signed merchant postbacks.", default: "on" },
+  earnings: { label: "Creator Earnings Center", description: "Records of creator earnings. Payouts need a payout provider.", default: "on" },
 } as const satisfies Record<string, { label: string; description: string; default: FlagState }>;
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;
 export const FEATURE_FLAG_KEYS = Object.keys(FEATURE_FLAGS) as FeatureFlagKey[];
@@ -102,7 +108,7 @@ export type SupportCategory = (typeof SUPPORT_CATEGORIES)[number];
 export const SUPPORT_CATEGORY_INFO: Record<SupportCategory, { label: string; help: string; responsibility: "business" | "platform"; respondHours: number; links: readonly SupportLinkType[] }> = {
   order: { label: "An order or product", help: "Something you bought from a business on VYBE: wrong item, not delivered, not as described.", responsibility: "business", respondHours: 72, links: ["product"] },
   booking: { label: "A booking or service", help: "An appointment or service from a business.", responsibility: "business", respondHours: 72, links: ["product"] },
-  campaign: { label: "An ad or campaign", help: "An ad, sponsored post or campaign you think is misleading, or an issue with your own campaign.", responsibility: "platform", respondHours: 72, links: ["ad_campaign"] },
+  campaign: { label: "An ad, campaign or collaboration", help: "An ad or sponsored post you think is misleading, a problem with your own campaign, or a dispute about a creator collaboration (fees, deliverables, usage rights).", responsibility: "platform", respondHours: 72, links: ["ad_campaign", "collaboration"] },
   competition: { label: "A competition", help: "Rules, eligibility, judging or results of a competition.", responsibility: "business", respondHours: 72, links: ["competition"] },
   prize: { label: "A prize or reward", help: "A prize or reward you won: claiming, delivery or the code not working.", responsibility: "business", respondHours: 48, links: ["fulfillment_case"] },
   account: { label: "My account", help: "Signing in, security, verification or account restrictions.", responsibility: "platform", respondHours: 48, links: [] },
@@ -110,7 +116,7 @@ export const SUPPORT_CATEGORY_INFO: Record<SupportCategory, { label: string; hel
   other: { label: "Something else", help: "Anything that doesn't fit above.", responsibility: "platform", respondHours: 72, links: [] },
 };
 
-export const SUPPORT_LINK_TYPES = ["product", "ad_campaign", "competition", "fulfillment_case", "video", "live_event"] as const;
+export const SUPPORT_LINK_TYPES = ["product", "ad_campaign", "competition", "fulfillment_case", "video", "live_event", "collaboration"] as const;
 export type SupportLinkType = (typeof SUPPORT_LINK_TYPES)[number];
 
 export const SUPPORT_STATUSES = ["open", "awaiting_business", "awaiting_customer", "escalated", "resolved", "closed"] as const;

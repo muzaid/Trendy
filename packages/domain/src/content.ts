@@ -74,6 +74,10 @@ export interface RankInput {
   interestMatch?: boolean;
   /** Same country as the viewer. */
   local?: boolean;
+  /** X3: category of videos the viewer recently liked or saved. */
+  engagedMatch?: boolean;
+  /** X3: the viewer asked for less of this business or category. */
+  demoted?: boolean;
 }
 
 /**
@@ -90,6 +94,8 @@ export function rankScore(v: RankInput, now: Date = new Date()): number {
   if (v.followed) boost *= 1.35;
   if (v.interestMatch) boost *= 1.25;
   if (v.local) boost *= 1.1;
+  if (v.engagedMatch && !v.interestMatch) boost *= 1.15;
+  if (v.demoted) boost *= 0.35;
   return (base * boost) / decay;
 }
 

@@ -76,3 +76,19 @@ Additive only. Rollback: [expansion/rollback-0008.sql](expansion/rollback-0008.s
 | `loyalty_programs`, `loyalty_rewards`, `loyalty_members`, `loyalty_redemptions` | Program settings and terms, rewards, memberships with member codes, single-use reward codes. Points are `ledger_entries` (ledger `loyalty_points`, scope = business) |
 | `business_score_snapshots` | One Growth Score per business per day (computed; no ad inputs) |
 | `reviews` | Unique per interaction (`basis_type`, `basis_id`); status visible / held / hidden |
+
+
+## Expansion X3 (migration `0009_x3_discovery_creators`)
+
+Additive only. Rollback: [expansion/rollback-0009.sql](expansion/rollback-0009.sql).
+
+| Table / column | Purpose |
+|---|---|
+| `businesses.city` | Curated city id (`CITIES` in `@vybe/domain`) for local discovery. No addresses or coordinates stored |
+| `feed_feedback` | The viewer's own hide / show-less choices; reset deletes them |
+| `creator_profiles` | Opt-in creator profile (18+): headline, categories, city, availability, rates note, portfolio, whether to share audience stats |
+| `sponsorship_briefs`, `creator_applications` | Briefs with fee range, deliverables, usage rights, countries; one application per creator per brief |
+| `collaborations`, `collaboration_deliverables` | Agreement (fee, usage rights, due date, terms acceptance) and deliverables (pending → submitted → changes_requested / approved). Completion posts the fee to `ledger_entries` (ledger `creator_earnings`, idempotent) |
+| `affiliate_offers`, `affiliate_links` | Offers (commission in basis points, attribution window, hold days, products) and creators' codes with click counts |
+| `affiliate_conversions` | Signed purchase / refund reports, unique per (link, order, event); review flag; release time. Commission moves pending → available in the ledger after the hold |
+| `business_postback_keys` | The business's postback signing secret, encrypted with `FULFILLMENT_DATA_KEY` (needed to verify HMACs), plus last four characters |

@@ -22,6 +22,7 @@ import { LiveCard, type LiveCardData } from "@/components/live/live-card";
 import { StoriesRail } from "@/components/stories/stories";
 import { LoyaltyCard, type PublicLoyalty } from "@/components/loyalty/loyalty-card";
 import { PassportSections, ReviewItem } from "@/components/passport/passport-sections";
+import { AffiliateNotice } from "@/components/product/affiliate-notice";
 import { getFlags } from "@/lib/i18n/server";
 import type { PassportDto, ReviewDto } from "@/lib/x2-types";
 
@@ -48,7 +49,7 @@ const TABS = [
   { key: "reviews", label: "Reviews", soon: null },
 ] as const;
 
-export default async function BusinessProfile({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string; cursor?: string }> }) {
+export default async function BusinessProfile({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string; cursor?: string; aff?: string }> }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const b = await load(slug);
   const me = await getMe().catch(() => null);
@@ -135,6 +136,7 @@ export default async function BusinessProfile({ params, searchParams }: { params
 
       {tab === "shop" && shop && (
         <div className="mt-8">
+          <AffiliateNotice code={sp.aff ?? null} businessId={b.id} businessName={b.name} />
           {shop.data.length === 0 ? (
             <EmptyState tone="dark" icon={<ShoppingBag className="size-6" aria-hidden />} title="No products yet"
               action={b.viewer.isMember ? <ButtonLink href={`/studio/${b.id}/products/new`}>Add a product</ButtonLink> : undefined}>

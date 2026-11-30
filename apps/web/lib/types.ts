@@ -44,6 +44,8 @@ export interface Workspace {
     contactEmail: string | null;
     createdAt: string;
     category: { slug: string; name: string } | null;
+    /** X3: curated city id for local discovery. */
+    city?: string | null;
   };
   membership: { memberId: string; role: BusinessRole; permissions: BusinessPermission[] };
   teamSize: number;
@@ -85,6 +87,8 @@ export interface VideoDto {
   id: string;
   /** Ads v1: present when this item is a paid placement. */
   sponsored?: { campaignId: string; label: string };
+  /** X3: For You only — plain-language reasons for the recommendation. */
+  reasons?: string[];
   caption: string;
   altText: string | null;
   hashtags: string[];

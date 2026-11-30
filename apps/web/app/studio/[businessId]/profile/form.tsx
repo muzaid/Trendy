@@ -1,6 +1,6 @@
 "use client";
 
-import { updateBusinessSchema } from "@vybe/domain";
+import { updateBusinessSchema, CITIES } from "@vybe/domain";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Panel } from "@/components/studio/page-header";
@@ -18,6 +18,7 @@ export function BusinessProfileForm({ ws, categories }: { ws: Workspace; categor
   const initial = {
     name: b.name, categorySlug: b.category?.slug ?? "", tagline: b.tagline ?? "", description: b.description ?? "",
     websiteUrl: b.websiteUrl ?? "", contactEmail: b.contactEmail ?? "", logoUrl: b.logoUrl ?? "", coverUrl: b.coverUrl ?? "",
+    city: b.city ?? "",
   };
   const [v, setV] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -77,6 +78,7 @@ export function BusinessProfileForm({ ws, categories }: { ws: Workspace; categor
           <div className="grid gap-5 sm:grid-cols-2">
             <Field tone="light" label="Website" optional error={errors.websiteUrl}>{(p) => <Input tone="light" {...p} type="url" value={v.websiteUrl} onChange={set("websiteUrl")} invalid={!!errors.websiteUrl} placeholder="https://" />}</Field>
             <Field tone="light" label="Customer contact email" optional error={errors.contactEmail} hint="Private to your team.">{(p) => <Input tone="light" {...p} type="email" value={v.contactEmail} onChange={set("contactEmail")} invalid={!!errors.contactEmail} />}</Field>
+            <Field tone="light" label="City" optional error={errors.city} hint="Shown on your profile and used for local discovery. Your exact address isn't needed.">{(p) => <Select tone="light" {...p} value={v.city} onChange={set("city")}><option value="">Not shown</option>{CITIES.filter((c) => c.country === b.country).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>}</Field>
           </div>
         </Panel>
         <Panel title="Brand images">

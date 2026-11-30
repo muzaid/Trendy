@@ -1,4 +1,4 @@
-import { businesses, categories, productVariants, products, videoProducts, videos } from "@vybe/db";
+import { affiliateLinks, affiliateOffers, businesses, categories, productVariants, products, videoProducts, videos } from "@vybe/db";
 import { catalogKindIssues, createProductSchema, tagProductsSchema, updateProductSchema } from "@vybe/domain";
 import { and, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -199,7 +199,7 @@ export const catalogRoutes: ModulePlugin = async (app, { db, config }) => {
   });
 
   // ── Outbound checkout click: records the click and returns the merchant URL with attribution parameters ──
-  app.post("/products/:id/outbound", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } }, schema: { tags: ["catalog"], params: idParam, body: z.object({ variantId: z.string().uuid().optional() }) } }, async (req) => {
+  app.post("/products/:id/outbound", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } }, schema: { tags: ["catalog"], params: idParam, body: z.object({ variantId: z.string().uuid().optional(), affCode: z.string().trim().toUpperCase().max(24).optional() }) } }, async (req) => {
     const [dto] = await loadProducts(db, [req.params.id], req.user?.country ?? null);
     if (!dto || !dto.checkoutUrl) throw notFound("Product");
     const [b] = await db.select({ status: businesses.status }).from(businesses).where(eq(businesses.id, dto.business.id));
@@ -213,6 +213,16 @@ export const catalogRoutes: ModulePlugin = async (app, { db, config }) => {
     url.searchParams.set("utm_medium", "social");
     url.searchParams.set("utm_campaign", "product");
     if (variant) url.searchParams.set("vybe_sku", variant.sku);
+    // X3: an approved affiliate code for this business (and product, if the offer is limited) goes to the merchant,
+    // with the click time, so the merchant's signed postback can attribute the sale.
+    if (req.body.affCode) {
+      const [aff] = await db.select({ l: affiliateLinks, o: affiliateOffers }).from(affiliateLinks).innerJoin(affiliateOffers, eq(affiliateOffers.id, affiliateLinks.offerId))
+        .where(and(eq(affiliateLinks.code, req.body.affCode), eq(affiliateLinks.businessId, dto.business.id), eq(affiliateLinks.status, "approved"), eq(affiliateOffers.status, "active")));
+      if (aff && (aff.o.productIds.length === 0 || aff.o.productIds.includes(dto.id))) {
+        url.searchParams.set("vybe_aff", aff.l.code);
+        url.searchParams.set("vybe_click", new Date().toISOString());
+      }
+    }
     await bumpProduct(db, dto.id, { outboundClicks: 1 });
     return { url: url.toString() };
   });

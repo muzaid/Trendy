@@ -11,6 +11,7 @@ import { tickBookings } from "./modules/bookings";
 import { tickCrm } from "./modules/crm";
 import { tickLoyalty } from "./modules/loyalty";
 import { tickGrowth } from "./modules/passport";
+import { tickAffiliates } from "./modules/affiliates";
 import { startWorker } from "./lib/jobs";
 import { buildJobHandlers } from "./modules/messaging/jobs";
 
@@ -30,7 +31,7 @@ const app = await buildApp({ db: handle.db, config, services });
 // Time-driven competition transitions (scheduled → active → closed). Production: a scheduled job.
 const TICKS: [string, (db: typeof handle.db) => Promise<unknown>][] = [
   ["competition", tickCompetitions], ["fulfillment", tickFulfillment], ["verification", tickVerification],
-  ["booking", tickBookings], ["crm", tickCrm], ["loyalty", tickLoyalty], ["growth", tickGrowth],
+  ["booking", tickBookings], ["crm", tickCrm], ["loyalty", tickLoyalty], ["growth", tickGrowth], ["affiliate", tickAffiliates],
 ];
 let ticking = false;
 const tick = setInterval(async () => {

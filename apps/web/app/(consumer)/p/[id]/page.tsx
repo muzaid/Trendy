@@ -10,6 +10,7 @@ import { VideoTile } from "@/components/video/video-tile";
 import { serverApi, ServerApiError } from "@/lib/server";
 import type { ProductDto, VideoDto } from "@/lib/types";
 import { TranslateToggle } from "@/components/i18n/translate";
+import { AffiliateNotice } from "@/components/product/affiliate-notice";
 import { BuyPanel } from "./buy-panel";
 import { Gallery } from "./gallery";
 
@@ -28,15 +29,20 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: `${product.title} · ${product.business.name}`, description: product.description.slice(0, 160) };
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProductPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ aff?: string }> }) {
   const { id } = await params;
+  const { aff } = await searchParams;
   const { product: p, videos, preview } = await load(id);
-  const related = preview ? { data: [] as ProductDto[] } : await serverApi<{ data: ProductDto[] }>(`/products/${id}/related`);
+  const [related, similar] = preview ? [{ data: [] as ProductDto[] }, { data: [] as ProductDto[] }] : await Promise.all([
+    serverApi<{ data: ProductDto[] }>(`/products/${id}/related`),
+    serverApi<{ data: ProductDto[] }>(`/products/${id}/similar`).catch(() => ({ data: [] as ProductDto[] })),
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
       {!preview && <TrackView url={`/api/v1/products/${p.id}/views`} body={{ source: "page" }} />}
       {preview && <Alert kind="warning" title="Private preview" className="mb-6">This product isn&apos;t public yet ({p.status}{p.policyStatus && p.policyStatus !== "approved" ? `, ${p.policyStatus.replace("_", " ")}` : ""}). Only your team can see this page.</Alert>}
+      {!preview && <AffiliateNotice code={aff ?? null} businessId={p.business.id} businessName={p.business.name} />}
       <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink-400">
         <Link href={`/b/${p.business.slug}`} className="hover:text-white">{p.business.name}</Link> <span aria-hidden>/</span>{" "}
         <Link href={`/b/${p.business.slug}?tab=shop`} className="hover:text-white">Shop</Link>
@@ -80,6 +86,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <section aria-labelledby="rel" className="mt-14">
           <h2 id="rel" className="mb-4 font-display text-xl font-semibold">You might also like</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{related.data.map((r) => <ProductCard key={r.id} product={r} />)}</div>
+        </section>
+      )}
+      {similar.data.length > 0 && (
+        <section aria-labelledby="similar" className="mt-14">
+          <h2 id="similar" className="mb-1 font-display text-xl font-semibold">Similar from other businesses</h2>
+          <p className="mb-4 text-sm text-ink-400">Comparable {p.kind === "service" ? "services" : "products"} in the same category. Not sponsored.</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{similar.data.map((r) => <ProductCard key={r.id} product={r} />)}</div>
         </section>
       )}
     </div>

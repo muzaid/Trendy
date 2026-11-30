@@ -2,7 +2,7 @@ import { auditLogs, businessBlocks, businessFulfillmentMetrics, businessFollows,
 import {
   canAssignRole, canRemoveMember, createBusinessSchema, DomainError, effectivePermissions, ErrorCode,
   evaluateAccountAgeGate, inviteMemberSchema, reliability, RESERVED_SLUGS, slugify, updateBusinessSchema, updateMemberSchema,
-  type PermissionOverrides, COUNTRY_TIME_ZONES,
+  type PermissionOverrides, COUNTRY_TIME_ZONES, getCity,
 } from "@vybe/domain";
 import { and, desc, eq, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -146,6 +146,10 @@ export const businessRoutes: ModulePlugin = async (app, { db }) => {
   app.patch("/businesses/:id", { schema: { tags: ["businesses"], params: businessIdParam, body: updateBusinessSchema } }, async (req) => {
     const access = await requireBusinessAccess(db, req, req.params.id, "business.profile.edit");
     const { categorySlug, ...rest } = req.body;
+    if (rest.city) {
+      const city = getCity(rest.city);
+      if (!city || city.country !== access.business.country) throw new DomainError(ErrorCode.VALIDATION, "Choose a city in your business's country.", [{ path: "city", message: "Unknown city" }]);
+    }
     const patch: Partial<typeof businesses.$inferInsert> = { ...rest };
     if (categorySlug) patch.categoryId = (await categoryBySlug(categorySlug)).id;
     const changed = Object.keys(req.body);

@@ -4,7 +4,7 @@
  * Every state change is an event row (immutable history) and staff actions are audited.
  */
 import {
-  adCampaigns, businessMembers, businesses, competitionEntries, competitions, fulfillmentCases, liveEvents, mediaAssets, products, supportCaseEvents, supportCases,
+  adCampaigns, businessMembers, businesses, collaborations, competitionEntries, competitions, fulfillmentCases, liveEvents, mediaAssets, products, supportCaseEvents, supportCases,
   userProfiles, videos, type SupportCase,
 } from "@vybe/db";
 import {
@@ -67,6 +67,14 @@ export const supportRoutes: ModulePlugin = async (app, { db }) => {
         const [l] = await db.select().from(liveEvents).where(eq(liveEvents.id, id));
         if (!l) throw notFound("Live event");
         return { businessId: l.businessId, label: l.title };
+      }
+      case "collaboration": {
+        // Either party can raise a dispute: the creator, or a member of the business.
+        const [c] = await db.select().from(collaborations).where(eq(collaborations.id, id));
+        if (!c) throw notFound("Collaboration");
+        const [m] = c.creatorId === user.id ? [true] : await db.select({ id: businessMembers.id }).from(businessMembers).where(and(eq(businessMembers.businessId, c.businessId), eq(businessMembers.userId, user.id), eq(businessMembers.status, "active")));
+        if (!m) throw notFound("Collaboration");
+        return { businessId: c.businessId, label: c.title };
       }
     }
   }

@@ -65,3 +65,14 @@ Audited with axe (WCAG 2.1 A/AA), 0 violations after fixes:
   - Status badges (verified, pending, declined) used light backgrounds even on dark pages, so the verified badge was only 2.16:1. They now use tints that work on both.
   - The stories rail buttons' accessible name didn't include their visible text.
 - **Keyboard:** the slot picker and star ratings use radio groups.
+
+
+## Expansion X3
+
+Audited with axe (WCAG 2.1 A/AA), 0 violations on every page:
+
+- **Discovery:** Trend Radar, Near you, the creator directory and a creator profile, the feed's "About this video" sheet, and Your feed settings.
+- **Creator side:** Creator hub (profile, briefs, affiliate), and Earnings.
+- **Studio:** Creators (briefs and a collaboration) and Affiliates.
+
+The slot, star, day and category pickers use radio groups or pressed buttons with visible focus.

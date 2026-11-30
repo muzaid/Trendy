@@ -278,6 +278,39 @@ Changed: product create/update accept `kind` (product/service), `durationMinutes
 
 `POST /reports` accepts `targetType: "review"`; reviews are a moderation target (remove hides, appeals restore).
 
+## Implemented (Expansion X3)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/feed?tab=for_you` | — | Items now include `reasons` (plain-language "why"). Hidden videos are excluded, "show less" demotes, and no source appears 3× in a row |
+| POST | `/feed/feedback` | session | `kind`: hide_video / less_business / less_category, `targetId` |
+| GET · DELETE | `/me/feed-preferences[?kind=&targetId=]` | session | List or reset feed controls |
+| GET | `/products/:id/similar` | — | Same category and kind, other businesses, available to the viewer |
+| GET | `/trends?window=24h\|7d\|28d&country=&category=` | — | Rising hashtags with signals, top videos, businesses and linked competition. Withholds topics below privacy or concentration thresholds (counts returned) |
+| GET | `/cities` · `/local?city=&radius=0\|50\|150\|500` | — | Curated cities; businesses, offers, live events, competitions and videos in the area |
+| PATCH | `/businesses/:id` | `business.profile.edit` | Accepts `city` (must be in the business's country) |
+| GET · PUT | `/me/creator` | session (18+ to create) | Creator profile; portfolio must be your own public videos |
+| GET | `/creators?category=&city=&q=` · `/creators/:handle` | — | Directory; audience stats only when the creator shares them |
+| POST · GET | `/businesses/:id/briefs` · PATCH `/briefs/:id` | `campaigns.manage` | Sponsorship briefs with fee range, usage rights, apply-by, countries |
+| GET | `/briefs` | — | Open briefs for the viewer's country, with the viewer's application status |
+| POST | `/briefs/:id/apply` · GET `/me/applications` · POST `/applications/:id/withdraw` | creator | |
+| GET | `/briefs/:id/applications` · POST `/applications/:id/shortlist`, `/decline`, `/accept` | `campaigns.manage` | Accept creates a collaboration offer (fee, due date, deliverables) |
+| POST | `/businesses/:id/collaborations` | `campaigns.manage` | Invite a creator directly by handle (not team members) |
+| GET | `/collaborations/:id` · `/me/collaborations` · `/businesses/:id/collaborations` | party | Allowed `actions` per side |
+| POST | `/collaborations/:id/accept`, `/decline`, `/cancel` | per state machine | |
+| POST | `/collaborations/:id/deliverables/:id/submit` | creator | Own published video, **must be marked Paid partnership** |
+| POST | `/collaborations/:id/deliverables/:id/review` | business | approve / changes (with feedback). All approved → completed and the fee is recorded in the creator earnings ledger |
+| POST · PATCH | `/businesses/:id/affiliate-offers` · `/affiliate-offers/:id` | `campaigns.manage` | Commission (bps), attribution window, hold, products, auto-approve, terms |
+| GET | `/businesses/:id/affiliates` | `campaigns.manage` | Offers, creators' codes with clicks, sales and amounts owed; postback key last four |
+| POST | `/affiliate-links/:id/approve` · `/reject` | `campaigns.manage` | |
+| POST | `/businesses/:id/postback-key` | `business.settings.manage` | Creates or rotates the signing secret (shown once; stored encrypted) |
+| GET | `/affiliate-offers` · POST `/affiliate-offers/:id/join` · GET `/me/affiliates` | — · creator | Codes like `HANDLE-7K2Q` |
+| GET | `/r/:code` | — | Counts the click, redirects with `?aff=`. Product checkout links then carry `vybe_aff` and `vybe_click` |
+| POST | `/affiliate/postback` | HMAC (`X-Vybe-Business`, `X-Vybe-Signature`) | purchase / refund; idempotent per order; attribution window; velocity holds |
+| GET | `/me/earnings` | session | By category and bucket (confirmed / pending / on hold) with history. Payouts: not available |
+
+Support cases accept `link.type: "collaboration"` (category campaign) from either party.
+
 ## Planned
 
 Payouts and charging through a payment provider; push notification registration for the mobile app.

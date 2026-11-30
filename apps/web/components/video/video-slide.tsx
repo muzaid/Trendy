@@ -14,6 +14,7 @@ import { compact } from "@/lib/format";
 import type { VideoDto } from "@/lib/types";
 import { TranslateToggle } from "@/components/i18n/translate";
 import { useAuthGate } from "./auth-gate";
+import { FeedOptions } from "./feed-options";
 import { ReportDialog } from "./report-dialog";
 
 export interface SlideCallbacks {
@@ -59,6 +60,8 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
   const [expanded, setExpanded] = useState(false);
   const [burst, setBurst] = useState(0);
   const [reporting, setReporting] = useState(false);
+  const [options, setOptions] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const watch = useRef({ ms: 0, last: 0, completed: false });
   const lastTap = useRef(0);
 
@@ -317,6 +320,8 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
       </div>
 
       {reporting && <ReportDialog open onClose={() => setReporting(false)} targetType="video" targetId={v.id} />}
+      {options && <FeedOptions v={v} open onClose={() => setOptions(false)} onReport={() => { if (gate.require("Log in to report content")) setReporting(true); }} signedIn={gate.signedIn} onHidden={() => setHidden(true)} />}
+      {hidden && <div className="absolute inset-0 z-30 grid place-items-center bg-ink-950/90 p-6 text-center text-sm text-ink-200" role="status">Hidden. We won&apos;t show you this video again — scroll on.</div>}
     </article>
   );
 
@@ -339,7 +344,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
           <span className={actionIcon}>{typeof navigator !== "undefined" && "share" in navigator ? <Share2 className="size-6" /> : <Link2 className="size-6" />}</span>
           {compact(v.counts.shares)}
         </button>
-        <button className={actionBtn} onClick={() => { if (gate.require("Log in to report content")) setReporting(true); }} aria-label="More options: report">
+        <button className={actionBtn} onClick={() => setOptions(true)} aria-label="More: why you're seeing this, show less, report">
           <span className={clsx(actionIcon, "size-10")}><MoreHorizontal className="size-5" /></span>
         </button>
       </>

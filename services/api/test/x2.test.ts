@@ -287,6 +287,16 @@ describe("Business Passport and reviews", () => {
     await req("PUT", `/businesses/${saffron}/passport`, c.layla, { hidden: [] });
   });
 
+  it("past competitions show their real accepted-entry counts", async () => {
+    const counts: number[] = [];
+    for (const slug of ["saffron-and-salt", "northwind-outdoor", "pixel-forge", "lumen-skin-lab", "karachi-threads"]) {
+      const p = (await req("GET", `/businesses/${slug}/passport`)).json();
+      counts.push(...(p.sections.campaigns ?? []).map((c: { entries: number }) => c.entries));
+    }
+    expect(counts.length).toBeGreaterThan(0);
+    expect(counts.some((n) => n > 0)).toBe(true);
+  });
+
   it("only verified interactions can be reviewed, once each", async () => {
     const reviewable = (await req("GET", "/me/reviewable", c.ben)).json().data;
     const booking = reviewable.find((x: { basisType: string }) => x.basisType === "booking");

@@ -1,5 +1,6 @@
-import { businessFollows, businesses, categories, competitionEntries, competitions, products, userProfiles, videoProducts, videos } from "@vybe/db";
-import { AD_LIMITS, COUNTRY_CODES, FEED_TABS, rankScore, searchSchema, trendingScore } from "@vybe/domain";
+import { businessFollows, businesses, categories, competitionEntries, competitions, feedFeedback, products, userProfiles, videoLikes, videoProducts, videoSaves, videos } from "@vybe/db";
+import { AD_LIMITS, COUNTRY_CODES, diversify, FEED_TABS, feedReasons, getCountry, rankScore, searchSchema, trendingScore } from "@vybe/domain";
+import { isEnabled } from "../lib/flags";
 import { serveAd } from "./ads";
 import { and, desc, eq, gte, ilike, inArray, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -60,8 +61,14 @@ export const feedRoutes: ModulePlugin = async (app, { db }) => {
         ? sql`exists (select 1 from ${competitionEntries} ce join ${competitions} c on c.id = ce.competition_id
             where ce.video_id = ${videos.id} and ce.status = 'accepted' and c.status in ('active', 'submission_closed', 'judging'))`
         : undefined;
+    // X3 feed controls: the viewer's own "hide" and "show less" choices.
+    const controls = viewer && tab !== "trending" && (await isEnabled(db, "feed_controls", viewer))
+      ? await db.select().from(feedFeedback).where(eq(feedFeedback.userId, viewer.id)) : [];
+    const hidden = controls.filter((c) => c.kind === "hide_video").map((c) => c.targetId);
+    const lessBusiness = new Set(controls.filter((c) => c.kind === "less_business").map((c) => c.targetId));
+    const lessCategory = new Set(controls.filter((c) => c.kind === "less_category").map((c) => c.targetId));
     const pool = await videoSelect(db)
-      .where(and(eligible, dealsOnly, gte(videos.publishedAt, new Date(Date.now() - windowDays * DAY))))
+      .where(and(eligible, dealsOnly, gte(videos.publishedAt, new Date(Date.now() - windowDays * DAY)), hidden.length ? sql`${videos.id}::text not in (${sql.join(hidden.map((h) => sql`${h}`), sql`, `)})` : undefined))
       .orderBy(desc(videos.publishedAt))
       .limit(POOL_SIZE);
 
@@ -72,6 +79,15 @@ export const feedRoutes: ModulePlugin = async (app, { db }) => {
       interests = new Set(p?.interests ?? []);
       followed = new Set((await db.select({ id: businessFollows.businessId }).from(businessFollows).where(eq(businessFollows.userId, viewer.id))).map((f) => f.id));
     }
+    // Categories of videos the viewer liked or saved in the last 30 days (their own actions, not inferred traits).
+    let engaged = new Set<string>();
+    if (viewer && tab === "for_you") {
+      const since = new Date(Date.now() - 30 * DAY);
+      const rows = await db.selectDistinct({ slug: categories.slug }).from(videos)
+        .innerJoin(businesses, eq(businesses.id, videos.businessId)).innerJoin(categories, eq(categories.id, businesses.categoryId))
+        .where(sql`${videos.id} in (select video_id from ${videoLikes} where user_id = ${viewer.id} and created_at >= ${since} union select video_id from ${videoSaves} where user_id = ${viewer.id} and created_at >= ${since})`);
+      engaged = new Set(rows.map((r) => r.slug));
+    }
     const now = new Date();
     const scored = pool.map((r) => {
       const input = {
@@ -79,13 +95,33 @@ export const feedRoutes: ModulePlugin = async (app, { db }) => {
         followed: !!r.business?.id && followed.has(r.business.id),
         interestMatch: !!r.categorySlug && interests.has(r.categorySlug),
         local: !!country && r.v.country === country,
+        engagedMatch: !!r.categorySlug && engaged.has(r.categorySlug),
+        demoted: (!!r.business?.id && lessBusiness.has(r.business.id)) || (!!r.categorySlug && lessCategory.has(r.categorySlug)),
       };
-      return { r, s: tab === "trending" ? trendingScore(input, now) : rankScore(input, now) };
+      return { r, input, s: tab === "trending" ? trendingScore(input, now) : rankScore(input, now) };
     });
     scored.sort((a, b) => b.s - a.s || b.r.v.id.localeCompare(a.r.v.id));
+    if (tab === "for_you") {
+      // Exposure diversity: no more than two videos from the same source in any run of eight.
+      const spread = diversify(scored, (x) => x.r.business?.id ?? x.r.creator.handle, 2, 8);
+      scored.splice(0, scored.length, ...spread);
+    }
+    const trendingCut = [...scored].map((x) => trendingScore(x.input, now)).sort((a, b) => b - a)[Math.floor(scored.length * 0.1)] ?? Infinity;
+    const catNames = new Map((await db.select({ slug: categories.slug, name: categories.name }).from(categories)).map((c) => [c.slug, c.name]));
     const offset = decodeCursor<{ o: number }>(req.query.cursor)?.o ?? 0;
-    const page = scored.slice(offset, offset + limit).map((x) => x.r);
-    const data: (Awaited<ReturnType<typeof hydrate>>[number] & { sponsored?: { campaignId: string; label: string } })[] = await hydrate(db, viewer, page);
+    const pageScored = scored.slice(offset, offset + limit);
+    const page = pageScored.map((x) => x.r);
+    const data: (Awaited<ReturnType<typeof hydrate>>[number] & { sponsored?: { campaignId: string; label: string }; reasons?: string[] })[] = await hydrate(db, viewer, page);
+    if (tab === "for_you") {
+      data.forEach((d, i) => {
+        const x = pageScored[i]!;
+        d.reasons = feedReasons({
+          followed: !!x.input.followed, interestMatch: !!x.input.interestMatch, engagedMatch: !!x.input.engagedMatch, local: !!x.input.local,
+          trending: trendingScore(x.input, now) >= trendingCut, businessName: x.r.business?.name, categoryName: x.r.categorySlug ? catNames.get(x.r.categorySlug) : null,
+          country: getCountry(x.r.v.country)?.name ?? x.r.v.country,
+        });
+      });
+    }
     // Ads v1: at most one clearly labelled sponsored video per page of the For You feed.
     if (tab === "for_you" && data.length >= AD_LIMITS.insertEvery - 1) {
       const ad = await serveAd(db, viewer, data.map((d) => d.id));

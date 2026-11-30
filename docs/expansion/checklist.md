@@ -18,14 +18,14 @@ Assessment and plan: [m0-assessment.md](m0-assessment.md).
 | 6 | Loyalty and Rewards | X2 | Complete and tested | Staff-issued and booking points, tiers, rewards, birthday opt-in, inactivity expiry, single-use codes. Legal review per country before launch |
 | 4 | Business Growth Score | X2 | Complete and tested | Six explained factors; ad spend proven not to change it; daily snapshots |
 | 25 | Business Passport | X2 | Complete and tested | Sections the business controls; verified-interaction reviews with moderation and replies; correction/closure via Support Center |
-| 1 | AI-powered personalized feed | X3 | Not started | Partial today |
-| 2 | Video-to-product discovery | X3 | Not started | Partial today |
-| 3 | Live Trend Radar | X3 | Not started | |
-| 17 | Local Discovery | X3 | Not started | Needs the location decision |
-| 16 | Creator Collaboration | X3 | Not started | |
-| 21 | Brand-Creator Marketplace | X3 | Not started | Payments blocked |
-| 19 | Creator Affiliate Marketplace | X3 | Not started | Needs the attribution decision |
-| 20 | Creator Earnings Center | X3 | Not started | Payouts blocked |
+| 1 | AI-powered personalized feed | X3 | Complete and tested | Reasons, hide/show-less, reset, diversity, engagement-based interest signal. No ML model: transparent scoring |
+| 2 | Video-to-product discovery | X3 | Complete and tested | Similar offerings; contact/booking routes from X1–X2; affiliate disclosure notices |
+| 3 | Live Trend Radar | X3 | Complete and tested | Windows, country, category; privacy & concentration thresholds; links to videos, businesses, competitions. City-level trends not offered (privacy) |
+| 17 | Local Discovery | X3 | Complete and tested | Curated cities, radius, near-me in browser only; events, offers, competitions, videos |
+| 16 | Creator Collaboration | X3 | Complete and tested | Invites, terms acceptance, deliverables with disclosure check, review loop, cancel, disputes via Support |
+| 21 | Brand-Creator Marketplace | X3 | Complete and tested | Briefs, applications, shortlist/decline/accept. Payments blocked (payout provider) |
+| 19 | Creator Affiliate Marketplace | X3 | Complete and tested | Offers, codes, tracked links, signed postbacks, refunds, hold/release, velocity holds. Needs merchant integration per business |
+| 20 | Creator Earnings Center | X3 | Implemented; payouts blocked | Categories and buckets with history. Competition prizes not yet linked (Prize Vault, X4); no payouts or tax documents until a payout provider |
 | 10 | Expanded Competition Formats | X4 | Not started | Needs the voting decision |
 | 12 | Challenge Chains | X4 | Not started | |
 | 13 | Achievements and Reputation | X4 | Not started | |

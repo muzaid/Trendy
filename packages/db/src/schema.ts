@@ -166,6 +166,8 @@ export const businesses = pgTable(
     timeZone: text("time_zone"),
     /** X2: Business Passport — sections the business has hidden from its public page. */
     passportHidden: text("passport_hidden").array().notNull().default(sql`'{}'::text[]`),
+    /** X3: city from the curated list, for local discovery (null = not set). */
+    city: text("city"),
     ...timestamps,
   },
   (t) => [uniqueIndex("businesses_slug_uq").on(sql`lower(${t.slug})`), index("businesses_owner_idx").on(t.ownerUserId)],
@@ -1665,3 +1667,174 @@ export type Booking = typeof bookings.$inferSelect;
 export type CrmContact = typeof crmContacts.$inferSelect;
 export type LoyaltyProgram = typeof loyaltyPrograms.$inferSelect;
 export type Review = typeof reviews.$inferSelect;
+
+// ───────────────────────── Expansion X3: discovery & creators ─────────────────────────
+
+/** "Show me less of this": the viewer's own feed controls. Reset deletes the rows. */
+export const feedFeedback = pgTable("feed_feedback", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** hide_video | less_business | less_category */
+  kind: text("kind").notNull(),
+  targetId: text("target_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.kind, t.targetId] })]);
+
+/** Opt-in creator profile (any adult can become a creator). */
+export const creatorProfiles = pgTable("creator_profiles", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  /** active | paused */
+  status: text("status").notNull().default("active"),
+  headline: text("headline").notNull(),
+  categories: text("categories").array().notNull().default(sql`'{}'::text[]`),
+  /** City from the curated list (never a precise location). */
+  city: text("city"),
+  country: text("country"),
+  /** open | limited | closed */
+  availability: text("availability").notNull().default("open"),
+  /** Free-text guide price, e.g. "From AED 500 per video". No payments run through VYBE yet. */
+  ratesNote: text("rates_note"),
+  portfolioVideoIds: uuid("portfolio_video_ids").array().notNull().default(sql`'{}'::uuid[]`),
+  /** The creator chose to show follower and view counts to businesses. */
+  shareAudienceMetrics: boolean("share_audience_metrics").notNull().default(false),
+  ...timestamps,
+});
+
+/** Sponsorship briefs businesses publish for creators to apply to. */
+export const sponsorshipBriefs = pgTable("sponsorship_briefs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  deliverables: text("deliverables").notNull(),
+  categories: text("categories").array().notNull().default(sql`'{}'::text[]`),
+  countries: text("countries").array().notNull().default(sql`'{}'::text[]`),
+  currency: text("currency").notNull(),
+  feeMinMinor: integer("fee_min_minor").notNull(),
+  feeMaxMinor: integer("fee_max_minor").notNull(),
+  usageRights: text("usage_rights").notNull(),
+  applyBy: timestamp("apply_by", { withTimezone: true }).notNull(),
+  /** draft | open | closed */
+  status: text("status").notNull().default("open"),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  ...timestamps,
+}, (t) => [index("sponsorship_briefs_status_idx").on(t.status, t.applyBy), check("sponsorship_briefs_fee_ck", sql`${t.feeMinMinor} >= 0 and ${t.feeMaxMinor} >= ${t.feeMinMinor}`)]);
+
+export const creatorApplications = pgTable("creator_applications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  briefId: uuid("brief_id").notNull().references(() => sponsorshipBriefs.id, { onDelete: "cascade" }),
+  creatorId: uuid("creator_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  pitch: text("pitch").notNull(),
+  proposedFeeMinor: integer("proposed_fee_minor").notNull(),
+  /** submitted | shortlisted | accepted | declined | withdrawn */
+  status: text("status").notNull().default("submitted"),
+  ...timestamps,
+}, (t) => [uniqueIndex("creator_applications_pair_uq").on(t.briefId, t.creatorId)]);
+
+/**
+ * A collaboration agreement between a business and a creator: fee, deliverables, usage rights and disclosure.
+ * State machine in @vybe/domain (COLLAB_TRANSITIONS). The fee is recorded in the creator earnings ledger when
+ * the work is approved; no money moves on VYBE until a payout provider is connected.
+ */
+export const collaborations = pgTable("collaborations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  reference: text("reference").notNull(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  creatorId: uuid("creator_id").notNull().references(() => users.id),
+  briefId: uuid("brief_id").references(() => sponsorshipBriefs.id),
+  applicationId: uuid("application_id").references(() => creatorApplications.id),
+  title: text("title").notNull(),
+  brief: text("brief").notNull(),
+  currency: text("currency").notNull(),
+  feeMinor: integer("fee_minor").notNull(),
+  /** How the business may use the content, e.g. "Organic posts on VYBE for 6 months". */
+  usageRights: text("usage_rights").notNull(),
+  /** invited | active | completed | cancelled | declined */
+  status: text("status").notNull(),
+  dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+  termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
+  cancelledBy: text("cancelled_by"),
+  cancelReason: text("cancel_reason"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  ...timestamps,
+}, (t) => [uniqueIndex("collaborations_reference_uq").on(t.reference), index("collaborations_business_idx").on(t.businessId, t.status), index("collaborations_creator_idx").on(t.creatorId, t.status)]);
+
+export const collaborationDeliverables = pgTable("collaboration_deliverables", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  collaborationId: uuid("collaboration_id").notNull().references(() => collaborations.id, { onDelete: "cascade" }),
+  description: text("description").notNull(),
+  /** pending | submitted | changes_requested | approved */
+  status: text("status").notNull().default("pending"),
+  videoId: uuid("video_id").references(() => videos.id),
+  feedback: text("feedback"),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  position: integer("position").notNull().default(0),
+}, (t) => [index("collaboration_deliverables_collab_idx").on(t.collaborationId, t.position)]);
+
+/** Affiliate offers: commission on sales a creator's code or link brings to the business's own checkout. */
+export const affiliateOffers = pgTable("affiliate_offers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  /** Basis points: 1000 = 10%. */
+  commissionBps: integer("commission_bps").notNull(),
+  /** Days after a click during which a purchase is attributed. */
+  attributionDays: integer("attribution_days").notNull().default(30),
+  /** Days a commission stays pending (returns window) before it's available. */
+  holdDays: integer("hold_days").notNull().default(30),
+  /** Products included (empty = whole catalog). */
+  productIds: uuid("product_ids").array().notNull().default(sql`'{}'::uuid[]`),
+  autoApprove: boolean("auto_approve").notNull().default(true),
+  /** active | paused | ended */
+  status: text("status").notNull().default("active"),
+  terms: text("terms").notNull(),
+  ...timestamps,
+}, (t) => [index("affiliate_offers_status_idx").on(t.status), check("affiliate_offers_bps_ck", sql`${t.commissionBps} between 1 and 5000`)]);
+
+/** A creator's membership in an offer, with their tracking code. */
+export const affiliateLinks = pgTable("affiliate_links", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  offerId: uuid("offer_id").notNull().references(() => affiliateOffers.id, { onDelete: "cascade" }),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  creatorId: uuid("creator_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  /** pending | approved | rejected | removed */
+  status: text("status").notNull(),
+  clicks: integer("clicks").notNull().default(0),
+  ...timestamps,
+}, (t) => [uniqueIndex("affiliate_links_code_uq").on(t.code), uniqueIndex("affiliate_links_pair_uq").on(t.offerId, t.creatorId)]);
+
+/** Purchases and refunds reported by the business's signed postback. One row per (link, order, event). */
+export const affiliateConversions = pgTable("affiliate_conversions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  linkId: uuid("link_id").notNull().references(() => affiliateLinks.id, { onDelete: "cascade" }),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  orderRef: text("order_ref").notNull(),
+  /** purchase | refund */
+  event: text("event").notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  currency: text("currency").notNull(),
+  commissionMinor: integer("commission_minor").notNull(),
+  /** ok | flagged (held for review: self-referral, velocity, mismatch) */
+  review: text("review").notNull().default("ok"),
+  reviewReason: text("review_reason"),
+  availableAt: timestamp("available_at", { withTimezone: true }).notNull(),
+  releasedAt: timestamp("released_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("affiliate_conversions_order_uq").on(t.linkId, t.orderRef, t.event), index("affiliate_conversions_release_idx").on(t.releasedAt, t.availableAt)]);
+
+/** Per-business secret for signing affiliate postbacks (stored hashed; shown once). */
+export const businessPostbackKeys = pgTable("business_postback_keys", {
+  businessId: uuid("business_id").primaryKey().references(() => businesses.id, { onDelete: "cascade" }),
+  /** The secret itself is needed to verify HMAC signatures, so it's encrypted, not hashed. */
+  secretEnc: text("secret_enc").notNull(),
+  lastFour: text("last_four").notNull(),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type Collaboration = typeof collaborations.$inferSelect;
+export type AffiliateOffer = typeof affiliateOffers.$inferSelect;
+export type CreatorProfile = typeof creatorProfiles.$inferSelect;

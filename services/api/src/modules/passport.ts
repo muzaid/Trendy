@@ -70,7 +70,7 @@ export async function growthInputs(db: Q, businessId: string, now = new Date()):
 export async function tickGrowth(db: Db, now = new Date()) {
   const day = now.toISOString().slice(0, 10);
   const todo = await db.select({ id: businesses.id }).from(businesses)
-    .where(and(eq(businesses.status, "active"), sql`not exists (select 1 from ${businessScoreSnapshots} s where s.business_id = ${businesses.id} and s.day = ${day})`)).limit(20);
+    .where(and(eq(businesses.status, "active"), sql`not exists (select 1 from ${businessScoreSnapshots} s where s.business_id = "businesses"."id" and s.day = ${day})`)).limit(20);
   for (const { id } of todo) {
     const r = computeGrowthScore(await growthInputs(db, id, now));
     await db.insert(businessScoreSnapshots).values({ businessId: id, day, score: r.score, factors: r.factors.filter((f) => f.score !== null).map((f) => ({ key: f.key, score: f.score!, weight: f.weight })) }).onConflictDoNothing();
@@ -130,7 +130,7 @@ export const passportRoutes: ModulePlugin = async (app, { db, services }) => {
       sections.catalog = (await loadProducts(db, ids, req.user?.country ?? null)).filter((p) => isPublic(p as never, b.status)).map(publicProduct);
     }
     if (show("campaigns")) {
-      const rows = await db.select({ id: competitions.id, title: competitions.title, endAt: competitions.endAt, entries: sql<number>`(select count(*)::int from ${competitionEntries} e where e.competition_id = ${competitions.id} and e.status = 'accepted')` })
+      const rows = await db.select({ id: competitions.id, title: competitions.title, endAt: competitions.endAt, entries: sql<number>`(select count(*)::int from ${competitionEntries} e where e.competition_id = "competitions"."id" and e.status = 'accepted')` })
         .from(competitions).where(and(eq(competitions.businessId, b.id), eq(competitions.status, "finalized"))).orderBy(desc(competitions.endAt)).limit(5);
       sections.campaigns = rows;
     }

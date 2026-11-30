@@ -42,6 +42,9 @@ import { bookingRoutes } from "./modules/bookings";
 import { crmRoutes } from "./modules/crm";
 import { loyaltyRoutes } from "./modules/loyalty";
 import { passportRoutes } from "./modules/passport";
+import { discoveryRoutes } from "./modules/discovery";
+import { creatorRoutes } from "./modules/creators";
+import { affiliateRoutes } from "./modules/affiliates";
 import { broadcastRoutes } from "./modules/messaging/broadcasts";
 import { inboxRoutes } from "./modules/messaging/inbox";
 
@@ -139,6 +142,9 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
       await v1.register(crmRoutes, deps);
       await v1.register(loyaltyRoutes, deps);
       await v1.register(passportRoutes, deps);
+      await v1.register(discoveryRoutes, deps);
+      await v1.register(creatorRoutes, deps);
+      await v1.register(affiliateRoutes, deps);
       await v1.register(broadcastRoutes, deps);
       await v1.register(inboxRoutes, deps);
     },

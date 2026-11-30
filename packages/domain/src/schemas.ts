@@ -76,6 +76,8 @@ export const updateBusinessSchema = z.object({
   contactEmail: emailField.nullable().optional(),
   logoUrl: url.nullable().optional(),
   coverUrl: url.nullable().optional(),
+  /** X3: curated city id (see CITIES), for local discovery. */
+  city: z.string().max(40).nullable().optional(),
 });
 export type UpdateBusinessInput = z.infer<typeof updateBusinessSchema>;
 

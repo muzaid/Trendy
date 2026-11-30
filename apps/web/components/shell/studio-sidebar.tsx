@@ -3,7 +3,7 @@
 import { ROLE_LABELS, type BusinessRole } from "@vybe/domain";
 import clsx from "clsx";
 import {
-  Activity, BadgeCheck, BadgeDollarSign, BarChart3, CalendarDays, Contact, Gauge, Heart, IdCard, Building2, CircleDashed, ChevronsUpDown, Clapperboard, CreditCard, Gift, Inbox, LayoutDashboard, LifeBuoy, Megaphone, Package, Radio, Trophy, Users,
+  Activity, BadgeCheck, BadgeDollarSign, BarChart3, CalendarDays, Contact, Gauge, Handshake, Heart, IdCard, Link2, Building2, CircleDashed, ChevronsUpDown, Clapperboard, CreditCard, Gift, Inbox, LayoutDashboard, LifeBuoy, Megaphone, Package, Radio, Trophy, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -40,6 +40,8 @@ const GROUPS: { title: MessageKey; items: Item[] }[] = [
       { label: "studio.fulfillment", icon: Gift, href: "/fulfillment" },
       { label: "studio.ads", icon: BadgeDollarSign, href: "/ads" },
       { label: "studio.loyalty", icon: Heart, href: "/loyalty", flag: "loyalty" },
+      { label: "studio.creators", icon: Handshake, href: "/creators", flag: "creators" },
+      { label: "studio.affiliates", icon: Link2, href: "/affiliates", flag: "affiliates" },
     ],
   },
   {
@@ -62,6 +64,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
   const flagOn = {
     support_center: useFlag("support_center"), verification_levels: useFlag("verification_levels"), business_passport: useFlag("business_passport"),
     growth_score: useFlag("growth_score"), loyalty: useFlag("loyalty"), crm: useFlag("crm"), bookings: useFlag("bookings"),
+    creators: useFlag("creators"), affiliates: useFlag("affiliates"),
   } as Partial<Record<FeatureFlagKey, boolean>>;
   const visible = (it: Item) => !it.flag || flagOn[it.flag];
   const base = `/studio/${businessId}`;
