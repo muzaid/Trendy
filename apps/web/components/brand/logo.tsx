@@ -22,7 +22,7 @@ export function Logo({ tone = "dark", className, withBusiness = true }: { tone?:
       <span className={clsx("font-display text-[19px] font-extrabold tracking-tight", tone === "dark" ? "text-white" : "text-ink-950")}>
         VYBE
         {withBusiness && " "}
-        {withBusiness && <span className={clsx("ml-0.5 text-[11px] font-bold tracking-[0.2em] uppercase", tone === "dark" ? "text-volt-400" : "text-ink-500")}>Business</span>}
+        {withBusiness && <span className={clsx("ms-0.5 text-[11px] font-bold tracking-[0.2em] uppercase", tone === "dark" ? "text-volt-400" : "text-ink-500")}>Business</span>}
       </span>
     </span>
   );

@@ -50,6 +50,13 @@
       "when": 1795866057812,
       "tag": "0006_trust_and_safety",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796058055301,
+      "tag": "0007_x1_foundations",
+      "breakpoints": true
     }
   ]
 }

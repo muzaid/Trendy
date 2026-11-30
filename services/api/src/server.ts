@@ -6,6 +6,7 @@ import { loadConfig } from "./config";
 import { createServices } from "./services";
 import { tickCompetitions } from "./modules/competitions/service";
 import { tickFulfillment } from "./modules/fulfillment/service";
+import { tickVerification } from "./modules/verification";
 import { startWorker } from "./lib/jobs";
 import { buildJobHandlers } from "./modules/messaging/jobs";
 
@@ -27,6 +28,8 @@ const tick = setInterval(() => {
   tickCompetitions(handle.db)
     .catch((e) => app.log.error({ err: e }, "competition tick failed"))
     .then(() => tickFulfillment(handle.db))
+    .catch((e) => app.log.error({ err: e }, "fulfillment tick failed"))
+    .then(() => tickVerification(handle.db))
     .catch((e) => app.log.error({ err: e }, "fulfillment tick failed"));
 }, 60_000);
 

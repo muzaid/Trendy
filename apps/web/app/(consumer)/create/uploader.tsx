@@ -162,7 +162,7 @@ export function Uploader({ identities, initialIdentity, competition = null }: { 
               <button
                 key={i.id ?? "me"} type="button" onClick={() => { setIdentity(i.id); setProductIds([]); if (i.id === null && visibility === "followers") setVisibility("public"); }}
                 aria-pressed={identity === i.id}
-                className={clsx("flex items-center gap-3 rounded-2xl py-2 pr-4 pl-2 text-left ring-1 transition disabled:opacity-60", identity === i.id ? "bg-volt-400/10 ring-volt-400" : "ring-white/10 hover:ring-white/25")}
+                className={clsx("flex items-center gap-3 rounded-2xl py-2 pe-4 ps-2 text-start ring-1 transition disabled:opacity-60", identity === i.id ? "bg-volt-400/10 ring-volt-400" : "ring-white/10 hover:ring-white/25")}
               >
                 <Avatar name={i.name} src={i.logoUrl} size={36} square={i.id !== null} />
                 <span><span className="block text-sm font-semibold">{i.name}</span><span className="block text-xs text-ink-400">{i.sub}</span></span>
@@ -185,7 +185,7 @@ export function Uploader({ identities, initialIdentity, competition = null }: { 
             <p className="mt-1 text-sm text-ink-400">or</p>
             <Button className="mt-3" onClick={() => inputRef.current?.click()}>Choose a file</Button>
             <input ref={inputRef} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void choose(f); e.target.value = ""; }} aria-label="Choose a video file" />
-            {phase.kind === "error" && <Alert kind="danger" className="mt-6 text-left">{phase.message}</Alert>}
+            {phase.kind === "error" && <Alert kind="danger" className="mt-6 text-start">{phase.message}</Alert>}
           </div>
         ) : (
           <div className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">

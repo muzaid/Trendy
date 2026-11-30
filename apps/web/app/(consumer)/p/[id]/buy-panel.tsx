@@ -1,10 +1,12 @@
 "use client";
 
-import { formatMoney, getCountry } from "@vybe/domain";
+import { FULFILLMENT_OPTION_LABELS, formatMoney, getCountry, SERVICE_LOCATION_LABELS } from "@vybe/domain";
 import clsx from "clsx";
-import { ExternalLink, Truck } from "lucide-react";
+import { CalendarClock, ExternalLink, MapPin, MessageCircle, Store, Truck } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import type { ProductDto } from "@/lib/types";
@@ -16,6 +18,85 @@ const REASON: Record<string, string> = {
 };
 
 export function BuyPanel({ product: p, preview }: { product: ProductDto; preview: boolean }) {
+  if (p.kind === "service") return <ServicePanel product={p} preview={preview} />;
+  return <ProductPanel product={p} preview={preview} />;
+}
+
+function minutes(m: number) {
+  const h = Math.floor(m / 60), r = m % 60;
+  return h ? `${h} h${r ? ` ${r} min` : ""}` : `${r} min`;
+}
+
+/** Services have no checkout: people message the business to arrange a time (online booking arrives in X2). */
+function ServicePanel({ product: p, preview }: { product: ProductDto; preview: boolean }) {
+  const toast = useToast();
+  const router = useRouter();
+  const path = usePathname();
+  const [variantId, setVariantId] = useState(p.variants[0]?.id);
+  const v = p.variants.find((x) => x.id === variantId) ?? p.variants[0];
+  const [open, setOpen] = useState(false);
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+
+  function compose() {
+    setBody(`Hi, I'd like to book "${p.title}"${v && p.variants.length > 1 ? ` (${v.title})` : ""}. Which dates and times are available?`);
+    setOpen(true);
+  }
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setSending(true);
+    try {
+      const r = await api<{ conversationId: string; held: boolean }>(`/businesses/${p.business.id}/conversations`, { method: "POST", body: { body, subject: `Booking: ${p.title}`.slice(0, 120) } });
+      if (r.held) toast("success", "Sent — it will be delivered after a quick review.");
+      router.push(`/inbox/${r.conversationId}`);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) { router.push(`/login?next=${encodeURIComponent(path)}`); return; }
+      toast("error", err instanceof ApiError ? err.message : "Couldn't send");
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="mt-5">
+      {v && <p className="font-display text-3xl font-bold">{formatMoney(v.priceMinor, p.currency)}</p>}
+      <ul className="mt-4 flex flex-wrap gap-2 text-sm text-ink-200">
+        {p.durationMinutes && <li className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 ring-1 ring-white/10"><CalendarClock className="size-4 text-volt-400" aria-hidden />{minutes(p.durationMinutes)}</li>}
+        {p.serviceLocation && <li className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 ring-1 ring-white/10"><MapPin className="size-4 text-volt-400" aria-hidden />{SERVICE_LOCATION_LABELS[p.serviceLocation]}</li>}
+      </ul>
+      {p.variants.length > 1 && (
+        <fieldset className="mt-6">
+          <legend className="mb-2 text-sm font-medium text-ink-200">Options</legend>
+          <div className="flex flex-wrap gap-2">
+            {p.variants.map((x) => (
+              <button key={x.id} type="button" aria-pressed={x.id === v?.id} onClick={() => setVariantId(x.id)}
+                className={clsx("rounded-xl px-4 py-2.5 text-sm font-semibold ring-1 transition", x.id === v?.id ? "bg-white text-ink-950 ring-white" : "text-ink-100 ring-white/15 hover:ring-white/40")}>
+                {x.title} · {formatMoney(x.priceMinor, p.currency)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <div className="mt-6 space-y-3">
+        <Button size="lg" className="w-full" onClick={compose} disabled={preview || !p.availability.available} icon={<MessageCircle className="size-4" aria-hidden />}>
+          Message {p.business.name} to book
+        </Button>
+        <p className="text-xs text-ink-400">Online booking isn&apos;t available yet. The business will reply in your VYBE inbox to arrange a time and payment.</p>
+      </div>
+      <Dialog open={open} onClose={() => setOpen(false)} title={`Book with ${p.business.name}`}>
+        <form onSubmit={send} className="space-y-4 p-5">
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={2000} required aria-label="Message"
+            className="w-full rounded-2xl bg-white/[0.04] p-3 text-sm ring-1 ring-white/10 focus:ring-2 focus:ring-volt-400 focus:outline-none" />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={sending} disabled={!body.trim()}>Send</Button>
+          </div>
+        </form>
+      </Dialog>
+    </div>
+  );
+}
+
+function ProductPanel({ product: p, preview }: { product: ProductDto; preview: boolean }) {
   const toast = useToast();
   const firstAvailable = p.variants.find((v) => v.available) ?? p.variants[0];
   const [variantId, setVariantId] = useState(firstAvailable?.id);
@@ -79,6 +160,12 @@ export function BuyPanel({ product: p, preview }: { product: ProductDto; preview
           <Truck className="mt-0.5 size-4 shrink-0" aria-hidden />
           {p.shipsTo ? `Ships to ${p.shipsTo.map((c) => getCountry(c)?.name ?? c).join(", ")}.` : "Ships to all VYBE countries."} Checkout happens on the seller&apos;s website.
         </p>
+        {p.fulfillmentOptions.length > 0 && (
+          <p className="flex items-start gap-2 text-xs text-ink-400">
+            <Store className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>{p.fulfillmentOptions.map((o) => FULFILLMENT_OPTION_LABELS[o]).join(" · ")}{p.pickupNote && <> — pickup: {p.pickupNote}</>}</span>
+          </p>
+        )}
       </div>
     </div>
   );

@@ -45,7 +45,7 @@ export function ProductPicker({ businessId, value, onChange, tone = "dark" }: { 
                 type="button" aria-pressed={on} disabled={full}
                 onClick={() => onChange(on ? value.filter((x) => x !== p.id) : [...value, p.id])}
                 className={clsx(
-                  "flex w-full items-center gap-3 rounded-xl p-2 text-left ring-1 transition disabled:opacity-40",
+                  "flex w-full items-center gap-3 rounded-xl p-2 text-start ring-1 transition disabled:opacity-40",
                   dark ? (on ? "bg-volt-400/10 ring-volt-400" : "ring-white/10 hover:ring-white/25") : on ? "bg-ink-50 ring-ink-900" : "ring-ink-200 hover:ring-ink-400",
                 )}
               >

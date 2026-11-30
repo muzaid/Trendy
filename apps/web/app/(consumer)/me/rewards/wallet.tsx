@@ -280,7 +280,7 @@ function DisputeDialog({ r, onClose }: { r: MyReward; onClose: () => void }) {
         </Field>
         <Field label="Details" error={error ?? undefined}>{(p) => (<Textarea {...p} value={details} onChange={(e) => setDetails(e.target.value)} rows={4} minLength={10} maxLength={2000} required invalid={!!error} />)}</Field>
         <Field label="Photo" optional hint="A photo of damage or an error message helps us resolve it faster.">
-          {(p) => (<input {...p} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm text-ink-300 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink-100" />)}
+          {(p) => (<input {...p} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm text-ink-300 file:me-3 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink-100" />)}
         </Field>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>

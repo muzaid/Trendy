@@ -217,6 +217,33 @@ Every response carries `x-request-id` (a valid incoming one is reused).
 
 Video items (feed, profiles, search, saved) include `competition: { id, title, status, endAt, business } | null`. It's set when the video is an accepted entry in a running or finished public competition, so clients can label entries.
 
+## Implemented (Expansion X1)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/flags` | — | Feature flags evaluated for the viewer |
+| GET | `/admin/flags` · PUT `/admin/flags/:key` | staff · **admin** to change | `state` (off/staff/on/percentage), `percentage`, `countries`, required `reason`; audited |
+| GET | `/locales` | — | Supported interface languages (direction, draft status) and whether translation is available |
+| PATCH | `/me/regional` | session | `locale` (en/ar/ur), `timeZone` (IANA) |
+| POST | `/translations` | — | `sourceType` (video_caption, product_description, business_description, comment), `sourceId`, `target`. Only content the viewer can see. Cached per source text; always labelled machine/mock |
+| POST | `/translations/:id/report` | session | Once per person |
+| POST | `/support/cases` | session | Category, subject, description, optional typed `link` (required for business categories), up to 5 evidence images. 5 per hour |
+| GET | `/support/cases` · `/support/linkable` | session | My cases; my prizes and competitions to link |
+| GET | `/support/cases/:id` | party or staff | Events (internal notes staff-only) and the viewer's allowed `actions` |
+| POST | `/support/cases/:id/reply`, `/escalate`, `/resolve`, `/reopen`, `/close` | party or staff | State machine in `@vybe/domain` (`SUPPORT_TRANSITIONS`); optimistic concurrency; staff actions audited |
+| GET | `/businesses/:id/support-cases` | `inbox.reply` or `fulfillment.manage` | The business's own cases |
+| GET | `/admin/support?view=queue\|escalated\|overdue\|mine\|resolved` | staff | With counts |
+| POST | `/admin/support/:id/assign` · `/admin/support/:id/note` | staff | Assignment; internal notes |
+| GET | `/businesses/:id/verification` | member | Every level with status, expiry and what it does/doesn't verify |
+| POST | `/businesses/:id/verification` | `business.settings.manage` | `level`: contact (emails a code) · identity · registration (documents) · campaign. Prerequisites enforced |
+| POST | `/businesses/:id/verification/contact/confirm` | `business.settings.manage` | 6-digit code, 30 min, 5 attempts |
+| GET | `/admin/verification-requests?status=` | staff | With details and document links |
+| POST | `/admin/verification-requests/:id/review` · `/revoke` | staff | Not for your own business; audited; owner notified |
+
+Changed: product create/update accept `kind` (product/service), `durationMinutes`, `serviceLocation`, `fulfillmentOptions`, `pickupNote`, `tags`; services publish without a checkout link. `GET /businesses/:slug` includes `verifications` (current checks in plain words).
+
+**Removed:** `POST /businesses/:id/verification-request`, `GET /admin/verification` and `POST /admin/businesses/:id/verification` — replaced by the verification-level endpoints above (only the web app used them).
+
 ## Planned
 
 Payouts and charging through a payment provider; push notification registration for the mobile app.

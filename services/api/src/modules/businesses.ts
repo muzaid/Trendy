@@ -11,6 +11,7 @@ import { conflict, forbidden, invalid, notFound } from "../lib/errors";
 import { requireBusinessAccess, requireUser } from "../lib/session";
 import { requireStepUp } from "../lib/guards";
 import type { ModulePlugin } from "./types";
+import { publicVerifications } from "./verification";
 
 const MAX_OWNED_BUSINESSES = 5;
 const businessIdParam = z.object({ id: z.string().uuid() });
@@ -110,6 +111,8 @@ export const businessRoutes: ModulePlugin = async (app, { db }) => {
         id: b.id, name: b.name, slug: b.slug, tagline: b.tagline, description: b.description, country: b.country,
         logoUrl: b.logoUrl, coverUrl: b.coverUrl, websiteUrl: b.websiteUrl,
         verificationStatus: b.verificationStatus, createdAt: b.createdAt,
+        // X1: exactly which checks are current, in plain words.
+        verifications: await publicVerifications(db, b.id),
         category: row.category ? { slug: row.category.slug, name: row.category.name } : null,
         stats: { followers: followers?.n ?? 0, videos: published?.n ?? 0, likes: published?.likes ?? 0 },
         viewer: {

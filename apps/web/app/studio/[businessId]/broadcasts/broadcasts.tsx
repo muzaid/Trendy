@@ -188,7 +188,7 @@ export function Broadcasts({ businessId, businessSlug, data, canSend }: { busine
                     ))}
                   </dl>
                 )}
-                {b.suppressed.length > 0 && <p className="mt-2 text-xs text-ink-500"><MousePointerClick className="mr-1 inline size-3" aria-hidden />Excluded: {b.suppressed.map((s) => `${s.count} ${s.label.toLowerCase()}`).join(" · ")}</p>}
+                {b.suppressed.length > 0 && <p className="mt-2 text-xs text-ink-500"><MousePointerClick className="me-1 inline size-3" aria-hidden />Excluded: {b.suppressed.map((s) => `${s.count} ${s.label.toLowerCase()}`).join(" · ")}</p>}
               </li>
             ))}
           </ul>

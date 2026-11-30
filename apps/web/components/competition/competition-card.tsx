@@ -18,9 +18,9 @@ export function CompetitionCard({ c }: { c: Card }) {
         ) : (
           <div className="size-full bg-[radial-gradient(80%_120%_at_0%_0%,#f7c54866,transparent_60%),radial-gradient(70%_100%_at_100%_100%,#c8ff3c33,transparent_60%),linear-gradient(135deg,#212544,#0e1024)]" />
         )}
-        <span className="absolute top-3 left-3 rounded-full bg-ink-950/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">{STATUS_LABEL[c.status]}</span>
-        {c.status === "active" && <span className="absolute top-3 right-3 rounded-full bg-volt-400 px-2.5 py-1 text-[11px] font-bold text-ink-950">Ends in <Countdown to={c.endAt} compact /></span>}
-        {c.status === "scheduled" && <span className="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-ink-950">Opens in <Countdown to={c.startAt} compact /></span>}
+        <span className="absolute top-3 start-3 rounded-full bg-ink-950/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">{STATUS_LABEL[c.status]}</span>
+        {c.status === "active" && <span className="absolute top-3 end-3 rounded-full bg-volt-400 px-2.5 py-1 text-[11px] font-bold text-ink-950">Ends in <Countdown to={c.endAt} compact /></span>}
+        {c.status === "scheduled" && <span className="absolute top-3 end-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-ink-950">Opens in <Countdown to={c.startAt} compact /></span>}
       </div>
       <div className="flex flex-1 flex-col p-5">
         <p className="flex items-center gap-2 text-xs text-ink-400"><Avatar name={c.business.name} src={c.business.logoUrl} size={20} square />{c.business.name}<VerificationBadge status={c.business.verificationStatus} compact /></p>

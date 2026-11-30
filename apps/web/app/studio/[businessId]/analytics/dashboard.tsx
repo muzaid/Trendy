@@ -114,11 +114,11 @@ export function AnalyticsDashboard({ businessId, data }: { businessId: string; d
         </div>
         {table ? (
           <div className="max-h-[320px] overflow-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-white text-xs text-ink-500 uppercase"><tr><th scope="col" className="py-2">Day</th><th scope="col" className="py-2 text-right">{m.label}</th><th scope="col" className="py-2 text-right">Profile</th><th scope="col" className="py-2 text-right">Products</th><th scope="col" className="py-2 text-right">Clicks</th></tr></thead>
+            <table className="w-full text-start text-sm">
+              <thead className="sticky top-0 bg-white text-xs text-ink-500 uppercase"><tr><th scope="col" className="py-2">Day</th><th scope="col" className="py-2 text-end">{m.label}</th><th scope="col" className="py-2 text-end">Profile</th><th scope="col" className="py-2 text-end">Products</th><th scope="col" className="py-2 text-end">Clicks</th></tr></thead>
               <tbody className="divide-y divide-ink-100 tabular-nums">
                 {[...data.series].reverse().map((d) => (
-                  <tr key={d.day}><td className="py-1.5 text-ink-700">{dayLabel(d.day)}</td><td className="py-1.5 text-right font-semibold">{d[metric].toLocaleString("en")}</td><td className="py-1.5 text-right text-ink-600">{d.profileViews}</td><td className="py-1.5 text-right text-ink-600">{d.productViews}</td><td className="py-1.5 text-right text-ink-600">{d.outboundClicks}</td></tr>
+                  <tr key={d.day}><td className="py-1.5 text-ink-700">{dayLabel(d.day)}</td><td className="py-1.5 text-end font-semibold">{d[metric].toLocaleString("en")}</td><td className="py-1.5 text-end text-ink-600">{d.profileViews}</td><td className="py-1.5 text-end text-ink-600">{d.productViews}</td><td className="py-1.5 text-end text-ink-600">{d.outboundClicks}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -149,7 +149,7 @@ export function AnalyticsDashboard({ businessId, data }: { businessId: string; d
                     {v.posterUrl && <img src={v.posterUrl} alt="" className="size-full object-cover" />}
                   </Link>
                   <p className="line-clamp-2 min-w-0 flex-1 text-sm text-ink-800">{v.caption || "Untitled video"}</p>
-                  <div className="shrink-0 text-right">
+                  <div className="shrink-0 text-end">
                     <p className="text-sm font-semibold text-ink-950 tabular-nums">{compact(v.views)} views</p>
                     <p className="text-xs text-ink-500">{v.completionRate ?? 0}% completion</p>
                   </div>
@@ -170,7 +170,7 @@ export function AnalyticsDashboard({ businessId, data }: { businessId: string; d
                     {p.imageUrl && <img src={p.imageUrl} alt="" className="size-full object-cover" />}
                   </Link>
                   <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink-800">{p.title}</p>
-                  <div className="shrink-0 text-right">
+                  <div className="shrink-0 text-end">
                     <p className="text-sm font-semibold text-ink-950 tabular-nums">{compact(p.views)} views</p>
                     <p className="text-xs text-ink-500">{compact(p.clicks)} clicks · {p.clickThroughRate ?? 0}%</p>
                   </div>

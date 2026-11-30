@@ -17,6 +17,7 @@ export interface Me {
   emailVerified: boolean;
   country: string;
   locale: string;
+  timeZone: string | null;
   platformRole: "user" | "moderator" | "admin";
   status: string;
   competitionEligibleByAge: boolean;
@@ -134,6 +135,8 @@ export interface PublicBusiness extends BusinessSummary {
   viewer: { following: boolean; isMember: boolean; subscribed?: boolean; blocked?: boolean; canMessage?: boolean; conversationId?: string | null };
   /** Prize delivery track record; null until enough prizes have come due. */
   prizeReliability: { onTimeRate: number | null; dueCases: number; verifiedCompletions: number; openDisputes: number } | null;
+  /** X1: current verification checks, with exactly what each one covers. */
+  verifications?: { level: string; label: string; verifies: string; doesNotVerify: string; method: string; verifiedAt: string | null; expiresAt: string | null }[];
 }
 
 export interface FeedPage { tab: string; data: VideoDto[]; nextCursor: string | null }
@@ -153,6 +156,13 @@ export interface ProductDto {
   shipsTo: string[] | null;
   deliveryEstimate: string | null;
   returnsPolicy: string | null;
+  /** X1: products or services. */
+  kind: "product" | "service";
+  durationMinutes: number | null;
+  serviceLocation: "at_business" | "at_customer" | "online" | null;
+  fulfillmentOptions: ("shipping" | "pickup" | "digital")[];
+  pickupNote: string | null;
+  tags: string[];
   availability: { available: boolean; reason: "unavailable" | "out_of_stock" | "not_shipping_to_country" | null };
   category: { slug: string; name: string } | null;
   business: { id: string; name: string; slug: string; logoUrl: string | null; verificationStatus: BusinessSummary["verificationStatus"]; country: string };

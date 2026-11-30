@@ -5,6 +5,7 @@ import {
 import { Logo } from "@/components/brand/logo";
 import { PhonePreview } from "@/components/marketing/phone-preview";
 import { ButtonLink } from "@/components/ui/button";
+import { LanguagePicker } from "@/components/i18n/language-settings";
 import { getMe } from "@/lib/server";
 
 export default async function Landing() {
@@ -67,11 +68,11 @@ export default async function Landing() {
           </div>
           <div className="relative">
             <PhonePreview />
-            <div className="surface-light absolute top-20 -left-4 hidden animate-float rounded-2xl bg-white p-3.5 text-ink-900 shadow-pop [--tilt:-4deg] sm:block lg:-left-10">
+            <div className="surface-light absolute top-20 -start-4 hidden animate-float rounded-2xl bg-white p-3.5 text-ink-900 shadow-pop [--tilt:-4deg] sm:block lg:-start-10">
               <p className="text-[11px] font-semibold tracking-wide text-ink-500 uppercase">Prize status</p>
               <p className="mt-1 flex items-center gap-1.5 text-sm font-bold"><PackageCheck className="size-4 text-success-500" aria-hidden /> Delivered · carrier-confirmed</p>
             </div>
-            <div className="absolute right-0 bottom-24 hidden animate-float rounded-2xl bg-ink-800 p-3.5 shadow-pop ring-1 ring-white/10 [--tilt:3deg] [animation-delay:-3s] sm:block lg:-right-6">
+            <div className="absolute end-0 bottom-24 hidden animate-float rounded-2xl bg-ink-800 p-3.5 shadow-pop ring-1 ring-white/10 [--tilt:3deg] [animation-delay:-3s] sm:block lg:-end-6">
               <p className="text-[11px] font-semibold tracking-wide text-ink-400 uppercase">Reward liability</p>
               <p className="mt-1 font-display text-lg font-bold">Fully reserved</p>
               <div className="mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-white/10"><div className="h-full w-full rounded-full bg-volt-400" /></div>
@@ -179,7 +180,11 @@ export default async function Landing() {
       <footer className="relative z-10 border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm text-ink-500 sm:flex-row sm:px-8">
           <Logo />
-          <p>Development preview · Milestone 1 · Fictional demo data</p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <a href="/support" className="hover:text-ink-200">Help & support</a>
+            <LanguagePicker />
+            <p>Development preview · Fictional demo data</p>
+          </div>
         </div>
       </footer>
     </div>

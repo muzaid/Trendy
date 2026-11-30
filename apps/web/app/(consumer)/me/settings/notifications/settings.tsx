@@ -36,7 +36,7 @@ function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onCh
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
       className={clsx("relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed", checked ? "bg-volt-400" : "bg-white/15", disabled && "opacity-60")}>
-      <span className={clsx("absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform", checked ? "translate-x-[22px] bg-ink-950" : "translate-x-0.5")} />
+      <span className={clsx("absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform", checked ? "translate-x-[22px] rtl:-translate-x-[22px] bg-ink-950" : "translate-x-0.5 rtl:-translate-x-0.5")} />
     </button>
   );
 }
@@ -88,7 +88,7 @@ export function NotificationSettings({ initial, emailVerified, log }: { initial:
           {initial.categories.map((cat) => (
             <li key={cat.key} className="grid grid-cols-[1fr_repeat(3,64px)] items-center gap-2 px-5 py-4">
               <div>
-                <p className="font-semibold">{cat.label}{cat.marketing && <span className="ml-2 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-ink-300">Marketing</span>}</p>
+                <p className="font-semibold">{cat.label}{cat.marketing && <span className="ms-2 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-ink-300">Marketing</span>}</p>
                 <p className="text-sm text-ink-400">{cat.description}</p>
               </div>
               {(["in_app", "email"] as const).map((ch) => {

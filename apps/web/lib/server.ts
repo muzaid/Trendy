@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import type { Me } from "./types";
 
 const API_ORIGIN = process.env.API_ORIGIN ?? "http://127.0.0.1:4000";
@@ -31,14 +32,15 @@ export async function serverApi<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-export async function getMe(): Promise<Me | null> {
+/** The signed-in person, fetched once per request (layouts and pages share it). */
+export const getMe = cache(async (): Promise<Me | null> => {
   try {
     return (await serverApi<{ user: Me }>("/me")).user;
   } catch (e) {
     if (e instanceof ServerApiError && e.status === 401) return null;
     throw e;
   }
-}
+});
 
 export async function requireMe(next: string): Promise<Me> {
   const me = await getMe();

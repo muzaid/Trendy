@@ -1,11 +1,12 @@
 import { businesses, categories, productVariants, products, videoProducts, videos } from "@vybe/db";
-import { createProductSchema, tagProductsSchema, updateProductSchema } from "@vybe/domain";
+import { catalogKindIssues, createProductSchema, tagProductsSchema, updateProductSchema } from "@vybe/domain";
 import { and, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { audit } from "../../lib/audit";
 import { conflict, forbidden, invalid, notFound } from "../../lib/errors";
 import { bumpProduct, markUnique, viewerKey } from "../../lib/metrics";
 import { requireBusinessAccess, requireUser, type AnyRequest } from "../../lib/session";
+import { requireFlag } from "../../lib/flags";
 import type { ModulePlugin } from "../types";
 import { hydrate, publicEligibility, videoSelect } from "../videos/query";
 import { isPublic, loadProducts, publicProduct, setVideoTags, syncImages, syncVariants } from "./service";
@@ -44,6 +45,7 @@ export const catalogRoutes: ModulePlugin = async (app, { db, config }) => {
   app.post("/businesses/:id/products", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } }, schema: { tags: ["catalog"], params: idParam, body: createProductSchema } }, async (req, reply) => {
     const access = await requireBusinessAccess(db, req, req.params.id, "catalog.manage");
     const input = req.body;
+    if (input.kind === "service") await requireFlag(db, "service_catalog", req.user);
     const category = await resolveCategory(input.categorySlug);
     // Restricted categories (e.g. health, finance) are held for policy review before going public.
     const policyStatus = category?.restricted ? "pending_review" : "approved";
@@ -51,7 +53,10 @@ export const catalogRoutes: ModulePlugin = async (app, { db, config }) => {
       const [p] = await tx.insert(products).values({
         businessId: access.businessId, title: input.title, description: input.description, categoryId: category?.id ?? access.business.categoryId,
         currency: input.currency, status: input.status, policyStatus, policyReason: category?.restricted ? `${category.name} products require review` : null,
-        checkoutUrl: input.checkoutUrl ?? null, shipsTo: input.shipsTo ?? null, deliveryEstimate: input.deliveryEstimate ?? null, returnsPolicy: input.returnsPolicy ?? null,
+        checkoutUrl: input.checkoutUrl ?? null, shipsTo: input.kind === "service" ? null : input.shipsTo ?? null,
+        deliveryEstimate: input.deliveryEstimate ?? null, returnsPolicy: input.returnsPolicy ?? null,
+        kind: input.kind, durationMinutes: input.durationMinutes ?? null, serviceLocation: input.serviceLocation ?? null,
+        fulfillmentOptions: input.fulfillmentOptions ?? [], pickupNote: input.pickupNote ?? null, tags: [...new Set(input.tags ?? [])],
       }).returning({ id: products.id });
       await syncVariants(tx, p!.id, access.businessId, input.currency, input.variants);
       await syncImages(tx, p!.id, access.businessId, input.imageAssetIds);
@@ -70,7 +75,16 @@ export const catalogRoutes: ModulePlugin = async (app, { db, config }) => {
     if (input.currency && input.currency !== p.currency && !input.variants) throw invalid("Changing currency requires re-entering prices.", [{ path: "currency", message: "Re-enter prices" }]);
     const nextStatus = input.status ?? p.status;
     const nextCheckout = input.checkoutUrl !== undefined ? input.checkoutUrl : p.checkoutUrl;
-    if (nextStatus === "active" && !nextCheckout) throw invalid("Add a checkout link before publishing.", [{ path: "checkoutUrl", message: "Required to publish" }]);
+    // Kind rules are checked on the merged result, since a PATCH may change only some of the fields.
+    const merged = {
+      kind: input.kind ?? p.kind, durationMinutes: input.durationMinutes !== undefined ? input.durationMinutes : p.durationMinutes,
+      serviceLocation: input.serviceLocation !== undefined ? input.serviceLocation : p.serviceLocation,
+      fulfillmentOptions: input.fulfillmentOptions ?? p.fulfillmentOptions, pickupNote: input.pickupNote !== undefined ? input.pickupNote : p.pickupNote,
+    };
+    if (input.kind === "service" && p.kind !== "service") await requireFlag(db, "service_catalog", req.user);
+    const kindIssues = catalogKindIssues(merged);
+    if (kindIssues.length) throw invalid(kindIssues[0]!.message, kindIssues);
+    if (nextStatus === "active" && merged.kind !== "service" && !nextCheckout) throw invalid("Add a checkout link before publishing.", [{ path: "checkoutUrl", message: "Required to publish" }]);
     const category = input.categorySlug ? await resolveCategory(input.categorySlug) : null;
 
     await db.transaction(async (tx) => {
@@ -83,6 +97,13 @@ export const catalogRoutes: ModulePlugin = async (app, { db, config }) => {
         ...(input.shipsTo !== undefined && { shipsTo: input.shipsTo }),
         ...(input.deliveryEstimate !== undefined && { deliveryEstimate: input.deliveryEstimate }),
         ...(input.returnsPolicy !== undefined && { returnsPolicy: input.returnsPolicy }),
+        ...(input.kind !== undefined && { kind: input.kind }),
+        ...(input.durationMinutes !== undefined && { durationMinutes: input.durationMinutes }),
+        ...(input.serviceLocation !== undefined && { serviceLocation: input.serviceLocation }),
+        ...(input.fulfillmentOptions !== undefined && { fulfillmentOptions: input.fulfillmentOptions }),
+        ...(input.pickupNote !== undefined && { pickupNote: input.pickupNote }),
+        ...(input.tags !== undefined && { tags: [...new Set(input.tags)] }),
+        ...(merged.kind === "service" && { shipsTo: null }),
       };
       if (category) {
         patch.categoryId = category.id;

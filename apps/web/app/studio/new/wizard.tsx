@@ -152,7 +152,7 @@ export function OnboardingWizard({ categories, countries, defaultCountry }: { ca
                   ["Name", v.name], ["Profile link", `vybe.business/b/${v.slug}`], ["Category", category?.name], ["Country", country?.name],
                   ["Tagline", v.tagline || "—"], ["Website", v.websiteUrl || "—"], ["Contact email", v.contactEmail || "—"],
                 ].map(([k, val]) => (
-                  <div key={k} className="flex justify-between gap-6 py-3"><dt className="text-ink-500">{k}</dt><dd className="text-right font-medium text-ink-900">{val}</dd></div>
+                  <div key={k} className="flex justify-between gap-6 py-3"><dt className="text-ink-500">{k}</dt><dd className="text-end font-medium text-ink-900">{val}</dd></div>
                 ))}
               </dl>
               <Alert kind="info" title="You'll be the owner">

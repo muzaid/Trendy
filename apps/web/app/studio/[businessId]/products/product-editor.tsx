@@ -1,6 +1,6 @@
 "use client";
 
-import { createProductSchema, fromMinor, MEDIA_LIMITS, SUPPORTED_CURRENCIES, updateProductSchema } from "@vybe/domain";
+import { createProductSchema, FULFILLMENT_OPTION_LABELS, FULFILLMENT_OPTIONS, fromMinor, MEDIA_LIMITS, SERVICE_LOCATION_LABELS, SERVICE_LOCATIONS, SUPPORTED_CURRENCIES, updateProductSchema } from "@vybe/domain";
 import clsx from "clsx";
 import { ArrowLeft, ArrowRight, ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -32,7 +32,14 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
     shipsTo: product?.shipsTo ?? [],
     deliveryEstimate: product?.deliveryEstimate ?? "",
     returnsPolicy: product?.returnsPolicy ?? "",
+    kind: (product?.kind ?? "product") as "product" | "service",
+    durationMinutes: product?.durationMinutes ? String(product.durationMinutes) : "",
+    serviceLocation: (product?.serviceLocation ?? "") as "" | (typeof SERVICE_LOCATIONS)[number],
+    fulfillmentOptions: (product?.fulfillmentOptions ?? []) as (typeof FULFILLMENT_OPTIONS)[number][],
+    pickupNote: product?.pickupNote ?? "",
+    tags: (product?.tags ?? []).join(", "),
   });
+  const isService = v.kind === "service";
   const [images, setImages] = useState<{ assetId: string; url: string }[]>(product?.images ?? []);
   const [variants, setVariants] = useState<VariantRow[]>(
     product?.variants.map((x) => ({
@@ -69,8 +76,14 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
   function payload(status: "draft" | "active" | "archived" | undefined) {
     return {
       title: v.title, description: v.description, categorySlug: v.categorySlug || undefined, currency: v.currency,
-      checkoutUrl: v.checkoutUrl.trim() || null, shipsTo: v.shipsEverywhere ? null : v.shipsTo,
-      deliveryEstimate: v.deliveryEstimate.trim() || null, returnsPolicy: v.returnsPolicy.trim() || null,
+      checkoutUrl: v.checkoutUrl.trim() || null, shipsTo: isService || v.shipsEverywhere ? null : v.shipsTo,
+      deliveryEstimate: isService ? null : v.deliveryEstimate.trim() || null, returnsPolicy: v.returnsPolicy.trim() || null,
+      kind: v.kind,
+      durationMinutes: isService && v.durationMinutes ? Number(v.durationMinutes) : null,
+      serviceLocation: isService && v.serviceLocation ? v.serviceLocation : null,
+      fulfillmentOptions: isService ? [] : v.fulfillmentOptions,
+      pickupNote: !isService && v.fulfillmentOptions.includes("pickup") ? v.pickupNote.trim() || null : null,
+      tags: v.tags.split(",").map((t) => t.trim()).filter(Boolean),
       imageAssetIds: images.map((i) => i.assetId),
       variants: variants.map((r) => ({
         ...(r.id ? { id: r.id } : {}), title: r.title, sku: r.sku, price: r.price,
@@ -92,7 +105,7 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
       setFormError("Please fix the highlighted fields.");
       return;
     }
-    if (!v.shipsEverywhere && v.shipsTo.length === 0) { setErrors({ shipsTo: "Choose at least one country, or ship everywhere" }); return; }
+    if (!isService && !v.shipsEverywhere && v.shipsTo.length === 0) { setErrors({ shipsTo: "Choose at least one country, or ship everywhere" }); return; }
     setErrors({});
     setSaving(label);
     try {
@@ -120,6 +133,18 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
 
         <Panel title="Details">
           <div className="space-y-5">
+            <fieldset>
+              <legend className="text-sm font-medium text-ink-800">Type</legend>
+              <div className="mt-2 flex gap-2">
+                {(["product", "service"] as const).map((k) => (
+                  <button key={k} type="button" aria-pressed={v.kind === k} onClick={() => set("kind", k)}
+                    className={clsx("rounded-full px-4 py-2 text-sm font-semibold ring-1", v.kind === k ? "bg-ink-900 text-white ring-ink-900" : "text-ink-700 ring-ink-200 hover:bg-ink-50")}>
+                    {k === "product" ? "Product" : "Service"}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[13px] text-ink-500">{isService ? "Something you do for customers, like a class, appointment or consultation. Customers message you to book." : "Something customers buy and receive, sold on your website."}</p>
+            </fieldset>
             <Field tone="light" label="Title" error={err("title")}>{(p) => <Input tone="light" {...p} value={v.title} onChange={(e) => set("title", e.target.value)} maxLength={120} invalid={!!err("title")} placeholder="Trail Shell 3L Jacket" />}</Field>
             <Field tone="light" label="Description" optional error={err("description")} hint={`${v.description.length}/5000`}>{(p) => <Textarea tone="light" {...p} value={v.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} className="min-h-32" />}</Field>
             <div className="grid gap-5 sm:grid-cols-2">
@@ -134,6 +159,9 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
                 {(p) => <Select tone="light" {...p} value={v.currency} onChange={(e) => set("currency", e.target.value)}>{SUPPORTED_CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}</Select>}
               </Field>
             </div>
+            <Field tone="light" label="Tags" optional error={err("tags") ?? err("tags.0")} hint="Comma-separated, up to 10 — helps people find this in search.">
+              {(p) => <Input tone="light" {...p} value={v.tags} onChange={(e) => set("tags", e.target.value)} placeholder="gift, vegan, handmade" />}
+            </Field>
           </div>
         </Panel>
 
@@ -200,6 +228,29 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
           </div>
         </Panel>
 
+        {isService ? (
+        <Panel title="Service details">
+          <div className="space-y-5">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field tone="light" label="Duration (minutes)" error={err("durationMinutes")}>
+                {(p) => <Input tone="light" {...p} type="number" min={5} max={1440} step={5} value={v.durationMinutes} onChange={(e) => set("durationMinutes", e.target.value)} invalid={!!err("durationMinutes")} placeholder="60" />}
+              </Field>
+              <Field tone="light" label="Where it happens" error={err("serviceLocation")}>
+                {(p) => (
+                  <Select tone="light" {...p} value={v.serviceLocation} onChange={(e) => set("serviceLocation", e.target.value as typeof v.serviceLocation)}>
+                    <option value="">Choose…</option>
+                    {SERVICE_LOCATIONS.map((l) => <option key={l} value={l}>{SERVICE_LOCATION_LABELS[l]}</option>)}
+                  </Select>
+                )}
+              </Field>
+            </div>
+            <Field tone="light" label="Booking link" optional error={err("checkoutUrl")} hint="If you take bookings on your own website. Without one, customers message you on VYBE. Online booking on VYBE arrives in a later release.">
+              {(p) => <Input tone="light" {...p} type="url" value={v.checkoutUrl} onChange={(e) => set("checkoutUrl", e.target.value)} invalid={!!err("checkoutUrl")} placeholder="https://yourbusiness.com/book" />}
+            </Field>
+            <Field tone="light" label="Cancellation policy" optional>{(p) => <Input tone="light" {...p} value={v.returnsPolicy} maxLength={1000} onChange={(e) => set("returnsPolicy", e.target.value)} placeholder="Free cancellation up to 24 hours before" />}</Field>
+          </div>
+        </Panel>
+        ) : (
         <Panel title="Checkout & delivery">
           <div className="space-y-5">
             <Field tone="light" label="Checkout link" error={err("checkoutUrl")} hint="Where “Buy on merchant site” sends customers. Must start with https://. Required to publish.">
@@ -230,12 +281,32 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
               )}
               {err("shipsTo") && <p className="mt-2 text-[13px] font-medium text-danger-500">{err("shipsTo")}</p>}
             </fieldset>
+            <fieldset>
+              <legend className="text-sm font-medium text-ink-800">How customers get it <span className="font-normal text-ink-500">(optional)</span></legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {FULFILLMENT_OPTIONS.map((o) => {
+                  const on = v.fulfillmentOptions.includes(o);
+                  return (
+                    <button key={o} type="button" aria-pressed={on} onClick={() => set("fulfillmentOptions", on ? v.fulfillmentOptions.filter((x) => x !== o) : [...v.fulfillmentOptions, o])}
+                      className={clsx("rounded-full px-3 py-1.5 text-sm ring-1", on ? "bg-ink-100 font-semibold text-ink-900 ring-ink-300" : "text-ink-600 ring-ink-200 hover:bg-ink-50")}>
+                      {FULFILLMENT_OPTION_LABELS[o]}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+            {v.fulfillmentOptions.includes("pickup") && (
+              <Field tone="light" label="Pickup details" error={err("pickupNote")} hint="Where and when customers can collect.">
+                {(p) => <Input tone="light" {...p} value={v.pickupNote} maxLength={200} onChange={(e) => set("pickupNote", e.target.value)} invalid={!!err("pickupNote")} placeholder="Our shop at 12 Market St, 10:00–18:00" />}
+              </Field>
+            )}
             <div className="grid gap-5 sm:grid-cols-2">
               <Field tone="light" label="Delivery estimate" optional>{(p) => <Input tone="light" {...p} value={v.deliveryEstimate} maxLength={80} onChange={(e) => set("deliveryEstimate", e.target.value)} placeholder="3–5 business days" />}</Field>
               <Field tone="light" label="Returns policy" optional>{(p) => <Input tone="light" {...p} value={v.returnsPolicy} maxLength={1000} onChange={(e) => set("returnsPolicy", e.target.value)} placeholder="Free returns within 30 days" />}</Field>
             </div>
           </div>
         </Panel>
+        )}
       </fieldset>
 
       {!readOnly && (

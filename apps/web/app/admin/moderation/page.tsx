@@ -21,7 +21,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
             {s === "open" ? `Open (${r.counts.open})` : "Recently decided"}
           </Link>
         ))}
-        <span className="ml-auto text-sm text-ink-500">
+        <span className="ms-auto text-sm text-ink-500">
           <Link href="/admin/appeals" className="font-semibold underline">{r.counts.appeals} appeals</Link> · <Link href="/admin/verification" className="font-semibold underline">{r.counts.verification} verification requests</Link>
         </span>
       </div>

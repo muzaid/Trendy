@@ -77,7 +77,7 @@ export function CommentsPanel({ videoId, onCountChange }: { videoId: string; onC
   }
 
   const row = (c: CommentDto, isReply = false) => (
-    <li key={c.id} className={isReply ? "mt-3 ml-11" : ""}>
+    <li key={c.id} className={isReply ? "mt-3 ms-11" : ""}>
       <div className="flex gap-3">
         <Avatar name={c.author.displayName} src={c.author.avatarUrl} size={isReply ? 28 : 36} />
         <div className="min-w-0 flex-1">

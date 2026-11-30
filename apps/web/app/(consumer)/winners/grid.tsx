@@ -51,7 +51,7 @@ function Card({ w }: { w: WinnerCard }) {
       <div className="relative aspect-[16/9] bg-gradient-to-br from-gold-400/20 via-ink-800 to-ink-900">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {w.video?.posterUrl && <img src={w.video.posterUrl} alt="" className="absolute inset-0 size-full object-cover opacity-80" />}
-        <span className={clsx("absolute top-3 left-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", w.rank === 1 ? "bg-gold-400 text-ink-950" : "bg-ink-950/80 text-gold-400 ring-1 ring-gold-500/40")}>
+        <span className={clsx("absolute top-3 start-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", w.rank === 1 ? "bg-gold-400 text-ink-950" : "bg-ink-950/80 text-gold-400 ring-1 ring-gold-500/40")}>
           <Trophy className="size-3.5" aria-hidden />{place}
         </span>
         {w.video && <Link href={`/v/${w.video.id}`} className="absolute inset-0" aria-label={`Watch ${w.displayName}'s winning video`} />}

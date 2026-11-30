@@ -89,7 +89,7 @@ export function LiveRoom({ id, initial, signedIn }: { id: string; initial: RoomD
               </div>
             </div>
           )}
-          <div className="absolute top-3 left-3 flex flex-wrap gap-2">
+          <div className="absolute top-3 start-3 flex flex-wrap gap-2">
             {live && <span className="inline-flex items-center gap-1 rounded-full bg-danger-600 px-2.5 py-1 text-xs font-bold text-white"><Radio className="size-3" aria-hidden />LIVE</span>}
             {live && <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white"><Users className="size-3" aria-hidden />{e.viewers}</span>}
             {e.ageRestricted && <span className="rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white">18+</span>}

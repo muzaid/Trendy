@@ -32,8 +32,8 @@ export default async function AdLibraryPage({ searchParams }: { searchParams: Pr
       <form className="mt-6 flex flex-wrap gap-2" action="/ads/library">
         <label className="relative min-w-[220px] flex-1">
           <span className="sr-only">Advertiser</span>
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden />
-          <input name="q" defaultValue={q} placeholder="Search advertisers" className="h-10 w-full rounded-full bg-white/[0.04] pr-4 pl-9 text-sm ring-1 ring-white/10" />
+          <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden />
+          <input name="q" defaultValue={q} placeholder="Search advertisers" className="h-10 w-full rounded-full bg-white/[0.04] pe-4 ps-9 text-sm ring-1 ring-white/10" />
         </label>
         <select name="country" defaultValue={country ?? ""} aria-label="Country" className="h-10 rounded-full bg-white/[0.04] px-4 text-sm ring-1 ring-white/10">
           <option value="">All countries</option>

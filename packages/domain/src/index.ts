@@ -10,3 +10,4 @@ export * from "./competition";
 export * from "./fulfillment";
 export * from "./messaging";
 export * from "./trust";
+export * from "./foundations";

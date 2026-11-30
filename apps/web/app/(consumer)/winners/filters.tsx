@@ -41,10 +41,10 @@ export function WinnerFilters({ current, countries, categories }: {
             </button>
           ))}
         </nav>
-        <form onSubmit={submit} className="relative ml-auto w-full sm:w-64" role="search">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden />
+        <form onSubmit={submit} className="relative ms-auto w-full sm:w-64" role="search">
+          <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search winners, brands…" aria-label="Search winners"
-            className="h-10 w-full rounded-full bg-white/[0.04] pr-4 pl-9 text-sm ring-1 ring-white/10 placeholder:text-ink-500 focus:ring-2 focus:ring-volt-400 focus:outline-none" />
+            className="h-10 w-full rounded-full bg-white/[0.04] pe-4 ps-9 text-sm ring-1 ring-white/10 placeholder:text-ink-500 focus:ring-2 focus:ring-volt-400 focus:outline-none" />
         </form>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">

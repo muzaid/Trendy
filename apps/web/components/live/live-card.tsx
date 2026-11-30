@@ -18,8 +18,8 @@ export function LiveCard({ e }: { e: LiveCardData }) {
           : e.status === "ended" ? <span className="text-ink-400">Ended · <LocalTime iso={e.scheduledAt} style="date" /></span>
             : <span className="inline-flex items-center gap-1 text-ink-300"><CalendarClock className="size-3.5" aria-hidden /><LocalTime iso={e.scheduledAt} /></span>}
         {e.ageRestricted && <span className="rounded-full bg-white/10 px-2 py-0.5 text-ink-200">18+</span>}
-        {live && typeof e.viewers === "number" && <span className="ml-auto inline-flex items-center gap-1 text-ink-200"><Users className="size-3.5" aria-hidden />{e.viewers}</span>}
-        {e.status === "ended" && e.peakViewers ? <span className="ml-auto text-ink-400">{e.peakViewers} peak viewers</span> : null}
+        {live && typeof e.viewers === "number" && <span className="ms-auto inline-flex items-center gap-1 text-ink-200"><Users className="size-3.5" aria-hidden />{e.viewers}</span>}
+        {e.status === "ended" && e.peakViewers ? <span className="ms-auto text-ink-400">{e.peakViewers} peak viewers</span> : null}
       </div>
       <p className="mt-2 font-display text-lg font-semibold">{e.title}</p>
       <p className="mt-2 flex items-center gap-2 text-sm text-ink-300">

@@ -29,7 +29,7 @@ export function Dialog({
         "m-0 max-h-none max-w-none overflow-hidden p-0 backdrop:bg-ink-950/70 backdrop:backdrop-blur-sm",
         tone === "dark" ? "theme-dark bg-ink-900 text-ink-50 ring-1 ring-white/10" : "bg-white text-ink-900",
         variant === "sheet"
-          ? "fixed inset-x-0 top-auto bottom-0 h-[78dvh] w-full rounded-t-3xl md:inset-y-0 md:right-0 md:left-auto md:h-dvh md:w-[420px] md:rounded-none md:rounded-l-3xl"
+          ? "fixed inset-x-0 top-auto bottom-0 h-[78dvh] w-full rounded-t-3xl md:inset-y-0 md:end-0 md:start-auto md:h-dvh md:w-[420px] md:rounded-none md:rounded-s-3xl"
           : "fixed inset-0 m-auto h-fit max-h-[90dvh] w-[min(92vw,440px)] rounded-3xl",
         className,
       )}

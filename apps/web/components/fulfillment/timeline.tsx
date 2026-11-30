@@ -8,8 +8,8 @@ const ACTOR: Record<string, string> = { winner: "Winner", business: "Sponsor", p
 /** Append-only case history. Shows who did what — provider and winner events are the verified ones. */
 export function Timeline({ events, tone = "dark" }: { events: CaseEvent[]; tone?: "dark" | "light" }) {
   return (
-    <ol className="relative space-y-3 pl-6">
-      <span aria-hidden className={clsx("absolute top-1 bottom-1 left-[7px] w-px", tone === "dark" ? "bg-white/10" : "bg-ink-200")} />
+    <ol className="relative space-y-3 ps-6">
+      <span aria-hidden className={clsx("absolute top-1 bottom-1 start-[7px] w-px", tone === "dark" ? "bg-white/10" : "bg-ink-200")} />
       {events.map((e, i) => {
         const verified = e.type === "carrier_delivered" || e.type === "confirm_receipt" || e.type === "resolve";
         const problem = e.type === "dispute" || e.type === "overdue" || e.type === "expire";
@@ -18,7 +18,7 @@ export function Timeline({ events, tone = "dark" }: { events: CaseEvent[]; tone?
         const extra = e.type === "ship" && typeof e.metadata?.carrier === "string" ? e.metadata.carrier : e.type === "carrier_update" && typeof e.metadata?.carrierStatus === "string" ? String(e.metadata.carrierStatus).replace(/_/g, " ") : e.type === "resolve" && typeof e.metadata?.outcome === "string" ? String(e.metadata.outcome).replace(/_/g, " ") : null;
         return (
           <li key={i} className="relative">
-            <Icon aria-hidden className={clsx("absolute top-0.5 -left-6 size-[15px] rounded-full",
+            <Icon aria-hidden className={clsx("absolute top-0.5 -start-6 size-[15px] rounded-full",
               tone === "dark" ? "bg-ink-900" : "bg-white",
               verified ? "text-success-500" : problem ? "text-warning-500" : tone === "dark" ? "text-ink-400" : "text-ink-400")} />
             <p className={clsx("text-sm font-medium", tone === "dark" ? "text-ink-100" : "text-ink-800")}>

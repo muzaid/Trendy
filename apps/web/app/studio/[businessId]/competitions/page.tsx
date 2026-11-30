@@ -46,25 +46,25 @@ export default async function CompetitionsPage({ params }: { params: Promise<{ b
       ) : (
         <Panel>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="w-full min-w-[720px] text-start text-sm">
               <thead className="text-xs tracking-wide text-ink-500 uppercase">
-                <tr><th scope="col" className="pb-3">Competition</th><th scope="col" className="pb-3">Status</th><th scope="col" className="pb-3">Dates</th><th scope="col" className="pb-3 text-right">Entries</th><th scope="col" className="pb-3 text-right">Prize liability</th></tr>
+                <tr><th scope="col" className="pb-3">Competition</th><th scope="col" className="pb-3">Status</th><th scope="col" className="pb-3">Dates</th><th scope="col" className="pb-3 text-end">Entries</th><th scope="col" className="pb-3 text-end">Prize liability</th></tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
                 {data.map((c) => (
                   <tr key={c.id} className="hover:bg-ink-50/60">
-                    <td className="py-3 pr-4">
+                    <td className="py-3 pe-4">
                       <Link href={`/studio/${businessId}/competitions/${c.id}`} className="font-semibold text-ink-900 hover:underline">{c.title}</Link>
                       <p className="text-xs text-ink-500">{FORMAT_LABELS[c.format] ?? c.format}{c.reviewNote && c.status === "draft" ? " · Changes requested" : ""}</p>
                     </td>
-                    <td className="py-3 pr-4"><Badge tone={tone[c.status] ?? "neutral"}>{STATUS_LABEL[c.status]}</Badge></td>
-                    <td className="py-3 pr-4 whitespace-nowrap text-ink-600">
+                    <td className="py-3 pe-4"><Badge tone={tone[c.status] ?? "neutral"}>{STATUS_LABEL[c.status]}</Badge></td>
+                    <td className="py-3 pe-4 whitespace-nowrap text-ink-600">
                       {c.startAt ? new Date(c.startAt).toLocaleDateString("en", { month: "short", day: "numeric" }) : "—"} – {c.endAt ? new Date(c.endAt).toLocaleDateString("en", { month: "short", day: "numeric" }) : "—"}
                     </td>
-                    <td className="py-3 pr-4 text-right tabular-nums">
-                      {c.entries?.total ?? 0}{c.entries?.pending ? <span className="ml-1 text-xs font-semibold text-warning-500">({c.entries.pending} to review)</span> : null}
+                    <td className="py-3 pe-4 text-end tabular-nums">
+                      {c.entries?.total ?? 0}{c.entries?.pending ? <span className="ms-1 text-xs font-semibold text-warning-500">({c.entries.pending} to review)</span> : null}
                     </td>
-                    <td className="py-3 text-right tabular-nums text-ink-700">{formatMoney(c.liabilityMinor, c.currency)} <span className="text-xs text-ink-400">· {c.riskTier}</span></td>
+                    <td className="py-3 text-end tabular-nums text-ink-700">{formatMoney(c.liabilityMinor, c.currency)} <span className="text-xs text-ink-400">· {c.riskTier}</span></td>
                   </tr>
                 ))}
               </tbody>

@@ -13,6 +13,8 @@ All vendors sit behind adapter interfaces so domain logic never depends on a spe
 | Live video | `LiveProvider` (`services/api/src/live/provider.ts`) | **Mock:** `MockLiveProvider` loops a business video ("Simulated stream") | Mux, Amazon IVS, Cloudflare Stream | ✅ M7 (adapter); provider TBD |
 | Ads billing | `GET /businesses/:id/billing` | Monthly statements computed from delivered impressions; **not charged** (no provider) | Stripe Billing / invoicing | ✅ M8 statements; charging needs the provider |
 | Business verification (KYB) | Staff review queue | Manual review | Stripe Identity, Persona, Onfido | ✅ M7 (manual); provider later |
+| Machine translation | `TranslationProvider` (`services/api/src/translation/provider.ts`) | **Mock in development** (returns the original text marked with the target language, labelled "not a real translation"); production default is **unavailable** | DeepL, Google Cloud Translation | ✅ X1 adapter; provider TBD (`TRANSLATION_PROVIDER`) |
+| Business identity & registration checks (KYB) | Verification levels (manual review) | Staff review uploaded documents; the UI says no automated check is performed | Persona, Onfido, Stripe Identity, company registries | ✅ X1 levels; vendor TBD |
 | Push / SMS | Channel adapter | Not built — shown as "Soon" in settings | APNs/FCM (Expo push), Twilio | Mobile app kickoff in M8; push later |
 | Job queue | `enqueue` / `runJobs` (`lib/jobs.ts`) | Postgres queue (also production-capable) | Redis/BullMQ or SQS adapter if volume requires | ✅ M6 — [ADR 0002](adr/0002-job-queue.md) |
 | Payments, payouts, tax | `PaymentProvider` | Mock ledger | Stripe Connect, Adyen for Platforms | M5+ |

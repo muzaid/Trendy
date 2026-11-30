@@ -24,6 +24,8 @@ const envSchema = z.object({
   REQUIRE_STAFF_MFA: z.enum(["true", "false"]).optional(),
   /** Bearer token for GET /api/v1/metrics (required to expose metrics in production). */
   METRICS_TOKEN: z.string().min(16).optional(),
+  /** none (default in production) | mock (development only). Real providers plug into TranslationProvider. */
+  TRANSLATION_PROVIDER: z.enum(["none", "mock"]).optional(),
   /** Proxies allowed to set X-Forwarded-For: "loopback" (default: the web app proxy on the same host), a hop count, or comma-separated IPs/CIDRs. */
   TRUST_PROXY: z.string().optional(),
   DATABASE_URL: z.string().optional(),
@@ -45,6 +47,7 @@ export interface AppConfig {
   publicWebUrl: string;
   requireStaffMfa: boolean;
   metricsToken?: string;
+  translationProvider: "none" | "mock";
   trustProxy: string | number | boolean;
 }
 
@@ -68,6 +71,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (e.NODE_ENV === "production" && secret.length < 32) throw new Error("SESSION_SECRET must be at least 32 characters");
   // The embedded PGlite database is for development and tests only.
   if (e.NODE_ENV === "production" && !e.DATABASE_URL?.trim()) throw new Error("DATABASE_URL is required in production");
+  if (e.NODE_ENV === "production" && e.TRANSLATION_PROVIDER === "mock") throw new Error("The mock translation provider can't be used in production");
   return {
     env: e.NODE_ENV,
     port: e.API_PORT,
@@ -81,6 +85,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     mediaDir: e.MEDIA_DIR,
     ffmpegPath: e.FFMPEG_PATH,
     metricsToken: e.METRICS_TOKEN,
+    translationProvider: e.TRANSLATION_PROVIDER ?? (e.NODE_ENV === "production" ? "none" : "mock"),
     trustProxy: parseTrustProxy(e.TRUST_PROXY),
     requireStaffMfa: e.REQUIRE_STAFF_MFA ? e.REQUIRE_STAFF_MFA === "true" : e.NODE_ENV === "production",
     publicWebUrl: (e.PUBLIC_WEB_URL ?? e.WEB_ORIGIN.split(",")[0]!.trim()).replace(/\/$/, ""),

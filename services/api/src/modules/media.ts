@@ -1,6 +1,6 @@
-import { assuranceEvidence, businesses, businessMembers, competitions, fulfillmentCases, fulfillmentEvents, mediaAssets, productImages, products, videos, type MediaAsset } from "@vybe/db";
+import { assuranceEvidence, businessVerifications, businesses, businessMembers, supportCaseEvents, supportCases, competitions, fulfillmentCases, fulfillmentEvents, mediaAssets, productImages, products, videos, type MediaAsset } from "@vybe/db";
 import { ALL_MEDIA_MIME, DomainError, ErrorCode, MEDIA_LIMITS, mimeCompatible, sniffMime, uploadSessionSchema } from "@vybe/domain";
-import { and, eq, inArray, or } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readFile, rm } from "node:fs/promises";
@@ -58,6 +58,26 @@ async function canRead(db: ModuleDeps["db"], asset: MediaAsset, viewer: SessionU
       const [m] = await db.select({ id: businessMembers.id }).from(businessMembers)
         .where(and(eq(businessMembers.businessId, ev.businessId), eq(businessMembers.userId, viewer.id), eq(businessMembers.status, "active"))).limit(1);
       if (m) return true;
+    }
+  }
+  const isStaff = !!viewer && (viewer.platformRole === "moderator" || viewer.platformRole === "admin");
+  // Verification documents: the business team (covered above) and staff reviewing them.
+  if (isStaff && asset.kind === "image") {
+    const [doc] = await db.select({ id: businessVerifications.id }).from(businessVerifications).where(sql`${asset.id} = any(${businessVerifications.documentAssetIds})`).limit(1);
+    if (doc) return true;
+  }
+  // Support case evidence: the person who opened the case, the responsible business's team, and staff.
+  if (viewer && asset.kind === "image") {
+    const [ev] = await db.select({ businessId: supportCases.businessId, responsibility: supportCases.responsibility, openedBy: supportCases.openedBy })
+      .from(supportCaseEvents).innerJoin(supportCases, eq(supportCases.id, supportCaseEvents.caseId))
+      .where(and(eq(supportCaseEvents.evidenceAssetId, asset.id), eq(supportCaseEvents.internal, false))).limit(1);
+    if (ev) {
+      if (ev.openedBy === viewer.id || isStaff) return true;
+      if (ev.businessId && ev.responsibility === "business") {
+        const [m] = await db.select({ id: businessMembers.id }).from(businessMembers)
+          .where(and(eq(businessMembers.businessId, ev.businessId), eq(businessMembers.userId, viewer.id), eq(businessMembers.status, "active"))).limit(1);
+        if (m) return true;
+      }
     }
   }
   // Covers of published competitions are public.

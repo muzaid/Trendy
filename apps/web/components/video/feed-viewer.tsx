@@ -173,7 +173,7 @@ export function FeedViewer({ endpoint, initial, initialError = null, emptyState 
         </div>
       </div>
 
-      <div className="absolute top-1/2 right-6 z-20 hidden -translate-y-1/2 flex-col gap-3 lg:flex">
+      <div className="absolute top-1/2 end-6 z-20 hidden -translate-y-1/2 flex-col gap-3 lg:flex">
         <button onClick={() => go(-1)} disabled={active === 0} className="grid size-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30" aria-label="Previous video"><ChevronUp className="size-5" /></button>
         <button onClick={() => go(1)} disabled={active >= items.length - 1 && !cursor} className="grid size-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30" aria-label="Next video"><ChevronDown className="size-5" /></button>
       </div>

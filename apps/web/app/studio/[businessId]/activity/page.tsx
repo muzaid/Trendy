@@ -27,22 +27,22 @@ export default async function ActivityPage({ params, searchParams }: { params: P
       ) : (
         <Panel>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-start text-sm">
               <thead className="text-xs tracking-wide text-ink-500 uppercase">
-                <tr><th scope="col" className="pb-3 font-semibold">Who</th><th scope="col" className="pb-3 font-semibold">What</th><th scope="col" className="pb-3 font-semibold">Details</th><th scope="col" className="pb-3 text-right font-semibold">When</th></tr>
+                <tr><th scope="col" className="pb-3 font-semibold">Who</th><th scope="col" className="pb-3 font-semibold">What</th><th scope="col" className="pb-3 font-semibold">Details</th><th scope="col" className="pb-3 text-end font-semibold">When</th></tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
                 {data.map((a) => (
                   <tr key={a.id}>
-                    <td className="py-3 pr-4">
+                    <td className="py-3 pe-4">
                       <span className="flex items-center gap-2.5 whitespace-nowrap">
                         <Avatar name={a.actor?.displayName ?? "System"} size={28} />
                         <span className="font-medium text-ink-900">{a.actor?.displayName ?? "System"}</span>
                       </span>
                     </td>
-                    <td className="py-3 pr-4 text-ink-700">{auditLabel(a.action)}</td>
-                    <td className="py-3 pr-4 text-ink-500">{describe(a)}</td>
-                    <td className="py-3 text-right whitespace-nowrap text-ink-500">
+                    <td className="py-3 pe-4 text-ink-700">{auditLabel(a.action)}</td>
+                    <td className="py-3 pe-4 text-ink-500">{describe(a)}</td>
+                    <td className="py-3 text-end whitespace-nowrap text-ink-500">
                       <LocalTime iso={a.createdAt} />
                     </td>
                   </tr>

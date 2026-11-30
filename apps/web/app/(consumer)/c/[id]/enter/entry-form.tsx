@@ -46,7 +46,7 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
   if (detail.viewer && !detail.viewer.eligibility.eligible) {
     return (
       <Alert kind="warning" title="You can't enter this competition" className="mt-8">
-        <ul className="list-disc pl-4">{detail.viewer.eligibility.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul>
+        <ul className="list-disc ps-4">{detail.viewer.eligibility.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul>
       </Alert>
     );
   }
@@ -100,7 +100,7 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
               return (
                 <li key={v.id}>
                   <button type="button" role="radio" aria-checked={on} disabled={!ok} onClick={() => setVideoId(v.id)}
-                    className={clsx("relative block aspect-[9/16] w-full overflow-hidden rounded-2xl text-left ring-2 transition", on ? "ring-volt-400" : "ring-transparent", !ok && "cursor-not-allowed")}>
+                    className={clsx("relative block aspect-[9/16] w-full overflow-hidden rounded-2xl text-start ring-2 transition", on ? "ring-volt-400" : "ring-transparent", !ok && "cursor-not-allowed")}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {v.posterUrl ? <img src={v.posterUrl} alt="" className={clsx("size-full object-cover", !ok && "opacity-40")} /> : <span className="block size-full bg-ink-800" />}
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2.5 pt-8">
@@ -108,7 +108,7 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
                       {v.durationMs ? <span className="text-[11px] text-white/70">{duration(v.durationMs)}</span> : null}
                       {!ok && <span className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-gold-300"><Lock className="size-3" aria-hidden />{problems[0]}</span>}
                     </span>
-                    {on && <span className="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-volt-400 text-ink-950"><Check className="size-4" aria-hidden /></span>}
+                    {on && <span className="absolute top-2 end-2 grid size-7 place-items-center rounded-full bg-volt-400 text-ink-950"><Check className="size-4" aria-hidden /></span>}
                   </button>
                 </li>
               );

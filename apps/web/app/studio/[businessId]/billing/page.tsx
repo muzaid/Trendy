@@ -46,14 +46,14 @@ export default async function BillingPage({ params }: { params: Promise<{ busine
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-semibold text-ink-950">{monthName(s.month)} · {s.currency}</p>
                     <Badge tone={s.status === "open" ? "info" : "neutral"}>{s.status === "open" ? "Current month" : "Not charged"}</Badge>
-                    <p className="ml-auto font-display text-xl font-bold text-ink-950 tabular-nums">{formatMoney(s.totalMinor, s.currency)}</p>
+                    <p className="ms-auto font-display text-xl font-bold text-ink-950 tabular-nums">{formatMoney(s.totalMinor, s.currency)}</p>
                   </div>
-                  <table className="mt-3 w-full text-left text-sm">
+                  <table className="mt-3 w-full text-start text-sm">
                     <caption className="sr-only">Spend by campaign for {monthName(s.month)}</caption>
-                    <thead className="text-xs tracking-wide text-ink-500 uppercase"><tr><th className="py-1.5 font-semibold">Campaign</th><th className="py-1.5 text-right font-semibold">Impressions</th><th className="py-1.5 text-right font-semibold">Clicks</th><th className="py-1.5 text-right font-semibold">Spend</th></tr></thead>
+                    <thead className="text-xs tracking-wide text-ink-500 uppercase"><tr><th className="py-1.5 font-semibold">Campaign</th><th className="py-1.5 text-end font-semibold">Impressions</th><th className="py-1.5 text-end font-semibold">Clicks</th><th className="py-1.5 text-end font-semibold">Spend</th></tr></thead>
                     <tbody className="divide-y divide-ink-100">
                       {s.lines.map((l) => (
-                        <tr key={l.campaignId}><td className="py-2 text-ink-800">{l.name}</td><td className="py-2 text-right tabular-nums">{l.impressions.toLocaleString("en")}</td><td className="py-2 text-right tabular-nums">{l.clicks.toLocaleString("en")}</td><td className="py-2 text-right font-semibold tabular-nums">{formatMoney(l.spentMinor, s.currency)}</td></tr>
+                        <tr key={l.campaignId}><td className="py-2 text-ink-800">{l.name}</td><td className="py-2 text-end tabular-nums">{l.impressions.toLocaleString("en")}</td><td className="py-2 text-end tabular-nums">{l.clicks.toLocaleString("en")}</td><td className="py-2 text-end font-semibold tabular-nums">{formatMoney(l.spentMinor, s.currency)}</td></tr>
                       ))}
                     </tbody>
                   </table>

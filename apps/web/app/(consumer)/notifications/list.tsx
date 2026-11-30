@@ -79,7 +79,7 @@ export function NotificationList({ initial, nextBefore }: { initial: Note[]; nex
           const Icon = iconFor(n.type);
           return (
             <li key={n.id}>
-              <button onClick={() => open(n)} className={clsx("flex w-full items-start gap-3 px-4 py-4 text-left hover:bg-white/[0.04]", !n.readAt && "bg-volt-400/[0.04]")}>
+              <button onClick={() => open(n)} className={clsx("flex w-full items-start gap-3 px-4 py-4 text-start hover:bg-white/[0.04]", !n.readAt && "bg-volt-400/[0.04]")}>
                 <span className={clsx("mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl", !n.readAt ? "bg-volt-400/15 text-volt-400" : "bg-white/5 text-ink-400")}><Icon className="size-4" aria-hidden /></span>
                 <span className="min-w-0 flex-1">
                   <span className={clsx("block text-sm", !n.readAt ? "font-semibold text-white" : "text-ink-200")}>{n.title}</span>
@@ -89,7 +89,7 @@ export function NotificationList({ initial, nextBefore }: { initial: Note[]; nex
                 {!n.readAt && <span className="mt-2 size-2 shrink-0 rounded-full bg-volt-400" aria-label="Unread" />}
               </button>
               {n.fromBusiness && (
-                <div className="flex flex-wrap items-center gap-2 px-4 pb-3 pl-16 text-xs text-ink-400">
+                <div className="flex flex-wrap items-center gap-2 px-4 pb-3 ps-16 text-xs text-ink-400">
                   <span>Update from <Link href={`/b/${n.fromBusiness.slug}`} className="underline hover:text-white">{n.fromBusiness.name}</Link> · you opted in</span>
                   {stopped[n.fromBusiness.id] ? <span className="text-ink-300">{stopped[n.fromBusiness.id] === "report" ? "Reported" : "Unsubscribed"}</span> : (
                     <>

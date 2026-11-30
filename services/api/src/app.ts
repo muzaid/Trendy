@@ -35,6 +35,9 @@ import { storyRoutes } from "./modules/stories";
 import { liveRoutes } from "./modules/live";
 import { adRoutes } from "./modules/ads";
 import { billingRoutes } from "./modules/billing";
+import { foundationRoutes } from "./modules/foundations";
+import { supportRoutes } from "./modules/support";
+import { verificationRoutes } from "./modules/verification";
 import { broadcastRoutes } from "./modules/messaging/broadcasts";
 import { inboxRoutes } from "./modules/messaging/inbox";
 
@@ -125,6 +128,9 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
       await v1.register(liveRoutes, deps);
       await v1.register(adRoutes, deps);
       await v1.register(billingRoutes, deps);
+      await v1.register(foundationRoutes, deps);
+      await v1.register(supportRoutes, deps);
+      await v1.register(verificationRoutes, deps);
       await v1.register(broadcastRoutes, deps);
       await v1.register(inboxRoutes, deps);
     },

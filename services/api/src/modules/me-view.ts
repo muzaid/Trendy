@@ -27,6 +27,7 @@ export async function buildMe(db: Db, userId: string) {
     emailVerified: row.user.emailVerifiedAt !== null,
     country: row.user.country,
     locale: row.user.locale,
+    timeZone: row.user.timeZone,
     platformRole: row.user.platformRole,
     status: row.user.status,
     competitionEligibleByAge: gate.allowed && gate.competitionEligible,

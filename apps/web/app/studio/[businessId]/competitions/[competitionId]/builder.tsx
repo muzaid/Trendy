@@ -180,7 +180,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
             return (
               <li key={s} className="shrink-0">
                 <button onClick={() => setStep(i)} aria-current={step === i ? "step" : undefined}
-                  className={clsx("flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium", step === i ? "bg-ink-900 text-white" : "text-ink-600 hover:bg-white")}>
+                  className={clsx("flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm font-medium", step === i ? "bg-ink-900 text-white" : "text-ink-600 hover:bg-white")}>
                   <span className={clsx("grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-bold", step === i ? "bg-volt-400 text-ink-950" : i === 6 ? (launch.ready ? "bg-success-50 text-success-500" : "bg-ink-100 text-ink-500") : n ? "bg-warning-50 text-warning-500" : "bg-success-50 text-success-500")}>
                     {i === 6 ? (launch.ready ? <Check className="size-3.5" aria-hidden /> : 7) : n ? n : <Check className="size-3.5" aria-hidden />}
                   </span>
@@ -291,7 +291,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
                   ["random_draw", "Random draw", "Chance-based. Disabled where local rules require legal review."],
                 ] as const).map(([k, t, h]) => (
                   <button key={k} type="button" aria-pressed={d.judgingMethod === k} onClick={() => update({ judgingMethod: k, engagementMetric: k === "engagement" ? d.engagementMetric ?? "likes" : null })}
-                    className={clsx("rounded-2xl p-4 text-left ring-1", d.judgingMethod === k ? "bg-ink-50 ring-ink-900" : "ring-ink-200 hover:ring-ink-400")}>
+                    className={clsx("rounded-2xl p-4 text-start ring-1", d.judgingMethod === k ? "bg-ink-50 ring-ink-900" : "ring-ink-200 hover:ring-ink-400")}>
                     <p className="font-semibold text-ink-900">{t}</p><p className="mt-1 text-xs text-ink-500">{h}</p>
                   </button>
                 ))}
@@ -337,7 +337,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
                         <option value="award">Special award</option>
                       </select>
                       {p.kind === "award" && <input aria-label="Award name" value={p.awardName ?? ""} onChange={(e) => upPrize(i, { awardName: e.target.value })} placeholder="Best storytelling" className={controlClass("light", !!err(`prizes.${i}.awardName`), "h-10 flex-1 text-sm")} />}
-                      <button onClick={() => update({ prizes: d.prizes.filter((_, j) => j !== i) })} className="ml-auto grid size-10 place-items-center rounded-full text-ink-500 hover:bg-white hover:text-danger-500" aria-label="Remove prize"><Trash2 className="size-4" /></button>
+                      <button onClick={() => update({ prizes: d.prizes.filter((_, j) => j !== i) })} className="ms-auto grid size-10 place-items-center rounded-full text-ink-500 hover:bg-white hover:text-danger-500" aria-label="Remove prize"><Trash2 className="size-4" /></button>
                     </div>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       <Field tone="light" label="Prize" error={err(`prizes.${i}.title`)}>{(f) => <Input tone="light" {...f} value={p.title} onChange={(e) => upPrize(i, { title: e.target.value })} placeholder="Chef's table for four" />}</Field>
@@ -395,7 +395,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
         {step === 6 && (
           <>
             <Panel title="Official rules preview">
-              <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-700">
+              <ol className="list-decimal space-y-2 ps-5 text-sm leading-relaxed text-ink-700">
                 {officialRules(d, businessName).map((l, i) => <li key={i}>{l}</li>)}
               </ol>
               <p className="mt-4 text-xs text-ink-500">Generated from your settings and locked as version 1 when you submit. Have these reviewed for each launch country — VYBE doesn&apos;t provide legal advice.</p>
@@ -403,7 +403,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
             <Panel title="Launch">
               {launch.issues.length > 0 ? (
                 <Alert kind="warning" title={`${launch.issues.length} thing${launch.issues.length === 1 ? "" : "s"} to fix before launch`}>
-                  <ul className="mt-1 list-disc space-y-0.5 pl-4">{launch.issues.map((i) => <li key={i.code + i.field + i.message}><button className="text-left underline-offset-2 hover:underline" onClick={() => setStep(stepForField(i.field))}>{i.message}</button></li>)}</ul>
+                  <ul className="mt-1 list-disc space-y-0.5 ps-4">{launch.issues.map((i) => <li key={i.code + i.field + i.message}><button className="text-start underline-offset-2 hover:underline" onClick={() => setStep(stepForField(i.field))}>{i.message}</button></li>)}</ul>
                 </Alert>
               ) : (
                 <Alert kind="success" title="Ready to launch">{launch.requiresReview ? "Because some prizes are higher-value, VYBE will review your evidence before the competition goes live." : "It will go live at the start time."}</Alert>
@@ -441,7 +441,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
             <ul className="space-y-2">
               {launch.issues.slice(0, 8).map((i) => (
                 <li key={i.code + i.field + i.message}>
-                  <button onClick={() => setStep(stepForField(i.field))} className="flex gap-2 text-left text-[13px] leading-snug text-ink-700 hover:text-ink-950">
+                  <button onClick={() => setStep(stepForField(i.field))} className="flex gap-2 text-start text-[13px] leading-snug text-ink-700 hover:text-ink-950">
                     <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning-500" aria-hidden />{i.message}
                   </button>
                 </li>
@@ -456,7 +456,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
             {launch.liability.lines.map((l) => (
               <li key={l.label} className="flex items-start justify-between gap-3">
                 <span className="text-ink-700">{l.label}{l.quantity > 1 ? ` ×${l.quantity.toLocaleString("en")}` : ""}</span>
-                <span className="shrink-0 text-right font-semibold text-ink-900 tabular-nums">{formatMoney(l.totalMinor, d.currency)}<span className="block text-[11px] font-normal text-ink-400">{l.tier}</span></span>
+                <span className="shrink-0 text-end font-semibold text-ink-900 tabular-nums">{formatMoney(l.totalMinor, d.currency)}<span className="block text-[11px] font-normal text-ink-400">{l.tier}</span></span>
               </li>
             ))}
           </ul>

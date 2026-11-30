@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Panel } from "@/components/studio/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/field";
 import { LocalTime } from "@/components/ui/local-time";
@@ -67,15 +67,11 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
         <Panel title="New campaign">
           {!eligible ? (
             <div className="space-y-3 text-sm text-ink-700">
-              {!data.eligibility.verified && <p>Only <strong>verified businesses</strong> can advertise, so people know who&apos;s paying. {verificationStatus === "pending" ? "Your verification request is being reviewed." : ""}</p>}
+              {!data.eligibility.verified && <p>Only businesses with a current <strong>registered business</strong> check can advertise, so people know who&apos;s paying. {verificationStatus === "pending" ? "Your verification request is being reviewed." : ""}</p>}
               {data.eligibility.restrictedCategory && <p>Businesses in restricted categories can&apos;t run ads yet.</p>}
               {!data.eligibility.active && <p>Your business is restricted, so it can&apos;t advertise.</p>}
-              {!data.eligibility.verified && verificationStatus !== "pending" && canRequestVerification && (
-                <Button loading={busy === "verify"} onClick={async () => {
-                  setBusy("verify");
-                  try { await api(`/businesses/${businessId}/verification-request`, { method: "POST" }); toast("success", "Verification requested"); router.refresh(); }
-                  catch (e) { toast("error", e instanceof ApiError ? e.message : "Couldn't request"); } finally { setBusy(null); }
-                }}>Request verification</Button>
+              {!data.eligibility.verified && canRequestVerification && (
+                <ButtonLink href={`/studio/${businessId}/verification`} variant="primary">Go to verification</ButtonLink>
               )}
             </div>
           ) : videos.length === 0 ? <p className="text-sm text-ink-600">Publish a public video first — ads promote one of your videos.</p> : (
@@ -130,7 +126,7 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
                       <Badge tone={STATUS[c.status]?.tone ?? "neutral"}>{STATUS[c.status]?.label ?? c.status}</Badge>
                       <span className="text-xs text-ink-500">{AD_OBJECTIVE_LABEL[c.objective]} · {c.countries.map((x) => getCountry(x)?.name ?? x).join(", ")} · {c.minAge}+</span>
                       {(c.status === "active" || c.status === "paused") && (
-                        <Button size="sm" variant="outline-light" className="ml-auto" loading={busy === c.id} icon={c.status === "active" ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />} onClick={() => toggle(c)}>
+                        <Button size="sm" variant="outline-light" className="ms-auto" loading={busy === c.id} icon={c.status === "active" ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />} onClick={() => toggle(c)}>
                           {c.status === "active" ? "Pause" : "Resume"}
                         </Button>
                       )}

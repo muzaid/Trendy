@@ -16,8 +16,8 @@ export function VideoTile({ video, showAuthor = true, className }: { video: Vide
         <div className="grid size-full place-items-center bg-gradient-to-br from-ink-700 to-ink-900"><Play className="size-8 text-ink-400" aria-hidden /></div>
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
-      {video.durationMs ? <span className="absolute top-2 right-2 rounded-md bg-black/50 px-1.5 py-0.5 text-[11px] font-semibold text-white">{duration(video.durationMs)}</span> : null}
-      {video.isSponsored && <span className="absolute top-2 left-2 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-ink-950 uppercase">Paid</span>}
+      {video.durationMs ? <span className="absolute top-2 end-2 rounded-md bg-black/50 px-1.5 py-0.5 text-[11px] font-semibold text-white">{duration(video.durationMs)}</span> : null}
+      {video.isSponsored && <span className="absolute top-2 start-2 rounded-md bg-white/90 px-1.5 py-0.5 text-[10px] font-bold text-ink-950 uppercase">Paid</span>}
       <div className="absolute inset-x-0 bottom-0 p-3 text-white">
         {showAuthor && <p className="truncate text-[13px] font-semibold">{name}</p>}
         <p className="line-clamp-2 text-[12px] leading-snug text-white/80">{video.caption}</p>

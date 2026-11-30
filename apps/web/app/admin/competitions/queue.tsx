@@ -62,21 +62,21 @@ export function ReviewQueue({ items }: { items: QueueItem[] }) {
                 <h2 className="mt-1 font-display text-xl font-bold text-ink-950">{c.title}</h2>
                 <p className="text-sm text-ink-500">Submitted <LocalTime iso={c.submittedAt} style="relative" /> · runs <LocalTime iso={c.startAt} style="date" /> – <LocalTime iso={c.endAt} style="date" /></p>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-xs text-ink-500">Maximum liability</p>
                 <p className="font-display text-2xl font-bold">{formatMoney(c.liabilityMinor, c.currency)}</p>
                 <Badge tone={c.riskTier === "high" ? "danger" : c.riskTier === "medium" ? "warning" : "neutral"}>{c.riskTier} risk</Badge>
               </div>
             </div>
-            <table className="mt-5 w-full text-left text-sm">
-              <thead className="text-xs text-ink-500 uppercase"><tr><th scope="col" className="pb-2">Item</th><th scope="col" className="pb-2 pr-3 text-right">Value</th><th scope="col" className="pb-2">Tier</th><th scope="col" className="pb-2">Evidence</th><th scope="col" className="pb-2">Reject?</th></tr></thead>
+            <table className="mt-5 w-full text-start text-sm">
+              <thead className="text-xs text-ink-500 uppercase"><tr><th scope="col" className="pb-2">Item</th><th scope="col" className="pb-2 pe-3 text-end">Value</th><th scope="col" className="pb-2">Tier</th><th scope="col" className="pb-2">Evidence</th><th scope="col" className="pb-2">Reject?</th></tr></thead>
               <tbody className="divide-y divide-ink-100">
                 {lines.map((l) => (
                   <tr key={l.key}>
-                    <td className="py-2.5 pr-3 text-ink-800">{l.label}</td>
-                    <td className="py-2.5 pr-3 text-right tabular-nums">{formatMoney(l.value, c.currency)}</td>
-                    <td className="py-2.5 pr-3"><Badge tone={l.tier === "high" ? "danger" : l.tier === "medium" ? "warning" : "neutral"}>{l.tier}</Badge></td>
-                    <td className="py-2.5 pr-3">
+                    <td className="py-2.5 pe-3 text-ink-800">{l.label}</td>
+                    <td className="py-2.5 pe-3 text-end tabular-nums">{formatMoney(l.value, c.currency)}</td>
+                    <td className="py-2.5 pe-3"><Badge tone={l.tier === "high" ? "danger" : l.tier === "medium" ? "warning" : "neutral"}>{l.tier}</Badge></td>
+                    <td className="py-2.5 pe-3">
                       {l.tier === "low" ? <span className="text-xs text-ink-400">Declaration only</span> : l.files.length === 0 ? <span className="text-xs font-semibold text-danger-500">Missing</span> : (
                         <span className="flex flex-wrap gap-1.5">
                           {l.files.map((f) => <a key={f.id} href={f.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md bg-ink-50 px-2 py-1 text-xs ring-1 ring-ink-200 hover:bg-ink-100"><FileImage className="size-3.5" aria-hidden />{f.evidenceType.replace("_", " ")}<ExternalLink className="size-3" aria-hidden /></a>)}
@@ -95,7 +95,7 @@ export function ReviewQueue({ items }: { items: QueueItem[] }) {
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button loading={busy === `${c.id}:approve`} disabled={!!busy} icon={<ShieldCheck className="size-4" aria-hidden />} onClick={() => decide(c.id, "approve")}>Approve & verify evidence</Button>
               <Button variant="outline-light" loading={busy === `${c.id}:reject`} disabled={!!busy || (notes[c.id] ?? "").trim().length < 10} onClick={() => decide(c.id, "reject")}>Send back with note</Button>
-              <Link href={`/c/${c.id}`} className="ml-auto text-sm font-semibold text-ink-600 hover:text-ink-950">Preview public page →</Link>
+              <Link href={`/c/${c.id}`} className="ms-auto text-sm font-semibold text-ink-600 hover:text-ink-950">Preview public page →</Link>
             </div>
           </Panel>
         );

@@ -21,8 +21,8 @@ export function ProductCard({ product, showBusiness = true }: { product: Product
         ) : (
           <div className="grid size-full place-items-center"><Package className="size-8 text-ink-500" aria-hidden /></div>
         )}
-        {product.price?.onSale && <span className="absolute top-2 left-2 rounded-md bg-volt-400 px-2 py-0.5 text-[11px] font-bold text-ink-950">−{product.price.maxDiscountPct}%</span>}
-        {product.availability.reason === "out_of_stock" && <span className="absolute top-2 right-2 rounded-md bg-ink-950/80 px-2 py-0.5 text-[11px] font-semibold text-white">Sold out</span>}
+        {product.price?.onSale && <span className="absolute top-2 start-2 rounded-md bg-volt-400 px-2 py-0.5 text-[11px] font-bold text-ink-950">−{product.price.maxDiscountPct}%</span>}
+        {product.availability.reason === "out_of_stock" && <span className="absolute top-2 end-2 rounded-md bg-ink-950/80 px-2 py-0.5 text-[11px] font-semibold text-white">Sold out</span>}
       </div>
       <div className="p-3.5">
         {showBusiness && <p className="truncate text-xs text-ink-400">{product.business.name}</p>}

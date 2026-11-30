@@ -8,10 +8,12 @@ const ITEMS = [
   { href: "/admin/moderation", label: "Moderation" },
   { href: "/admin/appeals", label: "Appeals" },
   { href: "/admin/verification", label: "Verification" },
+  { href: "/admin/support", label: "Support" },
   { href: "/admin/ads", label: "Ads review" },
   { href: "/admin/competitions", label: "Competitions" },
   { href: "/admin/fulfillment", label: "Prize fulfilment" },
   { href: "/admin/policies", label: "Country policy" },
+  { href: "/admin/flags", label: "Feature flags" },
 ];
 
 export function AdminNav() {

@@ -1,11 +1,11 @@
 import {
-  appeals, businessMembers, businesses, countries, countryPolicies, enforcementActions, moderationCases, userProfiles, users,
+  appeals, businessMembers, businessVerifications, businesses, countries, countryPolicies, enforcementActions, moderationCases, userProfiles, users,
 } from "@vybe/db";
 import {
   ACTIONS_FOR, appealDecisionSchema, appealSchema, canAppeal, casePriority, decisionSchema, MODERATION_TARGETS, POLICY_FEATURE_KEYS, POLICY_FEATURES,
-  policyUpdateSchema, STRIKE_ACTIONS, verificationDecisionSchema, type ModerationTarget,
+  policyUpdateSchema, STRIKE_ACTIONS, type ModerationTarget,
 } from "@vybe/domain";
-import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { audit } from "../../lib/audit";
 import { conflict, forbidden, invalid, notFound } from "../../lib/errors";
@@ -48,7 +48,7 @@ export const trustRoutes: ModulePlugin = async (app, { db }) => {
     items.sort((a, b) => b.priority - a.priority || a.firstReportedAt.getTime() - b.firstReportedAt.getTime());
     const [counts] = await db.select({ open: sql<number>`count(distinct (${moderationCases.targetType}, ${moderationCases.targetId})) filter (where ${moderationCases.status} in ('open','in_review'))::int` }).from(moderationCases);
     const [ap] = await db.select({ n: sql<number>`count(*)::int` }).from(appeals).where(eq(appeals.status, "open"));
-    const [vf] = await db.select({ n: sql<number>`count(*)::int` }).from(businesses).where(eq(businesses.verificationStatus, "pending"));
+    const [vf] = await db.select({ n: sql<number>`count(*)::int` }).from(businessVerifications).where(and(eq(businessVerifications.status, "pending"), ne(businessVerifications.method, "email_code")));
     return { data: items.slice(0, 100), counts: { open: counts?.open ?? 0, appeals: ap?.n ?? 0, verification: vf?.n ?? 0 } };
   });
 
@@ -170,36 +170,7 @@ export const trustRoutes: ModulePlugin = async (app, { db }) => {
     return { status: req.body.outcome };
   });
 
-  // ───────────── Business verification ─────────────
-
-  app.post("/businesses/:id/verification-request", { schema: { tags: ["trust"], params: idParam } }, async (req) => {
-    const access = await requireBusinessAccess(db, req, req.params.id, "business.settings.manage");
-    if (access.business.verificationStatus === "verified" || access.business.verificationStatus === "pending") throw conflict("Verification is already " + access.business.verificationStatus + ".");
-    await db.update(businesses).set({ verificationStatus: "pending" }).where(eq(businesses.id, access.businessId));
-    await audit(db, req, { action: "business.verification_requested", targetType: "business", targetId: access.businessId, businessId: access.businessId });
-    return { verificationStatus: "pending" };
-  });
-
-  app.get("/admin/verification", { schema: { tags: ["trust"] } }, async (req) => {
-    requireStaff(req);
-    const rows = await db.select({ b: businesses, owner: userProfiles.displayName }).from(businesses).innerJoin(userProfiles, eq(userProfiles.userId, businesses.ownerUserId))
-      .where(eq(businesses.verificationStatus, "pending")).orderBy(asc(businesses.updatedAt));
-    return { data: rows.map(({ b, owner }) => ({ id: b.id, name: b.name, slug: b.slug, country: b.country, websiteUrl: b.websiteUrl, contactEmail: b.contactEmail, createdAt: b.createdAt, owner })) };
-  });
-
-  app.post("/admin/businesses/:id/verification", { schema: { tags: ["trust"], params: idParam, body: verificationDecisionSchema } }, async (req) => {
-    requireStaff(req);
-    const [b] = await db.select().from(businesses).where(eq(businesses.id, req.params.id)).limit(1);
-    if (!b) throw notFound("Business");
-    if (b.verificationStatus !== "pending") throw conflict("This business isn't waiting for verification.");
-    await db.update(businesses).set({ verificationStatus: req.body.decision }).where(eq(businesses.id, b.id));
-    await audit(db, req, { action: `business.verification_${req.body.decision}`, targetType: "business", targetId: b.id, businessId: b.id, metadata: { note: req.body.note } });
-    await notify(db, [b.ownerUserId], {
-      type: "business.verification", title: req.body.decision === "verified" ? `${b.name} is now verified` : `${b.name} wasn't verified`, body: req.body.note,
-      link: `/studio/${b.id}/profile`, dedupeKey: `verification:${b.id}:${Date.now()}`,
-    });
-    return { verificationStatus: req.body.decision };
-  });
+  // Business verification moved to modules/verification.ts (levels, X1).
 
   // ───────────── Policy engine (country × feature, versioned) ─────────────
 

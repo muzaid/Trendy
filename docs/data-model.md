@@ -43,3 +43,20 @@ Key constraints: case-insensitive unique email, handle and slug (functional inde
 | ~~M7~~ ✅ | `enforcement_actions` (immutable; strike, automatic, reversal), `appeals` (one per action), `user_mfa` (encrypted TOTP secret, hashed recovery codes, last step), `mfa_challenges`, `stories` + `story_views`, `live_events` + `live_messages` + `live_timeouts` + `live_presence`, `ad_campaigns` (budget, spend in milli-minor units) + `ad_impressions` (per viewer per day) + `ad_daily`; `sessions.mfa_verified_at`; `moderation_cases.enforcement_id`; policy rows for `stories`, `live`, `ads` — migration `0006_trust_and_safety` |
 
 Idempotency for reward issuance and fulfilment relies on unique constraints (`competition_awards` per competition/user/kind, `fulfillment_cases.award_id`, `carrier_events.event_id`, `notifications(user_id, dedupe_key)`), the ledger check constraint, and optimistic status guards on every case transition. See [fulfillment.md](fulfillment.md).
+
+
+## Expansion X1 (migration `0007_x1_foundations`)
+
+Additive only: new tables and nullable/defaulted columns. Rollback SQL: [expansion/rollback-0007.sql](expansion/rollback-0007.sql).
+
+| Table / column | Purpose |
+|---|---|
+| `feature_flags` | Overrides for code-defined flags (`FEATURE_FLAGS` in `@vybe/domain`): state, percentage, countries, reason, who changed it |
+| `ledger_entries` | Append-only points and money-owed ledger. Unique `(ledger, idempotency_key)` makes postings retry-safe; balances are sums. Debits take an advisory lock per account and check the balance in the same transaction |
+| `support_cases`, `support_case_events` | One case model (reference like VB-7K3Q9P, category, responsibility business/platform, typed link, response deadline, assignment). Events are immutable history; internal notes flagged |
+| `business_verifications` | One row per check: level, status, method, private details and documents, reviewer, expiry. One pending request per business and level (partial unique index). `businesses.verification_status` stays as a summary kept in sync ("verified" = active registration check) |
+| `translations`, `translation_reports` | Machine translations keyed by source and a hash of the source text (edits invalidate). Originals are never changed |
+| `products.kind`, `duration_minutes`, `service_location`, `fulfillment_options`, `pickup_note`, `tags` | Services in the catalog and product fulfilment details |
+| `users.time_zone` | Preferred time zone (`users.locale` already existed) |
+
+Data step: businesses verified before X1 get a registration-level check (method `legacy_manual_review`, valid one year from the migration).

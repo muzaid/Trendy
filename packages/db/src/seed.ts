@@ -20,6 +20,7 @@ import { seedCompetitions } from "./seed-competitions";
 import { seedFulfillment } from "./seed-fulfillment";
 import { seedMessaging } from "./seed-messaging";
 import { seedTrust } from "./seed-trust";
+import { seedX1 } from "./seed-x1";
 
 export const DEMO_PASSWORD = "VybeDemo2026!";
 
@@ -196,6 +197,7 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
     await seedFulfillment(db, log);
     await seedMessaging(db, userIds, log);
     await seedTrust(db, userIds, log);
+    await seedX1(db, userIds, log);
   }
 }
 

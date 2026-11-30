@@ -9,6 +9,7 @@ import { TrackView } from "@/components/product/track-view";
 import { VideoTile } from "@/components/video/video-tile";
 import { serverApi, ServerApiError } from "@/lib/server";
 import type { ProductDto, VideoDto } from "@/lib/types";
+import { TranslateToggle } from "@/components/i18n/translate";
 import { BuyPanel } from "./buy-panel";
 import { Gallery } from "./gallery";
 
@@ -52,15 +53,20 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <BuyPanel product={p} preview={!!preview} />
           {p.description && (
             <section className="mt-8 border-t border-white/10 pt-6">
-              <h2 className="font-display text-lg font-semibold">About this product</h2>
+              <h2 className="font-display text-lg font-semibold">About this {p.kind === "service" ? "service" : "product"}</h2>
               <p className="mt-2 leading-relaxed whitespace-pre-line text-ink-200">{p.description}</p>
+              <TranslateToggle sourceType="product_description" sourceId={p.id} className="mt-2" />
             </section>
           )}
           <dl className="mt-6 grid gap-4 border-t border-white/10 pt-6 text-sm sm:grid-cols-2">
-            <div><dt className="text-ink-400">Delivery</dt><dd className="mt-0.5 text-ink-100">{p.deliveryEstimate ?? "See merchant site"}</dd></div>
-            <div><dt className="text-ink-400">Returns</dt><dd className="mt-0.5 text-ink-100">{p.returnsPolicy ?? "See merchant site"}</dd></div>
-            <div className="sm:col-span-2"><dt className="text-ink-400">Sold by</dt><dd className="mt-0.5 text-ink-100">{p.business.name}. You&apos;ll complete your purchase on their website; VYBE doesn&apos;t process payment for this item.</dd></div>
+            {p.kind !== "service" && <><div><dt className="text-ink-400">Delivery</dt><dd className="mt-0.5 text-ink-100">{p.deliveryEstimate ?? "See merchant site"}</dd></div>
+            <div><dt className="text-ink-400">Returns</dt><dd className="mt-0.5 text-ink-100">{p.returnsPolicy ?? "See merchant site"}</dd></div></>}
+            <div className="sm:col-span-2"><dt className="text-ink-400">Sold by</dt><dd className="mt-0.5 text-ink-100">{p.business.name}. {p.kind === "service" ? "You arrange and pay for this service directly with the business" : "You'll complete your purchase on their website"}; VYBE doesn&apos;t process payment for this item.</dd></div>
           </dl>
+          <p className="mt-6 text-sm text-ink-400">
+            Problem with an {p.kind === "service" ? "appointment" : "order"} from {p.business.name}?{" "}
+            <Link href={`/support?new=${p.kind === "service" ? "booking" : "order"}&product=${p.id}&title=${encodeURIComponent(p.title)}`} className="font-semibold text-ink-100 underline hover:text-white">Report a problem</Link>
+          </p>
         </div>
       </div>
 

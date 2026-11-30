@@ -116,3 +116,14 @@
   60% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -80%) scale(0.9); }
 }
+
+/* X1: Arabic-script interface (Arabic, Urdu). Latin text inside still uses Inter. */
+html:lang(ar), html:lang(ur) {
+  --font-sans: var(--font-arabic), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-arabic), var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Mirror directional icons in right-to-left layouts. */
+[dir="rtl"] :is(.lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-right, .lucide-arrow-left, .lucide-arrow-up-right, .lucide-chevrons-right, .lucide-chevrons-left) {
+  transform: scaleX(-1);
+}

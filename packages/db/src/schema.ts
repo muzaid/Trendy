@@ -36,6 +36,8 @@ export const users = pgTable(
     ageAssurance: text("age_assurance").notNull().default("self_declared"),
     country: text("country").notNull(),
     locale: text("locale").notNull().default("en"),
+    /** IANA time zone chosen by the person (null = use the browser's). */
+    timeZone: text("time_zone"),
     status: userStatus("status").notNull().default("active"),
     platformRole: platformRole("platform_role").notNull().default("user"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
@@ -400,6 +402,16 @@ export const products = pgTable(
     minPriceMinor: integer("min_price_minor"),
     maxPriceMinor: integer("max_price_minor"),
     onSale: boolean("on_sale").notNull().default(false),
+    /** X1: catalog items are products or services. */
+    kind: text("kind").notNull().default("product"), // product | service
+    /** Services: length of one appointment or session, in minutes. */
+    durationMinutes: integer("duration_minutes"),
+    /** Services: where it happens. */
+    serviceLocation: text("service_location"), // at_business | at_customer | online
+    /** Products: how buyers receive it. Empty = not specified (items created before X1). */
+    fulfillmentOptions: text("fulfillment_options").array().notNull().default(sql`'{}'::text[]`),
+    pickupNote: text("pickup_note"),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
     ...timestamps,
   },
   (t) => [index("products_business_idx").on(t.businessId, t.status), index("products_category_idx").on(t.categoryId, t.status)],
@@ -1286,3 +1298,158 @@ export type EnforcementAction = typeof enforcementActions.$inferSelect;
 export type LiveEvent = typeof liveEvents.$inferSelect;
 export type AdCampaign = typeof adCampaigns.$inferSelect;
 export type Story = typeof stories.$inferSelect;
+
+// ───────────────────────── Expansion X1: foundations ─────────────────────────
+
+/**
+ * Feature flags. Defaults live in code (@vybe/domain FEATURE_FLAGS); a row overrides the default.
+ * Country and age availability is still decided by the country policy engine.
+ */
+export const featureFlags = pgTable("feature_flags", {
+  key: text("key").primaryKey(),
+  /** off | staff | on | percentage */
+  state: text("state").notNull(),
+  percentage: integer("percentage").notNull().default(0),
+  /** Null = all countries. */
+  countries: text("countries").array(),
+  reason: text("reason").notNull(),
+  updatedBy: uuid("updated_by").references(() => users.id),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [check("feature_flags_percentage_ck", sql`${t.percentage} between 0 and 100`)]);
+
+/**
+ * Append-only ledger for points and money owed (loyalty points, creator earnings, commissions).
+ * Balances are always sums of entries; corrections are new entries, never updates.
+ * `idempotencyKey` makes every posting safe to retry.
+ */
+export const ledgerEntries = pgTable("ledger_entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** loyalty_points | creator_earnings | affiliate_commissions | … */
+  ledger: text("ledger").notNull(),
+  /** user | business */
+  accountType: text("account_type").notNull(),
+  accountId: uuid("account_id").notNull(),
+  /** Optional partition, e.g. the business whose loyalty program the points belong to. */
+  scopeId: uuid("scope_id"),
+  /** ISO currency, or "PTS" for points. */
+  unit: text("unit").notNull(),
+  /** Signed amount in minor units (or points). */
+  amount: bigint("amount", { mode: "number" }).notNull(),
+  /** available | pending | held */
+  bucket: text("bucket").notNull().default("available"),
+  kind: text("kind").notNull(),
+  referenceType: text("reference_type"),
+  referenceId: text("reference_id"),
+  memo: text("memo"),
+  idempotencyKey: text("idempotency_key").notNull(),
+  createdBy: uuid("created_by").references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("ledger_entries_idem_uq").on(t.ledger, t.idempotencyKey),
+  index("ledger_entries_account_idx").on(t.ledger, t.accountType, t.accountId, t.scopeId),
+]);
+
+/** Support & Dispute Center: one case model for orders, bookings, campaigns, competitions, prizes, accounts and safety. */
+export const supportCases = pgTable("support_cases", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Human-friendly case ID shown to people, e.g. VB-7K3Q9P. */
+  reference: text("reference").notNull(),
+  openedBy: uuid("opened_by").notNull().references(() => users.id),
+  category: text("category").notNull(),
+  subject: text("subject").notNull(),
+  status: text("status").notNull().default("open"),
+  /** Who is expected to resolve it: business (its goods, services, prizes) or platform (accounts, safety, VYBE features). */
+  responsibility: text("responsibility").notNull(),
+  businessId: uuid("business_id").references(() => businesses.id),
+  /** Typed link to what the case is about. */
+  linkType: text("link_type"),
+  linkId: uuid("link_id"),
+  priority: integer("priority").notNull().default(0),
+  respondBy: timestamp("respond_by", { withTimezone: true }),
+  assignedTo: uuid("assigned_to").references(() => users.id),
+  escalatedAt: timestamp("escalated_at", { withTimezone: true }),
+  resolution: text("resolution"),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  ...timestamps,
+}, (t) => [
+  uniqueIndex("support_cases_reference_uq").on(t.reference),
+  index("support_cases_opener_idx").on(t.openedBy, t.updatedAt),
+  index("support_cases_business_idx").on(t.businessId, t.status),
+  index("support_cases_status_idx").on(t.status, t.respondBy),
+]);
+
+export const supportCaseEvents = pgTable("support_case_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  caseId: uuid("case_id").notNull().references(() => supportCases.id, { onDelete: "cascade" }),
+  actorUserId: uuid("actor_user_id").references(() => users.id),
+  /** user | business | staff | system */
+  actorSide: text("actor_side").notNull(),
+  /** message | evidence | status | escalate | resolve | internal_note */
+  kind: text("kind").notNull(),
+  body: text("body"),
+  evidenceAssetId: uuid("evidence_asset_id").references(() => mediaAssets.id),
+  fromStatus: text("from_status"),
+  toStatus: text("to_status"),
+  /** Internal notes are visible to staff only. */
+  internal: boolean("internal").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("support_case_events_case_idx").on(t.caseId, t.createdAt)]);
+
+/** Business verification levels: each row is one check, with what was checked, how, and until when. */
+export const businessVerifications = pgTable("business_verifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  /** contact | identity | registration | campaign */
+  level: text("level").notNull(),
+  /** pending | verified | rejected | expired | revoked */
+  status: text("status").notNull().default("pending"),
+  /** email_code | manual_document_review | legacy_manual_review | vendor */
+  method: text("method").notNull(),
+  /** Submitted details (legal name, registration number, …). Never shown publicly. */
+  details: jsonb("details").$type<Record<string, string>>().notNull().default({}),
+  documentAssetIds: uuid("document_asset_ids").array().notNull().default(sql`'{}'::uuid[]`),
+  /** HMAC of the emailed contact code (contact level only). */
+  codeHash: text("code_hash"),
+  codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }),
+  codeAttempts: integer("code_attempts").notNull().default(0),
+  requestedBy: uuid("requested_by").references(() => users.id),
+  reviewedBy: uuid("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  note: text("note"),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  ...timestamps,
+}, (t) => [
+  index("business_verifications_business_idx").on(t.businessId, t.level, t.status),
+  // At most one open request per business and level.
+  uniqueIndex("business_verifications_pending_uq").on(t.businessId, t.level).where(sql`${t.status} = 'pending'`),
+]);
+
+/** Translations of user content. The source text is never changed; machine output is always labelled. */
+export const translations = pgTable("translations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  sourceType: text("source_type").notNull(),
+  sourceId: uuid("source_id").notNull(),
+  /** sha256 of the source text, so edits invalidate old translations. */
+  sourceHash: text("source_hash").notNull(),
+  sourceLang: text("source_lang"),
+  targetLang: text("target_lang").notNull(),
+  text: text("text").notNull(),
+  provider: text("provider").notNull(),
+  machine: boolean("machine").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("translations_source_uq").on(t.sourceType, t.sourceId, t.targetLang, t.sourceHash)]);
+
+export const translationReports = pgTable("translation_reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  translationId: uuid("translation_id").notNull().references(() => translations.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id),
+  suggestion: text("suggestion"),
+  reason: text("reason").notNull(),
+  status: text("status").notNull().default("open"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("translation_reports_user_uq").on(t.translationId, t.userId)]);
+
+export type SupportCase = typeof supportCases.$inferSelect;
+export type BusinessVerification = typeof businessVerifications.$inferSelect;
+export type LedgerEntry = typeof ledgerEntries.$inferSelect;

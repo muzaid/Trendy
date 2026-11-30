@@ -80,8 +80,8 @@ export function SignupForm({ categories, countries, next }: { categories: Catego
           <div id="f-handle"><Field label="Handle" error={errors.handle} hint="Your public @name. Letters, numbers, dots and underscores.">
             {(p) => (
               <div className="relative">
-                <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-400">@</span>
-                <Input {...p} autoComplete="username" value={v.handle} onChange={(e) => set("handle", e.target.value.toLowerCase())} invalid={!!errors.handle} className="pl-8" placeholder="amira.k" />
+                <span className="pointer-events-none absolute top-1/2 start-4 -translate-y-1/2 text-ink-400">@</span>
+                <Input {...p} autoComplete="username" value={v.handle} onChange={(e) => set("handle", e.target.value.toLowerCase())} invalid={!!errors.handle} className="ps-8" placeholder="amira.k" />
               </div>
             )}
           </Field></div>

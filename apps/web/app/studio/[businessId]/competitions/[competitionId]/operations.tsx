@@ -81,7 +81,7 @@ export function Operations({ data }: { data: ManageData }) {
       {c.status === "review_pending" && (
         <Alert kind="info" title="Waiting for VYBE review">
           We&apos;re checking the evidence for your higher-value prizes. You&apos;ll be able to make changes again if you withdraw it from review.
-          {data.permissions.canManage && <Button size="sm" variant="outline-light" className="ml-3" loading={busy === "withdraw"} onClick={() => act("withdraw", () => api(`/competitions/${c.id}/withdraw-review`, { method: "POST" }), "Back to draft")}>Withdraw from review</Button>}
+          {data.permissions.canManage && <Button size="sm" variant="outline-light" className="ms-3" loading={busy === "withdraw"} onClick={() => act("withdraw", () => api(`/competitions/${c.id}/withdraw-review`, { method: "POST" }), "Back to draft")}>Withdraw from review</Button>}
         </Alert>
       )}
       {c.status === "cancelled" && <Alert kind="danger" title="Cancelled">{c.cancelReason}</Alert>}

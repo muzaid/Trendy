@@ -121,12 +121,12 @@ function StoryViewer({ groups, start, signedIn, onClose, onSeen }: { groups: Sto
               <span className="truncate text-sm font-semibold text-white">{g.business.name}</span>
             </Link>
             <span className="text-xs text-white/70">{relativeTime(s.createdAt)}</span>
-            <button onPointerDown={(e) => e.stopPropagation()} onClick={() => setReport(true)} className="ml-auto rounded-full p-1.5 text-white/80 hover:bg-white/10" aria-label="Report this story"><Flag className="size-4" /></button>
+            <button onPointerDown={(e) => e.stopPropagation()} onClick={() => setReport(true)} className="ms-auto rounded-full p-1.5 text-white/80 hover:bg-white/10" aria-label="Report this story"><Flag className="size-4" /></button>
             <button onPointerDown={(e) => e.stopPropagation()} onClick={onClose} className="rounded-full p-1.5 text-white hover:bg-white/10" aria-label="Close stories"><X className="size-5" /></button>
           </div>
         </div>
-        <button className="absolute inset-y-16 left-0 w-1/3" aria-label="Previous story" onClick={prev}><ChevronLeft className="sr-only" /></button>
-        <button className="absolute inset-y-16 right-0 w-1/3" aria-label="Next story" onClick={next}><ChevronRight className="sr-only" /></button>
+        <button className="absolute inset-y-16 start-0 w-1/3" aria-label="Previous story" onClick={prev}><ChevronLeft className="sr-only" /></button>
+        <button className="absolute inset-y-16 end-0 w-1/3" aria-label="Next story" onClick={next}><ChevronRight className="sr-only" /></button>
         <div className="absolute inset-x-0 bottom-0 space-y-3 bg-gradient-to-t from-black/80 to-transparent p-4 pt-16">
           {s.caption && <p className="text-[15px] font-medium text-white">{s.caption}</p>}
           {s.sticker && (

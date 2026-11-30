@@ -45,14 +45,14 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
       <StoriesRail signedIn={!!me} className="mb-6" />
       <form action="/discover" role="search" className="relative">
         <label htmlFor="q" className="sr-only">Search VYBE</label>
-        <Search className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-ink-400" aria-hidden />
+        <Search className="pointer-events-none absolute top-1/2 start-5 size-5 -translate-y-1/2 text-ink-400" aria-hidden />
         <input
           id="q" name="q" defaultValue={q} maxLength={80} autoComplete="off"
           placeholder="Search businesses, videos and #hashtags"
-          className="h-14 w-full rounded-full bg-white/[0.04] pr-32 pl-13 text-[15px] ring-1 ring-white/10 outline-none placeholder:text-ink-400 focus:ring-2 focus:ring-volt-400"
+          className="h-14 w-full rounded-full bg-white/[0.04] pe-32 ps-13 text-[15px] ring-1 ring-white/10 outline-none placeholder:text-ink-400 focus:ring-2 focus:ring-volt-400"
         />
         {category && <input type="hidden" name="category" value={category} />}
-        <button className="absolute top-2 right-2 h-10 rounded-full bg-volt-400 px-5 text-sm font-semibold text-ink-950 hover:bg-volt-300">Search</button>
+        <button className="absolute top-2 end-2 h-10 rounded-full bg-volt-400 px-5 text-sm font-semibold text-ink-950 hover:bg-volt-300">Search</button>
       </form>
 
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" aria-label="Filter by category">
@@ -145,7 +145,7 @@ async function Explore({ category }: { category?: string }) {
 function HashtagChip({ tag, videos }: { tag: string; videos: number }) {
   return (
     <li>
-      <Link href={`/discover?q=${encodeURIComponent(`#${tag}`)}&type=videos`} className="flex items-center gap-2 rounded-full bg-white/[0.04] py-2 pr-4 pl-2 ring-1 ring-white/10 hover:ring-volt-400/50">
+      <Link href={`/discover?q=${encodeURIComponent(`#${tag}`)}&type=videos`} className="flex items-center gap-2 rounded-full bg-white/[0.04] py-2 pe-4 ps-2 ring-1 ring-white/10 hover:ring-volt-400/50">
         <span className="grid size-7 place-items-center rounded-full bg-volt-400/15 text-volt-400"><Hash className="size-3.5" aria-hidden /></span>
         <span className="text-sm font-semibold">{tag}</span>
         <span className="text-xs text-ink-400">{compact(videos)} video{videos === 1 ? "" : "s"}</span>

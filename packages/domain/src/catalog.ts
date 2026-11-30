@@ -36,6 +36,12 @@ export function formatMoney(minor: number, currency: string, locale = "en"): str
 // ───────────────────────────── Products ─────────────────────────────
 
 export const PRODUCT_STATUSES = ["draft", "active", "archived"] as const;
+export const CATALOG_KINDS = ["product", "service"] as const;
+export type CatalogKind = (typeof CATALOG_KINDS)[number];
+export const SERVICE_LOCATIONS = ["at_business", "at_customer", "online"] as const;
+export const SERVICE_LOCATION_LABELS: Record<(typeof SERVICE_LOCATIONS)[number], string> = { at_business: "At the business", at_customer: "At your location", online: "Online" };
+export const FULFILLMENT_OPTIONS = ["shipping", "pickup", "digital"] as const;
+export const FULFILLMENT_OPTION_LABELS: Record<(typeof FULFILLMENT_OPTIONS)[number], string> = { shipping: "Shipping", pickup: "Pickup", digital: "Digital delivery" };
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 
 export interface VariantLike { priceMinor: number; compareAtMinor: number | null; inventory: number | null; status?: string }
@@ -59,8 +65,10 @@ export function inStock(variants: VariantLike[]) {
  * Can a viewer in `country` buy this product? Null shipping list = ships everywhere the platform operates.
  * Returns a reason so the UI can explain *why* it isn't available.
  */
-export function availabilityFor(product: { shipsTo: string[] | null; status: string }, variants: VariantLike[], country: string | null) {
+export function availabilityFor(product: { shipsTo: string[] | null; status: string; kind?: string; serviceLocation?: string | null }, variants: VariantLike[], country: string | null) {
   if (product.status !== "active") return { available: false as const, reason: "unavailable" as const };
+  // Services aren't shipped or stocked; availability is about the business's calendar (bookings arrive in X2).
+  if (product.kind === "service") return { available: true as const, reason: null };
   if (!inStock(variants)) return { available: false as const, reason: "out_of_stock" as const };
   if (product.shipsTo && country && !product.shipsTo.includes(country)) return { available: false as const, reason: "not_shipping_to_country" as const };
   return { available: true as const, reason: null };
@@ -91,7 +99,27 @@ const productBase = z.object({
   returnsPolicy: z.string().trim().max(1000).nullable().optional(),
   imageAssetIds: z.array(z.string().uuid()).max(8, "Up to 8 images").default([]),
   status: z.enum(["draft", "active"]).default("draft"),
+  kind: z.enum(CATALOG_KINDS).default("product"),
+  durationMinutes: z.number().int().min(5, "At least 5 minutes").max(24 * 60, "Up to 24 hours").nullable().optional(),
+  serviceLocation: z.enum(SERVICE_LOCATIONS).nullable().optional(),
+  fulfillmentOptions: z.array(z.enum(FULFILLMENT_OPTIONS)).max(3).optional(),
+  pickupNote: z.string().trim().max(200).nullable().optional(),
+  tags: z.array(z.string().trim().toLowerCase().min(1).max(30).regex(/^[\p{L}\p{N} &'-]+$/u, "Tags use letters, numbers, spaces and - only")).max(10, "Up to 10 tags").optional(),
 });
+
+/** Kind-specific rules shared by create and update (update checks the merged result on the server). */
+export function catalogKindIssues(p: { kind?: string; durationMinutes?: number | null; serviceLocation?: string | null; fulfillmentOptions?: string[]; shipsTo?: string[] | null; pickupNote?: string | null }) {
+  const issues: { path: string; message: string }[] = [];
+  if (p.kind === "service") {
+    if (!p.durationMinutes) issues.push({ path: "durationMinutes", message: "Services need a duration" });
+    if (!p.serviceLocation) issues.push({ path: "serviceLocation", message: "Choose where the service happens" });
+    if (p.fulfillmentOptions?.length) issues.push({ path: "fulfillmentOptions", message: "Services aren't shipped or picked up" });
+  } else {
+    if (p.durationMinutes || p.serviceLocation) issues.push({ path: "durationMinutes", message: "Only services have a duration and location" });
+    if (p.fulfillmentOptions?.includes("pickup") && !p.pickupNote) issues.push({ path: "pickupNote", message: "Tell buyers where and when to pick up" });
+  }
+  return issues;
+}
 
 function checkVariants(variants: VariantInput[], ctx: z.RefinementCtx) {
   const skus = new Set<string>();
@@ -109,7 +137,9 @@ export const createProductSchema = productBase
   .extend({ variants: z.array(variantInputSchema).min(1, "Add at least one option").max(50) })
   .superRefine((p, ctx) => {
     checkVariants(p.variants, ctx);
-    if (p.status === "active" && !p.checkoutUrl) ctx.addIssue({ code: "custom", path: ["checkoutUrl"], message: "Add a checkout link before publishing" });
+    for (const i of catalogKindIssues(p)) ctx.addIssue({ code: "custom", path: [i.path], message: i.message });
+    // Products sell on the merchant's site; services can be arranged by message (booking arrives in X2).
+    if (p.status === "active" && p.kind !== "service" && !p.checkoutUrl) ctx.addIssue({ code: "custom", path: ["checkoutUrl"], message: "Add a checkout link before publishing" });
   });
 export type CreateProductInput = z.input<typeof createProductSchema>;
 

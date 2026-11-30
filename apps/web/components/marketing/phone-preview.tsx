@@ -23,7 +23,7 @@ export function PhonePreview() {
             </span>
           </div>
 
-          <div className="absolute right-3 bottom-40 flex flex-col items-center gap-4 text-white">
+          <div className="absolute end-3 bottom-40 flex flex-col items-center gap-4 text-white">
             {[Heart, MessageCircle, Bookmark, Send].map((Icon, i) => (
               <span key={i} className="grid size-10 place-items-center rounded-full bg-black/25 backdrop-blur">
                 <Icon className="size-5" aria-hidden />

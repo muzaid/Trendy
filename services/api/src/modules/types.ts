@@ -7,6 +7,7 @@ import type { MediaProcessor } from "../media/processor";
 import type { MediaStorage } from "../media/storage";
 import type { EmailProvider } from "../email/provider";
 import type { LiveProvider } from "../live/provider";
+import type { TranslationProvider } from "../translation/provider";
 
 export interface AppServices {
   storage: MediaStorage;
@@ -14,6 +15,7 @@ export interface AppServices {
   moderation: ModerationProvider;
   email: EmailProvider;
   live: LiveProvider;
+  translation: TranslationProvider;
 }
 
 export interface ModuleOpts {

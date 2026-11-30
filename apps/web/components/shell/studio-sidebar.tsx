@@ -3,51 +3,59 @@
 import { ROLE_LABELS, type BusinessRole } from "@vybe/domain";
 import clsx from "clsx";
 import {
-  Activity, BadgeDollarSign, BarChart3, Building2, CircleDashed, ChevronsUpDown, Clapperboard, CreditCard, Gift, Inbox, LayoutDashboard, Megaphone, Package, Radio, Trophy, Users,
+  Activity, BadgeCheck, BadgeDollarSign, BarChart3, Building2, CircleDashed, ChevronsUpDown, Clapperboard, CreditCard, Gift, Inbox, LayoutDashboard, LifeBuoy, Megaphone, Package, Radio, Trophy, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
+import { useFlag, useT } from "@/components/i18n/provider";
+import type { MessageKey } from "@/lib/i18n";
+import type { FeatureFlagKey } from "@vybe/domain";
 import { NotificationBell } from "./notification-bell";
 
-interface Item { label: string; icon: typeof Activity; href?: string; milestone?: string }
+interface Item { label: MessageKey; icon: typeof Activity; href?: string; milestone?: string; flag?: FeatureFlagKey }
 
-const GROUPS: { title: string; items: Item[] }[] = [
+const GROUPS: { title: MessageKey; items: Item[] }[] = [
   {
-    title: "Workspace",
+    title: "studio.group.workspace",
     items: [
-      { label: "Overview", icon: LayoutDashboard, href: "" },
-      { label: "Business profile", icon: Building2, href: "/profile" },
-      { label: "Team & roles", icon: Users, href: "/team" },
-      { label: "Activity log", icon: Activity, href: "/activity" },
+      { label: "studio.overview", icon: LayoutDashboard, href: "" },
+      { label: "studio.profile", icon: Building2, href: "/profile" },
+      { label: "studio.verification", icon: BadgeCheck, href: "/verification", flag: "verification_levels" },
+      { label: "studio.team", icon: Users, href: "/team" },
+      { label: "studio.activity", icon: Activity, href: "/activity" },
     ],
   },
   {
-    title: "Grow",
+    title: "studio.group.grow",
     items: [
-      { label: "Content", icon: Clapperboard, href: "/content" },
-      { label: "Stories", icon: CircleDashed, href: "/stories" },
-      { label: "Products", icon: Package, href: "/products" },
-      { label: "Analytics", icon: BarChart3, href: "/analytics" },
-      { label: "Competitions", icon: Trophy, href: "/competitions" },
-      { label: "Prize fulfillment", icon: Gift, href: "/fulfillment" },
-      { label: "Ads", icon: BadgeDollarSign, href: "/ads" },
+      { label: "studio.content", icon: Clapperboard, href: "/content" },
+      { label: "studio.stories", icon: CircleDashed, href: "/stories" },
+      { label: "studio.products", icon: Package, href: "/products" },
+      { label: "studio.analytics", icon: BarChart3, href: "/analytics" },
+      { label: "studio.competitions", icon: Trophy, href: "/competitions" },
+      { label: "studio.fulfillment", icon: Gift, href: "/fulfillment" },
+      { label: "studio.ads", icon: BadgeDollarSign, href: "/ads" },
     ],
   },
   {
-    title: "Engage",
+    title: "studio.group.engage",
     items: [
-      { label: "Audience & broadcasts", icon: Megaphone, href: "/broadcasts" },
-      { label: "Inbox", icon: Inbox, href: "/inbox" },
-      { label: "Live events", icon: Radio, href: "/live" },
-      { label: "Billing", icon: CreditCard, href: "/billing" },
+      { label: "studio.broadcasts", icon: Megaphone, href: "/broadcasts" },
+      { label: "studio.inbox", icon: Inbox, href: "/inbox" },
+      { label: "studio.support", icon: LifeBuoy, href: "/support", flag: "support_center" },
+      { label: "studio.live", icon: Radio, href: "/live" },
+      { label: "studio.billing", icon: CreditCard, href: "/billing" },
     ],
   },
 ];
 
 export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { businessId: string; name: string; logoUrl: string | null; role: BusinessRole; multi: boolean }) {
   const path = usePathname();
+  const t = useT();
+  const flagOn = { support_center: useFlag("support_center"), verification_levels: useFlag("verification_levels") } as Partial<Record<FeatureFlagKey, boolean>>;
+  const visible = (it: Item) => !it.flag || flagOn[it.flag];
   const base = `/studio/${businessId}`;
 
   const link = (it: Item, compact = false) => {
@@ -61,7 +69,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
           className={clsx("flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2 text-sm text-ink-500", compact && "shrink-0")}
         >
           <Icon className="size-[18px]" aria-hidden />
-          <span className="flex-1">{it.label}</span>
+          <span className="flex-1">{t(it.label)}</span>
           <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[10px] font-bold text-ink-400">{it.milestone}</span>
           <span className="sr-only"> (not yet available)</span>
         </span>
@@ -81,7 +89,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
         )}
       >
         <Icon className="size-[18px]" aria-hidden />
-        {it.label}
+        {t(it.label)}
       </Link>
     );
   };
@@ -107,8 +115,8 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
         <nav className="mt-6 flex-1 space-y-6 overflow-y-auto" aria-label="Studio">
           {GROUPS.map((g) => (
             <div key={g.title}>
-              <p className="px-3 pb-2 text-[11px] font-bold tracking-[0.15em] text-ink-500 uppercase">{g.title}</p>
-              <div className="space-y-0.5">{g.items.map((it) => link(it))}</div>
+              <p className="px-3 pb-2 text-[11px] font-bold tracking-[0.15em] text-ink-500 uppercase">{t(g.title)}</p>
+              <div className="space-y-0.5">{g.items.filter(visible).map((it) => link(it))}</div>
             </div>
           ))}
         </nav>
@@ -121,7 +129,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
           <NotificationBell />
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3" aria-label="Studio">
-          {[...GROUPS[0]!.items, ...GROUPS[1]!.items, ...GROUPS[2]!.items.filter((i) => i.href !== undefined)].map((it) => link(it, true))}
+          {[...GROUPS[0]!.items, ...GROUPS[1]!.items, ...GROUPS[2]!.items.filter((i) => i.href !== undefined)].filter(visible).map((it) => link(it, true))}
         </nav>
       </div>
     </>

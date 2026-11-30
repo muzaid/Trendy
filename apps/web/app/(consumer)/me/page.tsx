@@ -36,7 +36,7 @@ export default async function MePage() {
         </div>
       )}
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-ink-800 to-ink-900 p-6 ring-1 ring-white/10 sm:p-10">
-        <div className="absolute -top-24 -right-24 size-72 rounded-full bg-volt-400/10 blur-3xl" aria-hidden />
+        <div className="absolute -top-24 -end-24 size-72 rounded-full bg-volt-400/10 blur-3xl" aria-hidden />
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
           <Avatar name={me.profile.displayName} src={me.profile.avatarUrl} size={96} />
           <div className="flex-1">
@@ -138,7 +138,7 @@ export default async function MePage() {
               <div key={v.id} className="relative">
                 <VideoTile video={v} showAuthor={false} />
                 {(v.status !== "published" || v.moderationStatus !== "approved" || v.visibility !== "public") && (
-                  <span className="absolute top-2 left-2 rounded-md bg-ink-950/80 px-1.5 py-0.5 text-[10px] font-bold text-gold-300 uppercase">
+                  <span className="absolute top-2 start-2 rounded-md bg-ink-950/80 px-1.5 py-0.5 text-[10px] font-bold text-gold-300 uppercase">
                     {v.status !== "published" ? v.status : v.moderationStatus !== "approved" ? "In review" : v.visibility}
                   </span>
                 )}

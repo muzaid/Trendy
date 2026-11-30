@@ -56,7 +56,7 @@ export function Mailbox() {
             <ul className="max-h-[75dvh] overflow-y-auto rounded-3xl bg-white ring-1 ring-ink-100">
               {data.map((m) => (
                 <li key={m.id}>
-                  <button onClick={() => setOpen(m.id)} className={clsx("w-full border-b border-ink-100 px-4 py-3 text-left hover:bg-ink-50", current?.id === m.id && "bg-volt-400/15")}>
+                  <button onClick={() => setOpen(m.id)} className={clsx("w-full border-b border-ink-100 px-4 py-3 text-start hover:bg-ink-50", current?.id === m.id && "bg-volt-400/15")}>
                     <span className="block truncate text-sm font-semibold text-ink-900">{m.subject}</span>
                     <span className="block truncate text-xs text-ink-500">to {m.to} · {m.tag}</span>
                     <span className="block text-xs text-ink-400"><LocalTime iso={m.sentAt} style="relative" /></span>

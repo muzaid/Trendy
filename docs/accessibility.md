@@ -41,3 +41,13 @@ Automated tools find roughly a third of issues. Before launch:
 - captions for business videos (upload accepts them later), and reduced-motion behaviour on the feed;
 - 200% zoom and 320 px width reflow;
 - the mobile app (`apps/mobile`), which hasn't been run yet.
+
+
+## Expansion X1
+
+Audited with axe (WCAG 2.1 A/AA), 0 violations after fixes:
+
+- **Pages:** Help & support (English and Arabic, right-to-left), a support case, Studio → Support cases and a case, Studio → Verification, a service product page, and the admin support queue, case, verification and feature flags pages.
+- **Fixed:** the "Verified" pill's contrast was 4.34:1, so its background is lighter.
+- **Right-to-left:** layout classes are logical (start/end), arrow icons mirror, and toggle knobs slide the right way.
+- **Still to check by hand:** a screen reader in Arabic and Urdu, and number formatting preferences (Western digits are used everywhere for now).

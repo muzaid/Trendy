@@ -2,7 +2,7 @@
 
 A global video-commerce, social and **competition** platform. Businesses publish short videos, showcase products and run competitions with ranked prizes **plus a guaranteed reward for every eligible participant** — with every prize tracked from reservation to delivery.
 
-> **Status: Milestones 1–8 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads; hardening, CI, staging artifacts, billing statements & mobile kickoff). See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
+> **Status: Milestones 1–8 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads; hardening, CI, staging artifacts, billing statements & mobile kickoff). **Expansion X1 (foundations) complete**; X2–X6 planned. See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
 
 ## Quick start
 
@@ -224,7 +224,32 @@ Full design: [docs/trust-and-safety.md](docs/trust-and-safety.md).
 - **Billing statements** (**Studio → Billing**): monthly ad spend per campaign and day. Marked "Not charged" because no payment provider is connected.
 - **Mobile app kickoff** (`apps/mobile`, Expo): feed, log in with two-step verification, and rewards. **Not installed or run yet**; see [apps/mobile/README.md](apps/mobile/README.md).
 
+## Expansion (25 approved additions)
+
+Planning: [docs/expansion/m0-assessment.md](docs/expansion/m0-assessment.md) · progress: [docs/expansion/checklist.md](docs/expansion/checklist.md).
+
+**X1 — foundations (done):**
+
+- **Feature flags** (`/admin/flags`): off, staff only, percentage rollout or on, optionally per country. Admin-only, audited.
+- **Support & Dispute Center** (`/support`, Studio → Support cases, `/admin/support`):
+  - case IDs, evidence photos, response deadlines;
+  - the business answers its own cases, customers can escalate to VYBE;
+  - internal staff notes.
+- **Business verification levels** (Studio → Verification, `/admin/verification`): contact, owner identity, registered business, and cleared for campaigns & prizes. Each says what it does and doesn't verify, and expires. Profiles list them.
+- **Services in the catalog:** duration, location, booking by message (online booking is X2); product pickup/shipping options and tags.
+- **Languages:**
+  - English, plus Arabic and Urdu (right-to-left) for the shell, settings and Support Center; other pages are still English;
+  - Arabic and Urdu are drafts pending professional review;
+  - time-zone preference;
+  - "See translation" on captions and descriptions.
+- **Ledger** for points and money owed (used from X2).
+- **End-to-end tests** with Playwright (`pnpm --filter @vybe/web e2e`).
+
 ## Mocked / not yet built (clearly labelled in the UI)
+
+- **Machine translation is mocked in development** and unavailable in production until a provider is chosen. Mock output is labelled "not a real translation".
+- **Verification is manual document review.** No automated identity or company-registry check yet; the verification page says so.
+
 
 - **Live video is mocked**: `MockLiveProvider` loops one of the business's videos and the room says "Simulated stream (mock provider)". Chat and safety tools are real. A real provider (Mux, IVS, Cloudflare Stream) plugs into `LiveProvider`.
 - **Ad billing is not connected to a payment provider**: monthly statements are calculated and shown in Studio → Billing, but nothing is charged. Pricing is a fixed CPM; auctions come later.

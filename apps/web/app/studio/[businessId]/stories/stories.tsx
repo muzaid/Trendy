@@ -88,7 +88,7 @@ export function StudioStories({ businessId, slug, data, canManage, products, com
                 <div className="relative aspect-[9/16] bg-ink-100">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={s.media.kind === "video" ? (s.media.posterUrl ?? s.media.url) : s.media.url} alt="" className="size-full object-cover" />
-                  <span className="absolute top-2 left-2">{s.status === "removed" ? <Badge tone="danger">Removed</Badge> : s.live ? <Badge tone="success">Live</Badge> : <Badge>Expired</Badge>}</span>
+                  <span className="absolute top-2 start-2">{s.status === "removed" ? <Badge tone="danger">Removed</Badge> : s.live ? <Badge tone="success">Live</Badge> : <Badge>Expired</Badge>}</span>
                 </div>
                 <div className="space-y-1 p-2.5 text-xs">
                   {s.caption && <p className="line-clamp-2 text-ink-800">{s.caption}</p>}

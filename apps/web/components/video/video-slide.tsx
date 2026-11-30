@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import { compact } from "@/lib/format";
 import type { VideoDto } from "@/lib/types";
+import { TranslateToggle } from "@/components/i18n/translate";
 import { useAuthGate } from "./auth-gate";
 import { ReportDialog } from "./report-dialog";
 
@@ -35,7 +36,7 @@ function Caption({ text, expanded, onToggle }: { text: string; expanded: boolean
         ),
       )}
       {text.length > 90 && (
-        <button onClick={onToggle} className="ml-1 font-semibold text-white/70 hover:text-white">{expanded ? "less" : "more"}</button>
+        <button onClick={onToggle} className="ms-1 font-semibold text-white/70 hover:text-white">{expanded ? "less" : "more"}</button>
       )}
     </p>
   );
@@ -228,12 +229,12 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
         {/* mute */}
-        <button onClick={cb.onToggleMute} className="absolute top-16 right-3 z-20 grid size-10 place-items-center rounded-full bg-black/30 text-white backdrop-blur md:top-4" aria-label={cb.muted ? "Unmute" : "Mute"}>
+        <button onClick={cb.onToggleMute} className="absolute top-16 end-3 z-20 grid size-10 place-items-center rounded-full bg-black/30 text-white backdrop-blur md:top-4" aria-label={cb.muted ? "Unmute" : "Mute"}>
           {cb.muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
         </button>
 
         {/* info */}
-        <div className="absolute inset-x-0 bottom-0 z-20 space-y-2.5 p-4 pr-20 md:pr-4">
+        <div className="absolute inset-x-0 bottom-0 z-20 space-y-2.5 p-4 pe-20 md:pe-4">
           <div className="flex items-center gap-2.5">
             {href ? (
               <Link href={href} onClick={adClick} className="flex min-w-0 items-center gap-2.5">
@@ -265,7 +266,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
           {v.competition && (
             <Link
               href={`/c/${v.competition.id}`}
-              className="inline-flex max-w-full items-center gap-2 rounded-full bg-black/45 py-1 pr-3 pl-1 text-[12.5px] text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-black/60"
+              className="inline-flex max-w-full items-center gap-2 rounded-full bg-black/45 py-1 pe-3 ps-1 text-[12.5px] text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-black/60"
             >
               <span className="grid size-6 shrink-0 place-items-center rounded-full bg-volt-400 text-ink-950"><Trophy className="size-3.5" aria-hidden /></span>
               <span className="truncate"><span className="font-semibold">Entry</span> · {v.competition.title}</span>
@@ -280,7 +281,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
                   key={p.id}
                   href={`/p/${p.id}`}
                   onClick={() => { adClick(); void fetch(`/api/v1/products/${p.id}/views`, { method: "POST", credentials: "same-origin", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ source: "video" }) }).catch(() => {}); }}
-                  className="flex max-w-[240px] shrink-0 items-center gap-2.5 rounded-xl bg-white/95 p-1.5 pr-3 text-ink-950 shadow-card transition hover:bg-white"
+                  className="flex max-w-[240px] shrink-0 items-center gap-2.5 rounded-xl bg-white/95 p-1.5 pe-3 text-ink-950 shadow-card transition hover:bg-white"
                 >
                   <span className="size-10 shrink-0 overflow-hidden rounded-lg bg-ink-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -298,13 +299,14 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
             </div>
           )}
           {v.caption && <Caption text={v.caption} expanded={expanded} onToggle={() => setExpanded((e) => !e)} />}
+          {v.caption && <TranslateToggle sourceType="video_caption" sourceId={v.id} />}
         </div>
 
         {/* progress */}
         <div className="absolute inset-x-0 bottom-0 z-20 h-0.5 bg-white/15" aria-hidden><div className="h-full bg-volt-400 transition-[width] duration-200 ease-linear" style={{ width: `${progress * 100}%` }} /></div>
 
         {/* actions (inside on mobile) */}
-        <div className="absolute right-3 bottom-24 z-20 flex flex-col items-center gap-4 md:hidden">
+        <div className="absolute end-3 bottom-24 z-20 flex flex-col items-center gap-4 md:hidden">
           {actions()}
         </div>
       </div>

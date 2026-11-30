@@ -100,7 +100,7 @@ export function LoginForm({ next, showDemo }: { next: string; showDemo: boolean 
                 <button
                   type="button"
                   onClick={() => { setEmail(d.email); setPassword("VybeDemo2026!"); }}
-                  className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm hover:bg-white/5"
+                  className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-start text-sm hover:bg-white/5"
                 >
                   <span className="text-ink-100">{d.email}</span>
                   <span className="text-xs text-ink-400">{d.who}</span>

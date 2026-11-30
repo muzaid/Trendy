@@ -80,7 +80,7 @@ export function EnterPanel({ detail }: { detail: CompetitionDetail }) {
         ) : !v.eligibility.eligible ? (
           <div>
             <p className="flex items-center gap-2 font-semibold"><Lock className="size-4 text-ink-400" aria-hidden />You can&apos;t enter this one</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-300">{v.eligibility.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul>
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-ink-300">{v.eligibility.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul>
           </div>
         ) : canAddMore ? (
           <ButtonLink href={`/c/${c.id}/enter`} size="lg" className="w-full">{live.length ? "Enter another video" : "Enter the competition"}</ButtonLink>

@@ -90,7 +90,7 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
                     {w.video ? <VideoTile video={w.video} showAuthor={false} className="rounded-none ring-0" /> : <div className="grid aspect-[9/16] place-items-center bg-gradient-to-b from-gold-400/20 to-transparent"><Trophy className="size-10 text-gold-400" aria-hidden /></div>}
                     <div className="p-4">
                       <p className="text-xs font-bold text-gold-300">{w.rank ? `${ordinal(w.rank)} place` : w.prize.awardName}</p>
-                      <p className="font-semibold">{w.winner ? w.winner.displayName : "Winner"}{w.isYou && <span className="ml-1.5 rounded bg-volt-400 px-1.5 text-[10px] font-bold text-ink-950">YOU</span>}</p>
+                      <p className="font-semibold">{w.winner ? w.winner.displayName : "Winner"}{w.isYou && <span className="ms-1.5 rounded bg-volt-400 px-1.5 text-[10px] font-bold text-ink-950">YOU</span>}</p>
                       {!w.winner && <p className="text-xs text-ink-400">Chose not to be named publicly</p>}
                       <p className="mt-1 text-sm text-ink-300">{w.prize.title}</p>
                     </div>
@@ -145,7 +145,7 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
                 <p className="text-ink-200">{c.business.name}&apos;s judges score every accepted entry on:</p>
                 <ul className="mt-3 space-y-2">
                   {c.rubric.map((r) => (
-                    <li key={r.key} className="flex items-center gap-3 text-sm"><span className="w-40 text-ink-100">{r.label}</span><span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-volt-400" style={{ width: `${r.weight}%` }} /></span><span className="w-10 text-right font-semibold text-ink-100">{r.weight}%</span></li>
+                    <li key={r.key} className="flex items-center gap-3 text-sm"><span className="w-40 text-ink-100">{r.label}</span><span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-volt-400" style={{ width: `${r.weight}%` }} /></span><span className="w-10 text-end font-semibold text-ink-100">{r.weight}%</span></li>
                   ))}
                 </ul>
               </>
@@ -182,8 +182,8 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
             </dl>
           </section>
           <details className="group rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
-            <summary className="flex cursor-pointer list-none items-center gap-2 font-display text-lg font-semibold"><ScrollText className="size-5 text-volt-400" aria-hidden />Official rules <span className="ml-auto text-xs font-normal text-ink-400">v{c.rulesVersion || "draft"}</span></summary>
-            <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-300">{c.officialRules.map((l, i) => <li key={i}>{l}</li>)}</ol>
+            <summary className="flex cursor-pointer list-none items-center gap-2 font-display text-lg font-semibold"><ScrollText className="size-5 text-volt-400" aria-hidden />Official rules <span className="ms-auto text-xs font-normal text-ink-400">v{c.rulesVersion || "draft"}</span></summary>
+            <ol className="mt-4 list-decimal space-y-2 ps-5 text-sm leading-relaxed text-ink-300">{c.officialRules.map((l, i) => <li key={i}>{l}</li>)}</ol>
           </details>
         </aside>
       </div>

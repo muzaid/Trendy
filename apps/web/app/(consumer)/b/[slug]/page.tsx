@@ -1,6 +1,6 @@
 import { getCountry } from "@vybe/domain";
 import clsx from "clsx";
-import { CalendarDays, Clapperboard, Globe, MapPin, Radio, Settings2, ShoppingBag, Trophy } from "lucide-react";
+import { CalendarDays, Clapperboard, Globe, MapPin, Radio, Settings2, ShoppingBag, Trophy, BadgeCheck } from "lucide-react";
 import { CompetitionCard } from "@/components/competition/competition-card";
 import type { CompetitionCard as CompetitionCardData } from "@/lib/competition-types";
 import { ProductCard } from "@/components/product/product-card";
@@ -170,11 +170,26 @@ export default async function BusinessProfile({ params, searchParams }: { params
           </section>
           <aside className="space-y-4 rounded-3xl bg-white/[0.02] p-6 text-sm ring-1 ring-white/10">
             <VerificationBadge status={b.verificationStatus} />
-            <p className="text-[13px] leading-relaxed text-ink-400">
-              {b.verificationStatus === "verified"
-                ? "VYBE has verified this business's identity. Verification is not an endorsement of its products."
-                : "This business has not completed identity verification yet."}
-            </p>
+            {b.verifications && b.verifications.length > 0 ? (
+              <div>
+                <h3 className="text-xs font-bold tracking-wide text-ink-400 uppercase">What VYBE checked</h3>
+                <ul className="mt-2 space-y-3">
+                  {b.verifications.map((v) => (
+                    <li key={v.level} className="flex gap-2">
+                      <BadgeCheck className="mt-0.5 size-4 shrink-0 text-success-500" aria-hidden />
+                      <span>
+                        <span className="font-semibold text-white">{v.label}</span>
+                        <span className="block text-[13px] leading-relaxed text-ink-300">{v.verifies}</span>
+                        <span className="block text-[12px] text-ink-400">Not checked: {v.doesNotVerify}{v.expiresAt && <> · valid until {new Date(v.expiresAt).toLocaleDateString("en", { month: "short", year: "numeric" })}</>}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-[12px] leading-relaxed text-ink-400">Verification isn&apos;t an endorsement of products or services.</p>
+              </div>
+            ) : (
+              <p className="text-[13px] leading-relaxed text-ink-400">This business hasn&apos;t completed any verification checks yet.</p>
+            )}
             <dl className="space-y-3 border-t border-white/10 pt-4 text-ink-200">
               {b.category && <div><dt className="sr-only">Category</dt><dd>{b.category.name}</dd></div>}
               <div className="flex items-center gap-2"><MapPin className="size-4 text-ink-400" aria-hidden /><dt className="sr-only">Country</dt><dd>{country?.name ?? b.country}</dd></div>

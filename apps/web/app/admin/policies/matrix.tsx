@@ -23,7 +23,7 @@ export function PolicyMatrix({ data }: { data: PolicyData }) {
   const [edit, setEdit] = useState<{ country: { code: string; name: string }; feature: PolicyData["features"][number]; cell: Cell | null } | null>(null);
   return (
     <Panel className="mt-6 !p-0 overflow-x-auto">
-      <table className="w-full min-w-[900px] text-left text-sm">
+      <table className="w-full min-w-[900px] text-start text-sm">
         <thead className="bg-ink-50 text-xs tracking-wide text-ink-500 uppercase">
           <tr><th className="px-4 py-3 font-semibold">Country</th>{data.features.map((f) => <th key={f.key} className="px-3 py-3 font-semibold" title={f.help}>{f.label}</th>)}</tr>
         </thead>
@@ -36,7 +36,7 @@ export function PolicyMatrix({ data }: { data: PolicyData }) {
                 return (
                   <td key={f.key} className="px-3 py-2">
                     <button onClick={() => setEdit({ country: c, feature: f, cell })}
-                      className={clsx("flex w-full flex-col items-start rounded-xl px-2.5 py-1.5 text-left ring-1 hover:ring-ink-300",
+                      className={clsx("flex w-full flex-col items-start rounded-xl px-2.5 py-1.5 text-start ring-1 hover:ring-ink-300",
                         !cell ? "bg-ink-50 text-ink-400 ring-ink-100" : cell.enabled ? "bg-success-50 text-success-500 ring-success-500/20" : "bg-danger-50 text-danger-500 ring-danger-500/20")}>
                       <span className="sr-only">{c.name}, {f.label}: </span>
                       <span className="font-semibold">{!cell ? "Not set" : cell.enabled ? "On" : "Off"}{cell?.minAge != null && ` · ${cell.minAge}+`}</span>

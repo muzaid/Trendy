@@ -74,7 +74,7 @@ export function StudioInbox({ businessId, view, list, thread, savedReplies, meId
             {v.label} <span className="tabular-nums opacity-70">{list.counts[v.key] ?? 0}</span>
           </Link>
         ))}
-        <Button size="sm" variant="outline-light" className="ml-auto" onClick={() => setManageReplies(true)}>Saved replies ({replies.length})</Button>
+        <Button size="sm" variant="outline-light" className="ms-auto" onClick={() => setManageReplies(true)}>Saved replies ({replies.length})</Button>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[320px_1fr]">

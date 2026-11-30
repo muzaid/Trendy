@@ -138,7 +138,7 @@ export function ContentLibrary({ businessId, items, canManage }: { businessId: s
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={v.posterUrl} alt="" className="size-full object-cover" />
                   )}
-                  {v.durationMs ? <span className="absolute right-1 bottom-1 rounded bg-black/60 px-1 text-[10px] font-semibold text-white">{duration(v.durationMs)}</span> : null}
+                  {v.durationMs ? <span className="absolute end-1 bottom-1 rounded bg-black/60 px-1 text-[10px] font-semibold text-white">{duration(v.durationMs)}</span> : null}
                 </Link>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">{statusBadge(v)}{v.isSponsored && <Badge tone="info">Paid partnership</Badge>}</div>

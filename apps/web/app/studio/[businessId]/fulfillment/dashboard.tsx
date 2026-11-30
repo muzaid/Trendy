@@ -70,20 +70,20 @@ export function FulfillmentDashboard({ businessId, data, initialView }: { busine
       <Panel title="Prize obligations ledger" action={<span className="flex items-center gap-1 text-xs text-ink-500"><Lock className="size-3.5" aria-hidden />Reserved at launch · can&apos;t be over-issued</span>}>
         {data.ledger.length === 0 ? <p className="text-sm text-ink-500">Obligations appear here when a competition is published.</p> : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[760px] text-start text-sm">
               <thead className="text-xs tracking-wide text-ink-500 uppercase">
-                <tr><th className="py-2 pr-4 font-semibold">Obligation</th><th className="py-2 pr-4 font-semibold">Competition</th><th className="py-2 pr-4 text-right font-semibold">Reserved</th><th className="py-2 pr-4 text-right font-semibold">Issued</th><th className="py-2 pr-4 text-right font-semibold">Fulfilled</th><th className="py-2 pr-4 text-right font-semibold">Expired</th><th className="py-2 text-right font-semibold">Outstanding value</th></tr>
+                <tr><th className="py-2 pe-4 font-semibold">Obligation</th><th className="py-2 pe-4 font-semibold">Competition</th><th className="py-2 pe-4 text-end font-semibold">Reserved</th><th className="py-2 pe-4 text-end font-semibold">Issued</th><th className="py-2 pe-4 text-end font-semibold">Fulfilled</th><th className="py-2 pe-4 text-end font-semibold">Expired</th><th className="py-2 text-end font-semibold">Outstanding value</th></tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
                 {data.ledger.map((l) => (
                   <tr key={l.id}>
-                    <td className="py-2.5 pr-4"><span className="flex items-center gap-2 font-medium text-ink-900">{l.rewardKind === "prize" ? <Trophy className="size-4 text-gold-500" aria-hidden /> : <Gift className="size-4 text-ink-400" aria-hidden />}{l.label}</span></td>
-                    <td className="py-2.5 pr-4 text-ink-600">{l.competitionTitle}</td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums">{l.reservedQuantity.toLocaleString("en")}</td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums">{l.issuedQuantity.toLocaleString("en")}</td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums">{l.fulfilledQuantity.toLocaleString("en")}</td>
-                    <td className="py-2.5 pr-4 text-right tabular-nums text-ink-500">{l.expiredQuantity.toLocaleString("en")}</td>
-                    <td className={clsx("py-2.5 text-right font-semibold tabular-nums", l.outstanding > 0 ? "text-ink-950" : "text-ink-400")}>{formatMoney(l.outstanding * l.unitValueMinor, l.currency)}<span className="ml-1 font-normal text-ink-400">({l.outstanding})</span></td>
+                    <td className="py-2.5 pe-4"><span className="flex items-center gap-2 font-medium text-ink-900">{l.rewardKind === "prize" ? <Trophy className="size-4 text-gold-500" aria-hidden /> : <Gift className="size-4 text-ink-400" aria-hidden />}{l.label}</span></td>
+                    <td className="py-2.5 pe-4 text-ink-600">{l.competitionTitle}</td>
+                    <td className="py-2.5 pe-4 text-end tabular-nums">{l.reservedQuantity.toLocaleString("en")}</td>
+                    <td className="py-2.5 pe-4 text-end tabular-nums">{l.issuedQuantity.toLocaleString("en")}</td>
+                    <td className="py-2.5 pe-4 text-end tabular-nums">{l.fulfilledQuantity.toLocaleString("en")}</td>
+                    <td className="py-2.5 pe-4 text-end tabular-nums text-ink-500">{l.expiredQuantity.toLocaleString("en")}</td>
+                    <td className={clsx("py-2.5 text-end font-semibold tabular-nums", l.outstanding > 0 ? "text-ink-950" : "text-ink-400")}>{formatMoney(l.outstanding * l.unitValueMinor, l.currency)}<span className="ms-1 font-normal text-ink-400">({l.outstanding})</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -100,7 +100,7 @@ export function FulfillmentDashboard({ businessId, data, initialView }: { busine
           {VIEWS.map((v) => (
             <button key={v.key} role="tab" aria-selected={view === v.key} onClick={() => { setView(v.key); setSelected([]); }}
               className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", view === v.key ? "bg-ink-950 text-white" : "bg-ink-50 text-ink-600 hover:bg-ink-100")}>
-              {v.label} <span className="ml-0.5 tabular-nums opacity-70">{counts[v.key]}</span>
+              {v.label} <span className="ms-0.5 tabular-nums opacity-70">{counts[v.key]}</span>
             </button>
           ))}
         </div>
@@ -123,7 +123,7 @@ export function FulfillmentDashboard({ businessId, data, initialView }: { busine
                   <p className="font-medium text-ink-900">{caseTitle(c)}</p>
                   <p className="text-xs text-ink-500">{c.competition.title} · {c.winner?.displayName ?? "Winner"} · {METHOD_LABEL[c.method] ?? c.method}</p>
                 </div>
-                <div className="text-right text-xs text-ink-500">
+                <div className="text-end text-xs text-ink-500">
                   {c.status === "claim_pending" ? <>Claim by <LocalTime iso={c.claimDeadline} style="date" /></> : c.dueAt && !["closed", "delivered"].includes(c.status) ? <>Due <LocalTime iso={c.dueAt} style="date" /></> : c.deliveredAt ? <>Delivered <LocalTime iso={c.deliveredAt} style="date" /></> : null}
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -266,7 +266,7 @@ function Actions({ c, busy, act, upload, devTools, caseId, reload }: {
 
   const fileInput = (
     <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Evidence image" onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-      className="block w-full text-sm text-ink-600 file:mr-3 file:rounded-full file:border-0 file:bg-ink-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink-800" />
+      className="block w-full text-sm text-ink-600 file:me-3 file:rounded-full file:border-0 file:bg-ink-100 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink-800" />
   );
 
   return (

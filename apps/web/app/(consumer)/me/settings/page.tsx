@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireMe, serverApi } from "@/lib/server";
 import type { Category } from "@/lib/types";
+import { LanguageSettings } from "@/components/i18n/language-settings";
 import { ProfileForm } from "./profile-form";
 import { AccountSecurity } from "./security";
 
@@ -14,6 +15,7 @@ export default async function SettingsPage() {
       <h1 className="font-display text-3xl font-bold">Settings</h1>
       <p className="mt-2 text-ink-300">Signed in as {me.email}</p>
       <ProfileForm me={me} categories={categories.filter((c) => !c.restricted)} />
+      <LanguageSettings initialTimeZone={me.timeZone} />
       <AccountSecurity email={me.email} emailVerified={me.emailVerified} />
     </div>
   );

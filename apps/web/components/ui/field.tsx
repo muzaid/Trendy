@@ -60,10 +60,10 @@ export function Textarea({ tone = "dark", invalid, className, ...rest }: Compone
 export function Select({ tone = "dark", invalid, className, children, ...rest }: ComponentProps<"select"> & { tone?: Tone; invalid?: boolean }) {
   return (
     <div className="relative">
-      <select className={controlClass(tone, invalid, clsx("h-12 appearance-none pr-10", className))} {...rest}>
+      <select className={controlClass(tone, invalid, clsx("h-12 appearance-none pe-10", className))} {...rest}>
         {children}
       </select>
-      <svg aria-hidden className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 opacity-60" viewBox="0 0 16 16" fill="none">
+      <svg aria-hidden className="pointer-events-none absolute end-4 top-1/2 size-4 -translate-y-1/2 opacity-60" viewBox="0 0 16 16" fill="none">
         <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </div>
@@ -87,7 +87,7 @@ export function Checkbox({ label, tone = "dark", error, ...rest }: Omit<Componen
         />
         <span className={tone === "dark" ? "text-ink-200" : "text-ink-700"}>{label}</span>
       </label>
-      {error && <p className="mt-1 pl-8 text-[13px] font-medium text-danger-500" role="alert">{error}</p>}
+      {error && <p className="mt-1 ps-8 text-[13px] font-medium text-danger-500" role="alert">{error}</p>}
     </div>
   );
 }
