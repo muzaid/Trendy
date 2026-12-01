@@ -17,7 +17,7 @@ Date: 1 December 2026, at the end of Expansion X6. This is the go/no-go list for
 | Phone layouts | Green | 35 pages at 412 px with no sideways scrolling; in CI |
 | Route security | Green | Inventory tests: anonymous writes, anonymous reads, tenant isolation, kill switches (`x6.test.ts`) |
 | Privacy | Green | Data export and account deletion. Every user-linked column has a reviewed decision, and a test enforces it. |
-| CI pipeline | **Fixed in X6, unconfirmed** | The web Docker image build had failed on every push since M8 (it was missing `tsconfig.base.json`). Fixed and reproduced locally; the next push confirms it. All test jobs were already green on CI. |
+| CI pipeline | Green | The web Docker image build had failed on every push since M8 (it was missing `tsconfig.base.json`). Fixed in X6. The next run found two failures that only show on CI's Linux Chromium (a code block not reachable by keyboard, a 3 px phone overflow); both are fixed. Run #9 (`dabbb02`, 1 December 2026) passed every job: typecheck and tests, API on Postgres 16, Playwright 30/30, both images. GitHub warns that the workflow's actions run on Node 20, which is being retired; move them to current versions. |
 | Background processing | Ready | Separate `worker` role; minute ticks run once across instances (lease); queue pruning; scheduler-lag metric |
 | Deployment and rollback | Documented | [deployment.md](deployment.md): release order, flag → image → schema rollback, scripts for 0007–0011 tested on a fresh database |
 | Performance | Measured locally only | In-process latency is fine. The HTTP load test showed 0 errors at saturation, but on the single-connection dev database. **Staging numbers are needed.** |

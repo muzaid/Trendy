@@ -123,7 +123,7 @@ X6 adds no product features beyond **Settings → Your data**. It is about wheth
 - **Retention periods for kept records:** they need legal input.
 - **Load figures:** they come from the dev database. Staging numbers are still needed.
 - **Accessibility:** the automated checks don't replace keyboard and screen-reader testing.
-- **CI fix not yet confirmed:** the web image fix is confirmed locally only, until the next push runs CI.
+- **CI:** confirmed green on run #9 (`dabbb02`), after fixing two failures that only CI's Linux Chromium showed (see [accessibility.md](../accessibility.md)). GitHub warns that the workflow's actions run on Node 20, which is being retired.
 
 ## Next
 
