@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireMe, serverApi } from "@/lib/server";
+import { PushToggle } from "@/components/pwa/push-toggle";
 import { NotificationSettings, type PrefsResponse } from "./settings";
 
 export const metadata: Metadata = { title: "Notification settings" };
@@ -16,6 +17,7 @@ export default async function NotificationSettingsPage() {
       <nav className="text-sm text-ink-400"><Link href="/me/settings" className="hover:text-white">Settings</Link> / Notifications</nav>
       <h1 className="mt-2 font-display text-3xl font-bold">Notifications</h1>
       <p className="mt-2 text-ink-300">Choose what reaches you and how. Security notices and in-app prize updates are always on, because you need them to keep your account and rewards safe.</p>
+      <div className="mt-6"><PushToggle /></div>
       <NotificationSettings initial={prefs} emailVerified={me.emailVerified} log={log.data} />
     </div>
   );

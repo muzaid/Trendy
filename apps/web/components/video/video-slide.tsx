@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Bookmark, Heart, Link2, MessageCircle, MoreHorizontal, Play, RotateCcw, Share2, ShoppingBag, Trophy, Volume2, VolumeX } from "lucide-react";
+import { Bookmark, Heart, Link2, MessageCircle, MoreHorizontal, Music2, Play, Plus, RotateCcw, Share2, ShoppingBag, Trophy, Vote, Volume2, VolumeX } from "lucide-react";
 import { priceLabel } from "@/components/product/product-card";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +17,7 @@ import type { VideoDto } from "@/lib/types";
 import { TranslateToggle } from "@/components/i18n/translate";
 import { useAuthGate } from "./auth-gate";
 import { FeedOptions } from "./feed-options";
-import { copyText } from "@/lib/clipboard";
+import { shareLink } from "@/lib/share";
 import { ReportDialog } from "./report-dialog";
 
 export interface SlideCallbacks {
@@ -151,19 +151,18 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
   }
 
   async function share() {
-    const url = `${window.location.origin}/v/${v.id}`;
-    try {
-      if (navigator.share) await navigator.share({ title: v.business?.name ?? v.creator.displayName, text: v.caption.slice(0, 120), url });
-      else {
-        if (!(await copyText(url))) { toast("error", "Couldn't copy the link"); return; }
-        toast("success", "Link copied");
-      }
-      void fetch(`/api/v1/videos/${v.id}/shares`, { method: "POST", credentials: "same-origin" }).then(() =>
-        setV((s) => ({ ...s, counts: { ...s.counts, shares: s.counts.shares + 1 } })),
-      );
-    } catch {
-      /* share sheet dismissed */
-    }
+    // An entry people can still vote for is shared as its "vote for me" page; everything else as the video.
+    const c = v.competition;
+    const voteLink = c?.votingOpen ? { path: `/c/${c.id}/e/${c.entryId}`, who: v.viewer.isOwner ? "me" : v.creator.displayName } : null;
+    const r = await shareLink(voteLink
+      ? { path: voteLink.path, title: `Vote for ${voteLink.who} in ${c!.title}`, text: v.viewer.isOwner ? `I entered ${c!.title} on VYBE. Tap to vote for my entry!` : `Vote for ${voteLink.who} in ${c!.title} on VYBE` }
+      : { path: `/v/${v.id}`, title: v.business?.name ?? v.creator.displayName, text: v.caption.slice(0, 120) || "Watch this on VYBE" });
+    if (r === "failed") { toast("error", "Couldn't share the link"); return; }
+    if (r === "dismissed") return;
+    if (r === "copied") toast("success", "Link copied. Paste it in WhatsApp, Instagram or anywhere.");
+    void fetch(`/api/v1/videos/${v.id}/shares`, { method: "POST", credentials: "same-origin" }).then(() =>
+      setV((s) => ({ ...s, counts: { ...s.counts, shares: s.counts.shares + 1 } })),
+    );
   }
 
   function onSurfaceClick() {
@@ -293,6 +292,21 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
               <span className="shrink-0 text-white/75">{ENTRY_STATUS[v.competition.status]}</span>
             </Link>
           )}
+          {v.competition?.status === "active" && (
+            // Watching an entry → joining the challenge is one tap (Create opens with the challenge picked).
+            <span className="flex gap-2">
+              <Link href={`/create?competition=${v.competition.id}`} onClick={(e) => { if (!gate.require(`Log in to join ${v.competition!.title}`)) e.preventDefault(); }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-volt-400 px-3.5 py-1.5 text-[13px] font-bold text-ink-950 shadow-card transition hover:bg-volt-300">
+                <Plus className="size-4" aria-hidden />Join this challenge
+              </Link>
+              {v.competition.votingOpen && !v.viewer.isOwner && (
+                <Link href={`/c/${v.competition.id}/e/${v.competition.entryId}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3.5 py-1.5 text-[13px] font-semibold text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-black/60">
+                  <Vote className="size-4" aria-hidden />Vote
+                </Link>
+              )}
+            </span>
+          )}
           {v.isSponsored && !v.sponsored && <span className="inline-block rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-950 uppercase">Paid partnership</span>}
           {(v.products?.length ?? 0) > 0 && (
             <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
@@ -320,6 +334,11 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
           )}
           {v.caption && <Caption text={v.caption} expanded={expanded} onToggle={() => setExpanded((e) => !e)} />}
           {v.caption && <TranslateToggle sourceType="video_caption" sourceId={v.id} />}
+          {v.sound && !v.sponsored && (
+            <Link href={`/sounds/${v.sound.videoId}`} className="inline-flex max-w-full items-center gap-1.5 text-[12.5px] text-white/90 hover:text-white">
+              <Music2 className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{v.sound.title} · {v.sound.by}</span>
+            </Link>
+          )}
         </div>
 
         {/* progress */}

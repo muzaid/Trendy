@@ -1,4 +1,4 @@
-import { consents, notificationDeliveries, notificationPreferences, notifications, users, type Db } from "@vybe/db";
+import { consents, notificationDeliveries, notificationPreferences, notifications, pushSubscriptions, users, type Db } from "@vybe/db";
 import {
   categoryOf, channelEnabled, quietHoursEnd, resolvePreferences, respectsQuietHours, type Preferences,
 } from "@vybe/domain";
@@ -36,6 +36,7 @@ export async function marketingConsent(db: Tx, userIds: string[]) {
  * Preference-aware, idempotent notification emission.
  * 1. One event row per user (unique dedupe key → re-emitting is a no-op).
  * 2. In-app: shown unless the user turned the category off (security & reward notices can't be turned off).
+ *    Push: queued for devices the person subscribed, whenever the in-app notice is shown (respecting quiet hours).
  * 3. Email: queued as a job (transactional outbox), delayed to the end of the user's quiet hours except for
  *    security notices; suppressed — with the reason logged — if the user opted out, hasn't verified their email,
  *    or (for business updates) hasn't given marketing consent.
@@ -46,10 +47,11 @@ export async function notify(db: Tx, userIds: string[], n: NotifyInput) {
   if (!ids.length) return [];
   const now = n.now ?? new Date();
   const category = categoryOf(n.type);
-  const [prefs, people, marketing] = await Promise.all([
+  const [prefs, people, marketing, pushUsers] = await Promise.all([
     loadPreferences(db, ids),
     db.select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt, status: users.status }).from(users).where(inArray(users.id, ids)),
     category === "announcements" ? marketingConsent(db, ids) : Promise.resolve(new Map<string, boolean>()),
+    db.selectDistinct({ userId: pushSubscriptions.userId }).from(pushSubscriptions).where(inArray(pushSubscriptions.userId, ids)).then((r) => new Set(r.map((x) => x.userId))),
   ]);
   const created: string[] = [];
   for (const userId of ids) {
@@ -64,6 +66,15 @@ export async function notify(db: Tx, userIds: string[], n: NotifyInput) {
     if (!row) continue; // already emitted
     created.push(row.id);
     await db.insert(notificationDeliveries).values({ notificationId: row.id, userId, channel: "in_app", status: inApp ? "sent" : "suppressed", reason: inApp ? null : "preference_off", sentAt: inApp ? now : null, createdAt: now });
+
+    // Push follows the in-app setting (and quiet hours) and only goes to devices the person turned it on for.
+    if (inApp && pushUsers.has(userId) && person.status === "active") {
+      const pushAt = (respectsQuietHours(category) && quietHoursEnd(now, p.quietHours)) || now;
+      const [pd] = await db.insert(notificationDeliveries).values({
+        notificationId: row.id, userId, channel: "push", status: "queued", reason: pushAt > now ? "quiet_hours" : null, scheduledFor: pushAt, createdAt: now,
+      }).returning({ id: notificationDeliveries.id });
+      await enqueue(db, "push.notification", { deliveryId: pd!.id }, { runAt: pushAt, dedupeKey: `push:${pd!.id}` });
+    }
 
     let suppress: string | null = null;
     if (!channelEnabled(p, category, "email")) suppress = "preference_off";

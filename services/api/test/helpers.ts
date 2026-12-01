@@ -9,6 +9,7 @@ import { buildApp, type App } from "../src/app";
 import { loadConfig, type AppConfig } from "../src/config";
 import { NoopProcessor, type MediaProcessor } from "../src/media/processor";
 import type { AppServices } from "../src/modules/types";
+import type { PushProvider } from "../src/push/provider";
 import { createServices } from "../src/services";
 
 export interface TestCtx {
@@ -45,13 +46,13 @@ async function freshDatabase(): Promise<{ handle: DbHandle; drop(): Promise<void
 }
 
 /** Fresh database + temp media directory per test file. `processor: "detect"` uses ffmpeg when installed. */
-export async function setup(opts: { processor?: "detect" | MediaProcessor; env?: Record<string, string>; auditSkipValidation?: boolean } = {}): Promise<TestCtx> {
+export async function setup(opts: { processor?: "detect" | MediaProcessor; env?: Record<string, string>; auditSkipValidation?: boolean; push?: PushProvider } = {}): Promise<TestCtx> {
   const { handle, drop } = await freshDatabase();
   await handle.migrate();
   const root = mkdtempSync(join(tmpdir(), "vybe-test-"));
   await seed(handle.db, { mediaDir: "media", rootDir: root });
   const config = loadConfig({ NODE_ENV: "test", RATE_LIMIT_AUTH_PER_MIN: "1000", RATE_LIMIT_GLOBAL_PER_MIN: "100000", MEDIA_DIR: "media", ...opts.env });
-  const services = await createServices(config, root, opts.processor === "detect" ? {} : { processor: opts.processor ?? new NoopProcessor() });
+  const services = await createServices(config, root, { ...(opts.processor === "detect" ? {} : { processor: opts.processor ?? new NoopProcessor() }), ...(opts.push && { push: opts.push }) });
   const app = await buildApp({ db: handle.db, config, services }, { auditSkipValidation: opts.auditSkipValidation });
   await app.ready();
   return {

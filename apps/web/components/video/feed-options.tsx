@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useFlag } from "@/components/i18n/provider";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
+import { SaveVideoRow } from "./save-video";
 import { api, ApiError } from "@/lib/api";
 import type { VideoDto } from "@/lib/types";
 
@@ -45,6 +46,7 @@ export function FeedOptions({ v, open, onClose, onReport, signedIn, onHidden }: 
             {v.business?.category && <button type="button" className={row} disabled={!!busy} onClick={() => send("less_category", v.business!.category!, "You'll see less of this topic")}><MinusCircle className="size-5 text-ink-300" aria-hidden />Show less of this topic</button>}
           </>
         )}
+        <SaveVideoRow v={v} className={row} />
         <button type="button" className={row} onClick={() => { onClose(); onReport(); }}><Flag className="size-5 text-ink-300" aria-hidden />Report this video</button>
       </div>
     </Dialog>

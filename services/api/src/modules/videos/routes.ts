@@ -48,6 +48,19 @@ export const videoRoutes: ModulePlugin = async (app, { db, services }) => {
     const [already] = await db.select({ id: videos.id }).from(videos).where(eq(videos.mediaAssetId, asset.id)).limit(1);
     if (already) throw invalid("This upload is already attached to a video.");
 
+    // A reused sound must come from a video this person can watch; chains always point at the original.
+    let soundVideoId: string | null = null;
+    if (input.soundVideoId) {
+      const [src] = await videoSelect(db).where(and(eq(videos.id, input.soundVideoId), publicEligibility(req.user, user.country))).limit(1);
+      if (!src || src.v.visibility !== "public") throw invalid("That sound isn't available.");
+      soundVideoId = src.v.soundVideoId ?? src.v.id;
+    }
+    let cover: typeof mediaAssets.$inferSelect | undefined;
+    if (input.coverAssetId) {
+      [cover] = await db.select().from(mediaAssets).where(eq(mediaAssets.id, input.coverAssetId)).limit(1);
+      if (!cover || cover.ownerUserId !== user.id || cover.kind !== "image" || cover.status !== "ready" || (cover.businessId ?? null) !== (input.businessId ?? null)) throw invalid("That cover image isn't available.");
+    }
+
     const hashtags = extractHashtags(input.caption);
     const verdict = input.publish ? await moderate(input.caption, hashtags) : null;
     if (verdict?.status === "rejected") throw invalid(`This caption can't be published: ${verdict.reason}.`);
@@ -60,7 +73,9 @@ export const videoRoutes: ModulePlugin = async (app, { db, services }) => {
         moderationStatus: verdict ? (verdict.status === "approved" ? "approved" : "flagged") : "pending",
         moderationReason: verdict?.reason ?? null,
         publishedAt: input.publish ? new Date() : null,
+        soundVideoId,
       }).returning();
+      if (cover) await tx.update(mediaAssets).set({ posterAssetId: cover.id }).where(eq(mediaAssets.id, asset.id));
       if (verdict?.status === "flagged") {
         await tx.insert(moderationCases).values({ targetType: "video", targetId: rows[0]!.id, source: "automated", reason: verdict.reason ?? "flagged", details: `provider=${verdict.provider}` });
       }

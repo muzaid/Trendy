@@ -109,7 +109,9 @@ export interface VideoDto {
   viewer: { liked: boolean; saved: boolean; followingBusiness: boolean; isOwner: boolean };
   products: ProductDto[];
   /** Set when this video is an accepted entry in a public competition. */
-  competition?: { id: string; title: string; status: "active" | "submission_closed" | "judging" | "finalized"; endAt: string | null; business: { name: string; slug: string } } | null;
+  competition?: { id: string; title: string; status: "active" | "submission_closed" | "judging" | "finalized"; endAt: string | null; business: { name: string; slug: string }; entryId: string; votingOpen: boolean } | null;
+  /** The sound this video uses: its own, or the original it reused ("Use this sound"). */
+  sound?: { videoId: string; by: string; title: string };
 }
 
 export interface StudioVideo extends VideoDto {

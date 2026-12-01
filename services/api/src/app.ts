@@ -36,6 +36,8 @@ import { liveRoutes } from "./modules/live";
 import { adRoutes } from "./modules/ads";
 import { billingRoutes } from "./modules/billing";
 import { foundationRoutes } from "./modules/foundations";
+import { pushRoutes } from "./modules/push";
+import { soundRoutes } from "./modules/sounds";
 import { supportRoutes } from "./modules/support";
 import { verificationRoutes } from "./modules/verification";
 import { bookingRoutes } from "./modules/bookings";
@@ -147,6 +149,8 @@ export async function buildApp({ db, config, services }: AppDeps, { auditSkipVal
       await v1.register(adRoutes, deps);
       await v1.register(billingRoutes, deps);
       await v1.register(foundationRoutes, deps);
+      await v1.register(pushRoutes, deps);
+      await v1.register(soundRoutes, deps);
       await v1.register(supportRoutes, deps);
       await v1.register(verificationRoutes, deps);
       await v1.register(bookingRoutes, deps);

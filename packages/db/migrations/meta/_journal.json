@@ -92,6 +92,20 @@
       "when": 1796153608218,
       "tag": "0012_site_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796154613324,
+      "tag": "0013_push_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796154860037,
+      "tag": "0014_video_sounds",
+      "breakpoints": true
     }
   ]
 }

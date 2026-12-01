@@ -1,6 +1,8 @@
 import { getCountry } from "@vybe/domain";
 import clsx from "clsx";
-import { Crown, Hash, Link2, Search, SearchX, TrendingUp, Users, UsersRound, MapPin, Radar, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, Crown, Hash, Link2, Search, SearchX, TrendingUp, Trophy, Users, UsersRound, MapPin, Radar, Sparkles } from "lucide-react";
+import { CompetitionCard } from "@/components/competition/competition-card";
+import type { CompetitionCard as CompetitionCardData } from "@/lib/competition-types";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
@@ -43,14 +45,6 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto max-w-6xl px-5 py-8">
       <StoriesRail signedIn={!!me} className="mb-6" />
-      <nav aria-label="Explore" className="mb-4 flex flex-wrap gap-2 text-sm">
-        <Link href="/trends" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Radar className="size-4 text-volt-400" aria-hidden />Trend Radar</Link>
-        <Link href="/local" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><MapPin className="size-4 text-volt-400" aria-hidden />Near you</Link>
-        <Link href="/creators" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Sparkles className="size-4 text-volt-400" aria-hidden />Creators</Link>
-        <Link href="/chains" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Link2 className="size-4 text-volt-400" aria-hidden />Challenge Chains</Link>
-        <Link href="/communities" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><UsersRound className="size-4 text-volt-400" aria-hidden />Communities</Link>
-        <Link href="/champions" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Crown className="size-4 text-gold-400" aria-hidden />Champions</Link>
-      </nav>
       <form action="/discover" role="search" className="relative">
         <label htmlFor="q" className="sr-only">Search VYBE</label>
         <Search className="pointer-events-none absolute top-1/2 start-5 size-5 -translate-y-1/2 text-ink-400" aria-hidden />
@@ -74,6 +68,22 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
       </div>
 
       {q ? <Results q={q} type={type} category={category} qs={qs} /> : <Explore category={category} />}
+
+      {/* Everything else lives here, so the page leads with one idea: post a video, win real prizes. */}
+      <details className="group mt-12 rounded-3xl bg-white/[0.02] ring-1 ring-white/10">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-display text-lg font-semibold [&::-webkit-details-marker]:hidden">
+          More to explore
+          <ChevronDown className="size-5 text-ink-400 transition group-open:rotate-180" aria-hidden />
+        </summary>
+        <nav aria-label="More to explore" className="flex flex-wrap gap-2 px-5 pb-5 text-sm">
+          <Link href="/trends" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Radar className="size-4 text-volt-400" aria-hidden />Trend Radar</Link>
+          <Link href="/local" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><MapPin className="size-4 text-volt-400" aria-hidden />Near you</Link>
+          <Link href="/creators" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Sparkles className="size-4 text-volt-400" aria-hidden />Creators</Link>
+          <Link href="/chains" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Link2 className="size-4 text-volt-400" aria-hidden />Challenge Chains</Link>
+          <Link href="/communities" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><UsersRound className="size-4 text-volt-400" aria-hidden />Communities</Link>
+          <Link href="/champions" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Crown className="size-4 text-gold-400" aria-hidden />Champions</Link>
+        </nav>
+      </details>
     </div>
   );
 }
@@ -124,7 +134,8 @@ async function Results({ q, type, category, qs }: { q: string; type: string; cat
 }
 
 async function Explore({ category }: { category?: string }) {
-  const [tags, trending, biz] = await Promise.all([
+  const [challenges, tags, trending, biz] = await Promise.all([
+    serverApi<{ data: CompetitionCardData[] }>("/competitions?status=active").catch(() => ({ data: [] as CompetitionCardData[] })),
     serverApi<{ data: { tag: string; videos: number; likes: number }[] }>("/trends/hashtags"),
     serverApi<FeedPage>("/feed?tab=trending&limit=12"),
     serverApi<SearchResult>(`/search?type=businesses&limit=6${category ? `&category=${category}` : ""}`),
@@ -132,12 +143,17 @@ async function Explore({ category }: { category?: string }) {
   const videos = category ? trending.data.filter((v) => v.business?.category === category) : trending.data;
   return (
     <div className="mt-10 space-y-12">
-      <section aria-labelledby="h-trend">
-        <h2 id="h-trend" className="mb-4 flex items-center gap-2 font-display text-xl font-semibold"><TrendingUp className="size-5 text-volt-400" aria-hidden />Trending hashtags</h2>
-        {tags.data.length ? <ul className="flex flex-wrap gap-2">{tags.data.map((h) => <HashtagChip key={h.tag} {...h} />)}</ul> : <p className="text-sm text-ink-400">No trends yet.</p>}
-        <p className="mt-3 text-xs text-ink-500">Ranked by the number of public videos in the last 14 days. Editorial picks will be labelled separately.</p>
+      <section aria-labelledby="h-challenges" className="rounded-[2rem] bg-[radial-gradient(70%_120%_at_0%_0%,#c8ff3c1f,transparent_60%)] p-5 ring-1 ring-volt-400/20 sm:p-7">
+        <p className="text-sm font-semibold text-volt-400">Open challenges</p>
+        <h2 id="h-challenges" className="mt-1 font-display text-2xl font-bold text-balance sm:text-3xl">Post a video. Win real prizes from real businesses.</h2>
+        <p className="mt-2 max-w-2xl text-ink-300">Pick a challenge, film your take, and every eligible entry gets a reward. Prizes are listed up front.</p>
+        {challenges.data.length > 0 ? (
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{challenges.data.slice(0, 3).map((c) => <CompetitionCard key={c.id} c={c} />)}</div>
+        ) : (
+          <p className="mt-6 text-sm text-ink-400">No challenges are open right now. Follow businesses to hear when the next one starts.</p>
+        )}
+        <Link href="/competitions" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-volt-400 hover:underline">See all challenges<ArrowRight className="size-4" aria-hidden /></Link>
       </section>
-      {biz.businesses.length > 0 && <BusinessList items={biz.businesses} title="Businesses to follow" />}
       <section aria-labelledby="h-tv">
         <h2 id="h-tv" className="mb-4 font-display text-xl font-semibold">Trending videos</h2>
         {videos.length ? (
@@ -146,6 +162,12 @@ async function Explore({ category }: { category?: string }) {
           <EmptyState tone="dark" icon={<TrendingUp className="size-6" aria-hidden />} title="No trending videos in this category yet" />
         )}
       </section>
+      <section aria-labelledby="h-trend">
+        <h2 id="h-trend" className="mb-4 flex items-center gap-2 font-display text-xl font-semibold"><TrendingUp className="size-5 text-volt-400" aria-hidden />Trending hashtags</h2>
+        {tags.data.length ? <ul className="flex flex-wrap gap-2">{tags.data.map((h) => <HashtagChip key={h.tag} {...h} />)}</ul> : <p className="text-sm text-ink-400">No trends yet.</p>}
+        <p className="mt-3 text-xs text-ink-500">Ranked by the number of public videos in the last 14 days. Editorial picks will be labelled separately.</p>
+      </section>
+      {biz.businesses.length > 0 && <BusinessList items={biz.businesses} title="Businesses to follow" />}
     </div>
   );
 }

@@ -7,9 +7,10 @@ import type { AppServices } from "./modules/types";
 import { MemoryEmailProvider, type EmailProvider } from "./email/provider";
 import { MockLiveProvider } from "./live/provider";
 import { MockTranslationProvider, NoTranslationProvider } from "./translation/provider";
+import { NoPushProvider, WebPushProvider, type PushProvider } from "./push/provider";
 
 /** Wire provider adapters. Swap implementations here when production providers are chosen. */
-export async function createServices(config: AppConfig, rootDir: string, overrides: { processor?: MediaProcessor; email?: EmailProvider } = {}): Promise<AppServices> {
+export async function createServices(config: AppConfig, rootDir: string, overrides: { processor?: MediaProcessor; email?: EmailProvider; push?: PushProvider } = {}): Promise<AppServices> {
   return {
     storage: new LocalDiskStorage(resolve(rootDir, config.mediaDir)),
     processor: overrides.processor ?? (await detectProcessor(config.ffmpegPath)),
@@ -20,5 +21,7 @@ export async function createServices(config: AppConfig, rootDir: string, overrid
     live: new MockLiveProvider(),
     // No translation provider is connected; development uses a clearly labelled mock (docs/integrations.md).
     translation: config.translationProvider === "mock" ? new MockTranslationProvider() : new NoTranslationProvider(),
+    // Web push needs VAPID keys (VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY); without them push is off and the app says so.
+    push: overrides.push ?? (config.vapid ? new WebPushProvider(config.vapid.publicKey, config.vapid.privateKey, config.vapid.subject) : new NoPushProvider()),
   };
 }

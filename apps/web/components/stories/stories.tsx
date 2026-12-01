@@ -32,7 +32,7 @@ export function StoriesRail({ signedIn, filterSlug, className }: { signedIn: boo
     <>
       <ul className={clsx("flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none]", className)} aria-label="Stories">
         {groups.map((g, i) => (
-          <li key={g.business.id} className="shrink-0">
+          <li key={g.business.id} className="relative shrink-0">
             <button onClick={() => setOpen(i)} className="flex w-[72px] flex-col items-center gap-1.5 text-center">
               <span aria-hidden className={clsx("rounded-[22px] p-[3px]", g.allSeen ? "bg-white/15" : "bg-gradient-to-tr from-volt-400 via-gold-400 to-volt-300")}>
                 <span className="block rounded-[19px] bg-ink-950 p-[2px]"><Avatar name={g.business.name} src={g.business.logoUrl} size={58} square /></span>

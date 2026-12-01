@@ -6,7 +6,7 @@ import {
 import {
   canTransitionEntry, checkEntryVideo, competitionDraftSchema, createCompetitionSchema, enterCompetitionSchema,
   evaluateEligibility, officialRules, scoreEntrySchema, submitCompetitionSchema, type EntryStatus,
-  judgingConfigSchema, RUBRIC_METHODS, tieRuleText, type JudgingMethod,
+  judgingConfigSchema, RUBRIC_METHODS, tieRuleText, VOTE_METHODS, type JudgingMethod,
 } from "@vybe/domain";
 import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -408,6 +408,29 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
     const vids = rows.length ? await videoSelect(db).where(and(inArray(videos.id, rows.map((r) => r.videoId)), publicEligibility(req.user, req.user?.country ?? null))) : [];
     const data = await hydrate(db, req.user, vids);
     return { data, entries: rows.filter((r) => data.some((v) => v.id === r.videoId)).map((r) => ({ entryId: r.entryId, videoId: r.videoId })) };
+  });
+
+  /** One accepted entry, for its shareable "vote for me" page. */
+  app.get("/competitions/:id/entries/:entryId/public", { schema: { tags: ["competitions"], params: z.object({ id: z.string().uuid(), entryId: z.string().uuid() }) } }, async (req) => {
+    const f = await load(req.params.id);
+    if (!(PUBLIC_STATUSES as readonly string[]).includes(f.c.status)) throw notFound("Entry");
+    const b = await sponsorOf(db, f.c.businessId);
+    if (b.status !== "active") throw notFound("Entry");
+    const [row] = await db.select({ videoId: competitionEntries.videoId }).from(competitionEntries)
+      .where(and(eq(competitionEntries.id, req.params.entryId), eq(competitionEntries.competitionId, f.c.id), eq(competitionEntries.status, "accepted")));
+    if (!row) throw notFound("Entry");
+    const vids = await videoSelect(db).where(and(eq(videos.id, row.videoId), publicEligibility(req.user, req.user?.country ?? null)));
+    const [video] = await hydrate(db, req.user, vids);
+    if (!video) throw notFound("Entry");
+    return {
+      entry: { id: req.params.entryId },
+      video,
+      competition: {
+        id: f.c.id, title: f.c.title, tagline: f.c.tagline, status: f.c.status, endAt: f.c.endAt, currency: f.c.currency, coverUrl: await coverUrl(db, f.c.coverAssetId),
+        judgingMethod: f.c.judgingMethod, votingOpen: f.c.status === "active" && VOTE_METHODS.includes(f.c.judgingMethod as JudgingMethod),
+        business: { name: b.name, slug: b.slug, logoUrl: b.logoUrl }, prizes: f.prizes.map(publicPrize), reward: publicReward(f.reward),
+      },
+    };
   });
 
   app.get("/competitions/:id/results", { schema: { tags: ["competitions"], params: idParam } }, async (req) => {

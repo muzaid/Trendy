@@ -2,7 +2,7 @@
 
 import { extractHashtags, MEDIA_LIMITS } from "@vybe/domain";
 import clsx from "clsx";
-import { CheckCircle2, CloudUpload, Film, RefreshCw, X } from "lucide-react";
+import { Camera, CheckCircle2, CloudUpload, Film, Music2, RefreshCw, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
@@ -13,6 +13,8 @@ import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import { duration } from "@/lib/format";
 import { ProductPicker } from "@/components/product/product-picker";
+import { ClipEditor } from "./editor";
+import { Recorder, type PickedSound } from "./recorder";
 
 interface Identity { id: string | null; name: string; sub: string; logoUrl: string | null }
 interface Asset { id: string; status: string; durationMs: number | null; width: number | null; height: number | null; posterUrl: string | null; failureReason: string | null }
@@ -50,7 +52,7 @@ function putWithProgress(url: string, file: File, onProgress: (pct: number) => v
   });
 }
 
-export function Uploader({ identities, initialIdentity, competition = null }: { identities: Identity[]; initialIdentity: string | null; competition?: { id: string; title: string; hashtag: string | null } | null }) {
+export function Uploader({ identities, initialIdentity, competition = null, sound = null }: { identities: Identity[]; initialIdentity: string | null; competition?: { id: string; title: string; hashtag: string | null } | null; sound?: PickedSound | null }) {
   const router = useRouter();
   const toast = useToast();
   const [identity, setIdentity] = useState<string | null>(initialIdentity);
@@ -66,6 +68,11 @@ export function Uploader({ identities, initialIdentity, competition = null }: { 
   const [productIds, setProductIds] = useState<string[]>([]);
   const [saving, setSaving] = useState<"publish" | "draft" | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Record → edit → upload. "editing" holds the raw clip until the person taps Next in the editor.
+  const [recording, setRecording] = useState(false);
+  const [editing, setEditing] = useState<File | null>(null);
+  const [coverAssetId, setCoverAssetId] = useState<string | null>(null);
+  const [usedSound, setUsedSound] = useState(false);
   const isBusiness = identity !== null;
   const tags = extractHashtags(caption);
 
@@ -82,10 +89,32 @@ export function Uploader({ identities, initialIdentity, competition = null }: { 
     } catch {
       // Some containers (e.g. HEVC .mov) can't be previewed in every browser; let the server decide.
     }
+    setPhase({ kind: "idle" });
+    setEditing(f);
+  }
+
+  /** The editor's result: upload the final video (and the picked cover, if any). */
+  async function useEdited({ video, cover, usedSound: used }: { video: File; cover: Blob | null; usedSound: boolean }) {
     if (preview) URL.revokeObjectURL(preview);
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
-    await upload(f, null);
+    setEditing(null);
+    setFile(video);
+    setPreview(URL.createObjectURL(video));
+    setUsedSound(used);
+    setCoverAssetId(null);
+    if (cover) void uploadCover(cover);
+    await upload(video, null);
+  }
+
+  async function uploadCover(cover: Blob) {
+    try {
+      const s = await api<{ asset: { id: string }; upload: { url: string } }>("/media/upload-sessions", {
+        method: "POST", body: { kind: "image", mimeType: "image/jpeg", byteSize: cover.size, businessId: identity ?? undefined },
+      });
+      const res = await fetch(s.upload.url, { method: "PUT", credentials: "same-origin", headers: { "content-type": "image/jpeg" }, body: cover });
+      if (res.ok) setCoverAssetId(s.asset.id);
+    } catch {
+      /* the automatic cover is used instead */
+    }
   }
 
   async function upload(f: File, existingSession: string | null) {
@@ -111,7 +140,7 @@ export function Uploader({ identities, initialIdentity, competition = null }: { 
   function reset() {
     if (preview) URL.revokeObjectURL(preview);
     if (sessionId && phase.kind === "ready") void api(`/media/${sessionId}`, { method: "DELETE" }).catch(() => {});
-    setFile(null); setPreview(null); setSessionId(null); setPhase({ kind: "idle" });
+    setFile(null); setPreview(null); setSessionId(null); setPhase({ kind: "idle" }); setCoverAssetId(null); setUsedSound(false); setEditing(null);
   }
 
   async function submit(publish: boolean) {
@@ -123,6 +152,7 @@ export function Uploader({ identities, initialIdentity, competition = null }: { 
         body: {
           mediaAssetId: phase.asset.id, businessId: identity ?? undefined, caption, altText: altText.trim() || undefined,
           visibility, isSponsored: sponsored, publish, productIds: identity ? productIds : undefined,
+          coverAssetId: coverAssetId ?? undefined, soundVideoId: usedSound && sound ? sound.videoId : undefined,
         },
       });
       const v = res.video;
@@ -172,8 +202,15 @@ export function Uploader({ identities, initialIdentity, competition = null }: { 
           {locked && <p className="mt-2 text-xs text-ink-400">To post as someone else, remove the current video first.</p>}
         </fieldset>
 
+        {sound && !file && (
+          <p className="flex items-center gap-2 rounded-2xl bg-volt-400/10 p-3 text-sm ring-1 ring-volt-400/30"><Music2 className="size-4 shrink-0 text-volt-400" aria-hidden /><span>Using <strong>Original sound · {sound.by}</strong>. Record with it, or add it to a video you upload.</span></p>
+        )}
         {/* file */}
-        {!file ? (
+        {recording ? (
+          <Recorder sound={sound} onCancel={() => setRecording(false)} onDone={(f) => { setRecording(false); setEditing(f); }} />
+        ) : editing ? (
+          <ClipEditor file={editing} sound={sound} onBack={() => setEditing(null)} onDone={(out) => void useEdited(out)} />
+        ) : !file ? (
           <div
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
             onDragLeave={() => setDrag(false)}
@@ -181,9 +218,13 @@ export function Uploader({ identities, initialIdentity, competition = null }: { 
             className={clsx("flex flex-col items-center justify-center rounded-3xl border-2 border-dashed px-6 py-16 text-center transition", drag ? "border-volt-400 bg-volt-400/5" : "border-white/15 bg-white/[0.02]")}
           >
             <span className="grid size-16 place-items-center rounded-2xl bg-volt-400/10 text-volt-400"><CloudUpload className="size-8" aria-hidden /></span>
-            <p className="mt-5 font-display text-xl font-semibold">Drag a video here</p>
-            <p className="mt-1 text-sm text-ink-400">or</p>
-            <Button className="mt-3" onClick={() => inputRef.current?.click()}>Choose a file</Button>
+            <p className="mt-5 font-display text-xl font-semibold">Record or upload a video</p>
+            <p className="mt-1 text-sm text-ink-400">Trim it, add text and pick a cover before posting.</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <Button icon={<Camera className="size-4" aria-hidden />} onClick={() => setRecording(true)}>Record</Button>
+              <Button variant="secondary" icon={<CloudUpload className="size-4" aria-hidden />} onClick={() => inputRef.current?.click()}>Upload a file</Button>
+            </div>
+            <p className="mt-3 hidden text-xs text-ink-500 md:block">You can also drag a video here.</p>
             <input ref={inputRef} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void choose(f); e.target.value = ""; }} aria-label="Choose a video file" />
             {phase.kind === "error" && <Alert kind="danger" className="mt-6 text-start">{phase.message}</Alert>}
           </div>
@@ -249,7 +290,7 @@ export function Uploader({ identities, initialIdentity, competition = null }: { 
       </div>
 
       {/* preview + actions */}
-      <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+      <aside className={clsx("space-y-4 lg:sticky lg:top-24 lg:self-start", (recording || editing) && "hidden lg:block")}>
         <div className="relative mx-auto aspect-[9/16] w-full max-w-[320px] overflow-hidden rounded-3xl bg-ink-900 ring-1 ring-white/10">
           {preview ? (
             <video src={preview} className="size-full object-cover" muted loop playsInline autoPlay controls={false} aria-label="Preview of your video" />

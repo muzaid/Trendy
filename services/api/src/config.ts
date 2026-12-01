@@ -26,6 +26,9 @@ const envSchema = z.object({
   METRICS_TOKEN: z.string().min(16).optional(),
   /** none (default in production) | mock (development only). Real providers plug into TranslationProvider. */
   TRANSLATION_PROVIDER: z.enum(["none", "mock"]).optional(),
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().optional(),
   /** Proxies allowed to set X-Forwarded-For: "loopback" (default: the web app proxy on the same host), a hop count, or comma-separated IPs/CIDRs. */
   TRUST_PROXY: z.string().optional(),
   DATABASE_URL: z.string().optional(),
@@ -48,6 +51,8 @@ export interface AppConfig {
   requireStaffMfa: boolean;
   metricsToken?: string;
   translationProvider: "none" | "mock";
+  /** Web push (VAPID). Null when not configured: push is then unavailable and the app says so. */
+  vapid: { publicKey: string; privateKey: string; subject: string } | null;
   trustProxy: string | number | boolean;
 }
 
@@ -86,6 +91,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     ffmpegPath: e.FFMPEG_PATH,
     metricsToken: e.METRICS_TOKEN,
     translationProvider: e.TRANSLATION_PROVIDER ?? (e.NODE_ENV === "production" ? "none" : "mock"),
+    vapid: e.VAPID_PUBLIC_KEY?.trim() && e.VAPID_PRIVATE_KEY?.trim()
+      ? { publicKey: e.VAPID_PUBLIC_KEY.trim(), privateKey: e.VAPID_PRIVATE_KEY.trim(), subject: e.VAPID_SUBJECT?.trim() || (e.PUBLIC_WEB_URL ?? e.WEB_ORIGIN.split(",")[0]!.trim()) }
+      : null,
     trustProxy: parseTrustProxy(e.TRUST_PROXY),
     requireStaffMfa: e.REQUIRE_STAFF_MFA ? e.REQUIRE_STAFF_MFA === "true" : e.NODE_ENV === "production",
     publicWebUrl: (e.PUBLIC_WEB_URL ?? e.WEB_ORIGIN.split(",")[0]!.trim()).replace(/\/$/, ""),

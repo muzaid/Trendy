@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/feedback";
 import { SingleVideo } from "@/components/video/single-video";
 import { serverApi, ServerApiError } from "@/lib/server";
+import { shareMeta } from "@/lib/share-meta";
 import type { VideoDto } from "@/lib/types";
 
 async function load(id: string) {
@@ -19,7 +20,7 @@ async function load(id: string) {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { video } = await load((await params).id);
   const who = video.business?.name ?? `@${video.creator.handle}`;
-  return { title: `${who}: ${video.caption.slice(0, 60) || "Video"}`, description: video.caption.slice(0, 160) };
+  return shareMeta(`${who}: ${video.caption.slice(0, 60) || "Video"}`, video.caption.slice(0, 160) || `Watch ${who} on VYBE`, "video.other");
 }
 
 export default async function VideoPage({ params }: { params: Promise<{ id: string }> }) {

@@ -1,6 +1,7 @@
 import {
   businessFollows, businesses, categories, competitionEntries, competitions, mediaAssets, userProfiles, users, videoLikes, videoSaves, videos, type Db,
 } from "@vybe/db";
+import { VOTE_METHODS, type JudgingMethod } from "@vybe/domain";
 import { and, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { SessionUser } from "../../lib/session";
@@ -122,14 +123,18 @@ export type VideoDto = ReturnType<typeof toVideoDto>;
 /** Public competition statuses in which an accepted entry is shown as one. */
 const ENTRY_VISIBLE_STATUSES = ["active", "submission_closed", "judging", "finalized"] as const;
 
-export interface EntryCompetition { id: string; title: string; status: (typeof ENTRY_VISIBLE_STATUSES)[number]; endAt: Date | null; business: { name: string; slug: string } }
+export interface EntryCompetition {
+  id: string; title: string; status: (typeof ENTRY_VISIBLE_STATUSES)[number]; endAt: Date | null; business: { name: string; slug: string };
+  /** The accepted entry, and whether people can vote for it right now (public-vote or hybrid competitions that are still open). */
+  entryId: string; votingOpen: boolean;
+}
 
 /** For each video that is an accepted entry in a public competition, the competition it was entered in. */
 async function entryCompetitions(db: Db, videoIds: string[]) {
   const out = new Map<string, EntryCompetition>();
   if (videoIds.length === 0) return out;
   const rows = await db
-    .select({ videoId: competitionEntries.videoId, id: competitions.id, title: competitions.title, status: competitions.status, endAt: competitions.endAt, businessName: businesses.name, businessSlug: businesses.slug })
+    .select({ videoId: competitionEntries.videoId, entryId: competitionEntries.id, id: competitions.id, title: competitions.title, status: competitions.status, endAt: competitions.endAt, judgingMethod: competitions.judgingMethod, businessName: businesses.name, businessSlug: businesses.slug })
     .from(competitionEntries)
     .innerJoin(competitions, eq(competitions.id, competitionEntries.competitionId))
     .innerJoin(businesses, eq(businesses.id, competitions.businessId))
@@ -139,18 +144,41 @@ async function entryCompetitions(db: Db, videoIds: string[]) {
     // A video can only be entered once per competition; if it's in several, prefer one that's still running.
     const prev = out.get(r.videoId);
     if (prev && prev.status !== "finalized") continue;
-    out.set(r.videoId, { id: r.id, title: r.title, status: r.status as EntryCompetition["status"], endAt: r.endAt, business: { name: r.businessName, slug: r.businessSlug } });
+    out.set(r.videoId, {
+      id: r.id, title: r.title, status: r.status as EntryCompetition["status"], endAt: r.endAt, business: { name: r.businessName, slug: r.businessSlug },
+      entryId: r.entryId, votingOpen: r.status === "active" && VOTE_METHODS.includes(r.judgingMethod as JudgingMethod),
+    });
+  }
+  return out;
+}
+
+export interface VideoSound { videoId: string; by: string; title: string }
+
+/** The sound each video uses: its own ("Original sound") or the original it reused. */
+async function soundsFor(db: Db, rows: VideoRow[]) {
+  const out = new Map<string, VideoSound>();
+  const reused = [...new Set(rows.map((r) => r.v.soundVideoId).filter((x): x is string => !!x))];
+  const sources = reused.length
+    ? await db.select({ id: videos.id, business: businesses.name, creator: userProfiles.displayName }).from(videos)
+      .innerJoin(userProfiles, eq(userProfiles.userId, videos.ownerUserId)).leftJoin(businesses, eq(businesses.id, videos.businessId))
+      .where(inArray(videos.id, reused))
+    : [];
+  for (const r of rows) {
+    const src = r.v.soundVideoId ? sources.find((s) => s.id === r.v.soundVideoId) : null;
+    if (r.v.soundVideoId && src) out.set(r.v.id, { videoId: src.id, by: src.business ?? src.creator, title: "Original sound" });
+    else out.set(r.v.id, { videoId: r.v.id, by: r.business?.name ?? r.creator.displayName, title: "Original sound" });
   }
   return out;
 }
 
 export async function hydrate(db: Db, viewer: SessionUser | null, rows: VideoRow[]) {
-  const [state, tags, entries] = await Promise.all([
+  const [state, tags, entries, sounds] = await Promise.all([
     loadViewerState(db, viewer, rows),
     taggedProducts(db, rows.filter((r) => r.v.businessId).map((r) => r.v.id), viewer?.country ?? null),
     entryCompetitions(db, rows.map((r) => r.v.id)),
+    soundsFor(db, rows),
   ]);
-  return rows.map((r) => ({ ...toVideoDto(r, state, viewer), products: tags.get(r.v.id) ?? [], competition: entries.get(r.v.id) ?? null }));
+  return rows.map((r) => ({ ...toVideoDto(r, state, viewer), products: tags.get(r.v.id) ?? [], competition: entries.get(r.v.id) ?? null, sound: sounds.get(r.v.id)! }));
 }
 
 // Opaque cursors

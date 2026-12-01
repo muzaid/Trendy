@@ -7,7 +7,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  type AnyPgColumn, bigint, boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 const timestamps = {
@@ -272,10 +272,13 @@ export const videos = pgTable(
     shareCount: integer("share_count").notNull().default(0),
     viewCount: integer("view_count").notNull().default(0),
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    /** "Use this sound": the original video whose audio this one reuses (always the original, never a copy). */
+    soundVideoId: uuid("sound_video_id").references((): AnyPgColumn => videos.id, { onDelete: "set null" }),
     ...timestamps,
   },
   (t) => [
     index("videos_feed_idx").on(t.status, t.moderationStatus, t.publishedAt),
+    index("videos_sound_idx").on(t.soundVideoId),
     index("videos_business_idx").on(t.businessId, t.publishedAt),
     index("videos_owner_idx").on(t.ownerUserId),
     index("videos_hashtags_idx").using("gin", t.hashtags),
@@ -1434,6 +1437,19 @@ export const featureFlags = pgTable("feature_flags", {
   updatedBy: uuid("updated_by").references(() => users.id),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [check("feature_flags_percentage_ck", sql`${t.percentage} between 0 and 100`)]);
+
+/** Web push subscriptions: one per browser/device a person turned notifications on in. */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** The push service URL for this device (unique per browser install). */
+  endpoint: text("endpoint").notNull(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("push_subscriptions_endpoint_uq").on(t.endpoint), index("push_subscriptions_user_idx").on(t.userId)]);
 
 /** Admin-managed site settings (e.g. the order of business profile tabs). Values are validated by the API before saving. */
 export const siteSettings = pgTable("site_settings", {

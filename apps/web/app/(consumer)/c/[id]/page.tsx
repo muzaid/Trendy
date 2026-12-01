@@ -15,6 +15,7 @@ import { serverApi, ServerApiError } from "@/lib/server";
 import type { VideoDto } from "@/lib/types";
 import { EnterPanel } from "./enter-panel";
 import { VoteGallery } from "./vote-gallery";
+import { shareMeta } from "@/lib/share-meta";
 import { LocalTime } from "@/components/ui/local-time";
 
 async function load(id: string) {
@@ -29,7 +30,7 @@ async function load(id: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { competition: c } = await load((await params).id);
-  return { title: c.title, description: c.tagline || c.description.slice(0, 160) };
+  return shareMeta(`${c.title} · ${c.business.name}`, c.tagline || c.description.slice(0, 160));
 }
 
 const fmt = (iso: string | null) => (iso ? <LocalTime iso={iso} /> : "TBC");

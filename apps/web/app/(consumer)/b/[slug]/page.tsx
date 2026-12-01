@@ -24,6 +24,7 @@ import { LoyaltyCard, type PublicLoyalty } from "@/components/loyalty/loyalty-ca
 import { PassportSections, ReviewItem } from "@/components/passport/passport-sections";
 import { AffiliateNotice } from "@/components/product/affiliate-notice";
 import { getFlags } from "@/lib/i18n/server";
+import { shareMeta } from "@/lib/share-meta";
 import type { PassportDto, ReviewDto } from "@/lib/x2-types";
 
 async function load(slug: string) {
@@ -37,7 +38,7 @@ async function load(slug: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const b = await load((await params).slug);
-  return { title: b.name, description: b.tagline ?? undefined };
+  return shareMeta(b.name, b.tagline ?? `${b.name} on VYBE: videos, shop and challenges.`, "profile");
 }
 
 /** Tab order is set by admins (Admin → Layout); the first tab opens by default. Falls back to the code order. */

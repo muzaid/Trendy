@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Bricolage_Grotesque, Inter, Noto_Sans_Arabic } from "next/font/google";
 import { I18nProvider } from "@/components/i18n/provider";
 import { ToastProvider } from "@/components/ui/toast";
@@ -13,11 +14,27 @@ const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-br
 // Arabic script (Arabic and Urdu). Only downloaded by pages that use it.
 const arabic = Noto_Sans_Arabic({ subsets: ["arabic"], variable: "--font-arabic", display: "swap", weight: ["400", "500", "600", "700"], preload: false });
 
-export const metadata: Metadata = {
-  title: { default: "VYBE BUSINESS — Video commerce & competitions that reward everyone", template: "%s · VYBE BUSINESS" },
-  description:
-    "A global video-commerce platform where businesses publish, sell, and run competitions with transparent prizes and a guaranteed reward for every eligible participant.",
-};
+const DESCRIPTION = "Watch short videos, join challenges from real businesses, and win real prizes. Every eligible entrant gets a reward.";
+
+/** Link previews need absolute URLs: use PUBLIC_WEB_URL in production, otherwise the host this page was requested on. */
+async function siteUrl() {
+  if (process.env.PUBLIC_WEB_URL) return new URL(process.env.PUBLIC_WEB_URL);
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3100";
+  return new URL(`${h.get("x-forwarded-proto") ?? "http"}://${host}`);
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    metadataBase: await siteUrl(),
+    title: { default: "VYBE BUSINESS — Video commerce & competitions that reward everyone", template: "%s · VYBE BUSINESS" },
+    description: DESCRIPTION,
+    applicationName: "VYBE",
+    appleWebApp: { capable: true, title: "VYBE", statusBarStyle: "black-translucent" },
+    openGraph: { siteName: "VYBE", type: "website", title: "VYBE — Watch. Join a challenge. Win real prizes.", description: DESCRIPTION },
+    twitter: { card: "summary_large_image" },
+  };
+}
 
 export const viewport: Viewport = { themeColor: "#080915", width: "device-width", initialScale: 1 };
 

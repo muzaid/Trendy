@@ -129,6 +129,10 @@ export const createVideoSchema = z.object({
   allowedCountries: z.array(z.enum(COUNTRY_CODES)).max(50).optional(),
   publish: z.boolean().default(true),
   productIds: z.array(z.string().uuid()).max(5, "Tag up to 5 products").optional(),
+  /** Made with another video's sound ("Use this sound"). */
+  soundVideoId: z.string().uuid().optional(),
+  /** A cover image the creator picked (an uploaded image), instead of the automatic one. */
+  coverAssetId: z.string().uuid().optional(),
 });
 export type CreateVideoInput = z.input<typeof createVideoSchema>;
 
