@@ -1,15 +1,50 @@
-import { COUNTRIES } from "@vybe/domain";
+import { COUNTRIES, getCountry } from "@vybe/domain";
 import {
-  ArrowRight, BarChart3, BadgeCheck, Boxes, Clapperboard, Gift, Globe2, PackageCheck, Radio, ShieldCheck, Sparkles, Trophy, Users,
+  ArrowRight, BarChart3, BadgeCheck, Boxes, Clapperboard, Gift, Globe2, Play, Radio, ShieldCheck, Sparkles, Trophy, Users, Video,
 } from "lucide-react";
+import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { CompetitionCard } from "@/components/competition/competition-card";
+import { Countdown } from "@/components/competition/countdown";
+import { HeroClips } from "@/components/marketing/hero-clips";
 import { PhonePreview } from "@/components/marketing/phone-preview";
 import { ButtonLink } from "@/components/ui/button";
 import { LanguagePicker } from "@/components/i18n/language-settings";
-import { getMe } from "@/lib/server";
+import { VideoTile } from "@/components/video/video-tile";
+import type { CompetitionCard as Card } from "@/lib/competition-types";
+import { getMe, serverApi } from "@/lib/server";
+import type { FeedPage } from "@/lib/types";
+
+/** Public lists for the showcase sections. A failure hides that section rather than breaking the page. */
+async function publicList<T>(path: string): Promise<T[]> {
+  try {
+    return (await serverApi<{ data: T[] }>(path)).data;
+  } catch {
+    return [];
+  }
+}
+
+const ORDINAL = ["1st", "2nd", "3rd"];
 
 export default async function Landing() {
-  const me = await getMe().catch(() => null);
+  const [me, active, upcoming, ended, trending] = await Promise.all([
+    getMe().catch(() => null),
+    publicList<Card>("/competitions?status=active"),
+    publicList<Card>("/competitions?status=upcoming"),
+    publicList<Card>("/competitions?status=ended"),
+    publicList<FeedPage["data"][number]>("/feed?tab=trending&limit=12"),
+  ]);
+
+  // Hero: three videos, leading with a competition entry when there is one.
+  const playable = trending.filter((v) => !v.isSponsored);
+  const entry = playable.find((v) => v.competition);
+  const heroVideos = [...(entry ? [entry] : []), ...playable.filter((v) => v !== entry)].slice(0, 3);
+  const strip = playable.filter((v) => !heroVideos.includes(v)).slice(0, 6);
+  const featured = active[0] ?? null;
+  // Showcase (the featured one is already above): more that are open, then what's next, then finished ones with winners.
+  // If that leaves fewer than three, the featured one fills the row rather than leaving a gap.
+  const others = [...active.slice(1, 3), ...upcoming.slice(0, 2), ...ended.slice(0, 2)];
+  const showcase = (others.length >= 3 || !featured ? others : [featured, ...others]).slice(0, 3);
 
   return (
     <div className="relative overflow-hidden">
@@ -18,8 +53,9 @@ export default async function Landing() {
       <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
         <Logo />
         <nav className="hidden items-center gap-8 text-sm text-ink-300 md:flex" aria-label="Primary">
+          <Link href="/feed" className="hover:text-white">Watch</Link>
+          <Link href="/competitions" className="hover:text-white">Competitions</Link>
           <a href="#businesses" className="hover:text-white">For businesses</a>
-          <a href="#competitions" className="hover:text-white">Competitions</a>
           <a href="#trust" className="hover:text-white">Prize assurance</a>
           <a href="#global" className="hover:text-white">Global</a>
         </nav>
@@ -37,47 +73,91 @@ export default async function Landing() {
 
       <main id="main" className="relative z-10">
         {/* Hero */}
-        <section className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-16 px-5 pt-10 pb-24 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:pt-16">
-          <div className="animate-rise">
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-ink-200 ring-1 ring-white/10">
-              <Sparkles className="size-3.5 text-volt-400" aria-hidden /> Video commerce · Competitions · Business Studio
-            </p>
-            <h1 className="mt-6 font-display text-[44px] leading-[1.02] font-extrabold text-balance sm:text-6xl lg:text-[76px]">
-              Businesses go viral.
+        <section className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-12 px-5 pt-10 pb-12 sm:px-8 lg:grid-cols-[1fr_1fr] lg:gap-16 lg:pt-16">
+          <div className="min-w-0 animate-rise">
+            {active.length > 0 ? (
+              <Link href="/competitions" className="inline-flex items-center gap-2 rounded-full bg-volt-400/10 px-3 py-1 text-xs font-semibold text-volt-300 ring-1 ring-volt-400/30 hover:bg-volt-400/15">
+                <span className="size-2 animate-pulse rounded-full bg-volt-400" aria-hidden />
+                {active.length} competition{active.length === 1 ? "" : "s"} open now
+              </Link>
+            ) : (
+              <p className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-ink-200 ring-1 ring-white/10">
+                <Sparkles className="size-3.5 text-volt-400" aria-hidden /> Short videos · Competitions · Real prizes
+              </p>
+            )}
+            <h1 className="mt-6 font-display text-[42px] leading-[1.04] font-extrabold text-balance sm:text-6xl lg:text-[60px] xl:text-[68px]">
+              Watch short videos.
               <br />
-              <span className="text-volt-400">Everyone who plays</span> gets rewarded.
+              <span className="text-volt-400">Join a challenge.</span>
+              <br />
+              Win real prizes.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-300">
-              Publish short videos, showcase products and launch competitions with real prizes for 1st, 2nd and 3rd —
-              plus a guaranteed reward for every eligible participant. Every prize is tracked until it&apos;s delivered.
+              Businesses post short videos and run competitions. Enter with a video of your own: the top three win prizes,
+              and many competitions reward everyone whose entry is accepted. Every prize is tracked until it&apos;s delivered.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <ButtonLink href={me ? "/feed" : "/signup"} size="lg">
-                {me ? "Open your feed" : "Create your free account"} <ArrowRight className="size-4" aria-hidden />
-              </ButtonLink>
-              <ButtonLink href="/studio" size="lg" variant="secondary">Open Business Studio</ButtonLink>
+              <ButtonLink href="/competitions" size="lg" icon={<Trophy className="size-4" aria-hidden />}>Browse competitions</ButtonLink>
+              <ButtonLink href="/feed" size="lg" variant="secondary" icon={<Play className="size-4" aria-hidden />}>Watch videos</ButtonLink>
             </div>
-            <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-white/10 pt-8">
-              {[["1st · 2nd · 3rd", "ranked prizes"], ["+1", "reward for every finisher"], ["100%", "prizes tracked to delivery"]].map(([k, v]) => (
-                <div key={v}>
-                  <dt className="font-display text-2xl font-bold text-white">{k}</dt>
-                  <dd className="mt-1 text-[13px] text-ink-400">{v}</dd>
-                </div>
-              ))}
-            </dl>
+            <p className="mt-4 text-sm text-ink-400">
+              {me ? (
+                <>Signed in as {me.profile.displayName}.{" "}
+                  {me.memberships.length > 0
+                    ? <Link href="/studio" className="font-semibold text-ink-200 underline-offset-4 hover:underline">Open Business Studio</Link>
+                    : <Link href="/feed" className="font-semibold text-ink-200 underline-offset-4 hover:underline">Open your feed</Link>}</>
+              ) : (
+                <>No account needed to watch. <Link href="/signup" className="font-semibold text-ink-200 underline-offset-4 hover:underline">Create a free account</Link> to enter.</>
+              )}
+            </p>
           </div>
-          <div className="relative">
-            <PhonePreview />
-            <div className="surface-light absolute top-20 -start-4 hidden animate-float rounded-2xl bg-white p-3.5 text-ink-900 shadow-pop [--tilt:-4deg] sm:block lg:-start-10">
-              <p className="text-[11px] font-semibold tracking-wide text-ink-500 uppercase">Prize status</p>
-              <p className="mt-1 flex items-center gap-1.5 text-sm font-bold"><PackageCheck className="size-4 text-success-500" aria-hidden /> Delivered · carrier-confirmed</p>
-            </div>
-            <div className="absolute end-0 bottom-24 hidden animate-float rounded-2xl bg-ink-800 p-3.5 shadow-pop ring-1 ring-white/10 [--tilt:3deg] [animation-delay:-3s] sm:block lg:-end-6">
-              <p className="text-[11px] font-semibold tracking-wide text-ink-400 uppercase">Reward liability</p>
-              <p className="mt-1 font-display text-lg font-bold">Fully reserved</p>
-              <div className="mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-white/10"><div className="h-full w-full rounded-full bg-volt-400" /></div>
-            </div>
+          <div className="relative min-w-0">
+            {heroVideos.length === 3 ? (
+              <>
+                <div className="absolute -inset-10 rounded-full bg-volt-400/10 blur-3xl" aria-hidden />
+                <div className="relative"><HeroClips videos={heroVideos} /></div>
+              </>
+            ) : (
+              <PhonePreview />
+            )}
           </div>
+        </section>
+
+        {/* The competition that's open now */}
+        {featured && <FeaturedCompetition c={featured} />}
+
+        {/* Competitions */}
+        {showcase.length > 0 && (
+          <section id="competitions-now" aria-labelledby="competitions-now-title" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-16 sm:px-8">
+            <ShelfHeading id="competitions-now-title" eyebrow="Competitions" title="Enter with a video. The top three win prizes." href="/competitions" link="See all competitions" />
+            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{showcase.map((c) => <CompetitionCard key={c.id} c={c} />)}</div>
+          </section>
+        )}
+
+        {/* Trending videos */}
+        {strip.length >= 3 && (
+          <section aria-labelledby="trending-title" className="mx-auto max-w-7xl px-5 py-16 sm:px-8">
+            <ShelfHeading id="trending-title" eyebrow="Trending now" title="Videos from businesses and their fans" href="/feed?tab=trending" link="Open the feed" />
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{strip.map((v) => <VideoTile key={v.id} video={v} />)}</div>
+          </section>
+        )}
+
+        {/* How it works */}
+        <section aria-labelledby="how-title" className="mx-auto max-w-7xl px-5 py-16 sm:px-8">
+          <h2 id="how-title" className="text-sm font-semibold tracking-wide text-volt-400 uppercase">How it works</h2>
+          <ol className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {[
+              { icon: <Play />, title: "Watch", body: "Short videos from businesses, with the products in them a tap away." },
+              { icon: <Video />, title: "Enter a challenge", body: "Post a video with the competition's hashtag. The rules, prizes and who can enter are shown before you start." },
+              { icon: <Gift />, title: "Get rewarded", body: "The top three win prizes, and many competitions reward every accepted entry. Prizes are tracked until they're delivered." },
+            ].map((s, i) => (
+              <li key={s.title} className="rounded-3xl bg-white/[0.03] p-6 ring-1 ring-white/10">
+                <span className="grid size-11 place-items-center rounded-2xl bg-volt-400/10 text-volt-400 [&>svg]:size-5" aria-hidden>{s.icon}</span>
+                <p className="mt-4 font-display text-lg font-bold"><span className="text-ink-500">{i + 1}.</span> {s.title}</p>
+                <p className="mt-1 leading-relaxed text-ink-400">{s.body}</p>
+              </li>
+            ))}
+          </ol>
         </section>
 
         {/* Pillars */}
@@ -187,6 +267,58 @@ export default async function Landing() {
           </div>
         </div>
       </footer>
+    </div>
+  );
+}
+
+function FeaturedCompetition({ c }: { c: Card }) {
+  const ranked = c.prizes.filter((p) => p.kind === "rank" && p.rank !== null).sort((a, b) => a.rank! - b.rank!).slice(0, 3);
+  const countries = c.countries.length > 4 ? `${c.countries.length} countries` : c.countries.map((x) => getCountry(x)?.name ?? x).join(", ");
+  return (
+    <section aria-labelledby="featured-title" className="mx-auto max-w-7xl px-5 sm:px-8">
+      <div className="grid grid-cols-1 items-center gap-5 rounded-3xl bg-white/[0.04] p-5 ring-1 ring-white/10 sm:p-6 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <span className="hidden size-16 place-items-center rounded-2xl bg-gold-400 text-ink-950 lg:grid" aria-hidden><Trophy className="size-7" /></span>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-danger-600 px-2.5 py-0.5 text-xs font-bold text-white">
+              <span className="size-1.5 animate-pulse rounded-full bg-white" aria-hidden />Open now
+            </span>
+            <h2 id="featured-title" className="font-display text-xl font-bold">{c.title}</h2>
+            <span className="text-sm text-ink-400">by {c.business.name}</span>
+          </div>
+          {ranked.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-100">
+              {ranked.map((p) => (
+                <li key={p.id}><span className="font-semibold text-gold-400">{ORDINAL[p.rank! - 1] ?? `#${p.rank}`}</span> {p.title}</li>
+              ))}
+            </ul>
+          )}
+          {c.reward && (
+            <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-volt-300">
+              <Gift className="size-4 shrink-0" aria-hidden />Every accepted entry: {c.reward.title}
+            </p>
+          )}
+          <p className="mt-2 text-xs text-ink-400">
+            Ends in <Countdown to={c.endAt} compact /> · {c.entries} entr{c.entries === 1 ? "y" : "ies"} · {countries}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 lg:flex-col">
+          <ButtonLink href={`/c/${c.id}#how`}>See how to enter</ButtonLink>
+          <ButtonLink href={`/c/${c.id}`} variant="secondary">Rules and prizes</ButtonLink>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ShelfHeading({ id, eyebrow, title, href, link }: { id: string; eyebrow: string; title: string; href: string; link: string }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-sm font-semibold tracking-wide text-volt-400 uppercase">{eyebrow}</p>
+        <h2 id={id} className="mt-2 font-display text-2xl font-bold text-balance sm:text-3xl">{title}</h2>
+      </div>
+      <Link href={href} className="flex items-center gap-1 text-sm font-semibold text-volt-300 hover:text-volt-200">{link}<ArrowRight className="size-4" aria-hidden /></Link>
     </div>
   );
 }
