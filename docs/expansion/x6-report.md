@@ -123,7 +123,7 @@ X6 adds no product features beyond **Settings → Your data**. It is about wheth
 - **Retention periods for kept records:** they need legal input.
 - **Load figures:** they come from the dev database. Staging numbers are still needed.
 - **Accessibility:** the automated checks don't replace keyboard and screen-reader testing.
-- **CI:** confirmed green on run #9 (`dabbb02`), after fixing two failures that only CI's Linux Chromium showed (see [accessibility.md](../accessibility.md)). GitHub warns that the workflow's actions run on Node 20, which is being retired.
+- **CI:** confirmed green on run #9 (`dabbb02`), after fixing two failures that only CI's Linux Chromium showed (see [accessibility.md](../accessibility.md)). The workflow's actions were then moved off Node 20 (checkout v7, setup-node v7, pnpm action-setup v6, upload-artifact v7, Docker setup-buildx v4 and build-push v7).
 
 ## Next
 
