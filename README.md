@@ -295,6 +295,17 @@ Planning: [docs/expansion/m0-assessment.md](docs/expansion/m0-assessment.md) · 
 - **Ledger** for points and money owed (used from X2).
 - **End-to-end tests** with Playwright (`pnpm --filter @vybe/web e2e`).
 
+### Launch readiness (X6)
+
+- **Settings → Your data:** download everything linked to your account (JSON), or delete the account. Deletion is blocked, with the reason, while you own an active business or have a prize being delivered.
+- **Separate worker process:** `PROCESS_ROLE=api|worker|all`. The minute ticks run once across instances.
+- **Security inventories in CI:** anonymous writes, public reads, tenant isolation, kill switches, and the privacy data map.
+- **Automated quality checks:**
+  - an axe sweep of 62 pages;
+  - 35 pages checked at phone width;
+  - an HTTP load test (`pnpm --filter @vybe/api load`).
+- **Go/no-go list:** [docs/production-readiness.md](docs/production-readiness.md). Ready for staging and a closed beta; a public launch has external blockers (email provider, staging load numbers, moderation, pen test, legal review).
+
 ## Mocked / not yet built (clearly labelled in the UI)
 
 - **Machine translation is mocked in development** and unavailable in production until a provider is chosen. Mock output is labelled "not a real translation".
@@ -332,4 +343,4 @@ Catalog & analytics (M3) · competition engine (M4) · prize fulfilment & Winner
 ## Deployment
 
 See [docs/deployment.md](docs/deployment.md) for the staging runbook (Docker, TLS, backups, rollback). In short: 
-set `DATABASE_URL` to a managed PostgreSQL, `SESSION_SECRET` (32+ random bytes), `FULFILLMENT_DATA_KEY`, `CARRIER_WEBHOOK_SECRET`, `METRICS_TOKEN`, `NODE_ENV=production`, `WEB_ORIGIN` to the public web origin and `API_ORIGIN` (for the web app) to the internal API URL. Run `pnpm db:migrate` on deploy. Never use the demo seed in production.
+set `DATABASE_URL` to a managed PostgreSQL, `SESSION_SECRET` (32+ random bytes), `FULFILLMENT_DATA_KEY`, `CARRIER_WEBHOOK_SECRET`, `METRICS_TOKEN`, `NODE_ENV=production`, `WEB_ORIGIN` to the public web origin and `API_ORIGIN` (for the web app) to the internal API URL. Run one or more `PROCESS_ROLE=api` instances and at least one `PROCESS_ROLE=worker`. The API applies migrations on start. Never use the demo seed in production: `db:seed` and `db:reset` refuse to run with `NODE_ENV=production`. Before a public launch, see [docs/production-readiness.md](docs/production-readiness.md).

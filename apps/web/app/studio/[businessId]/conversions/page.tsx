@@ -46,7 +46,7 @@ export default async function ConversionsPage({ params, searchParams }: { params
           {r.totals.length === 0 ? (
             <EmptyState icon={<ShoppingCart className="size-6" aria-hidden />} title="No purchases reported in this period">Reported purchases from ads and creator codes appear here.</EmptyState>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
                 <caption className="sr-only">Reported purchases by currency and source</caption>
                 <thead className="text-start text-xs text-ink-500"><tr>
@@ -85,7 +85,7 @@ export default async function ConversionsPage({ params, searchParams }: { params
 
         <Panel title="Campaigns" action={<ButtonLink href={`/studio/${businessId}/ads`} size="sm" variant="outline-light">All ads</ButtonLink>}>
           {r.campaigns.length === 0 ? <p className="text-sm text-ink-600">No campaigns yet.</p> : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full min-w-[720px] text-sm">
                 <caption className="sr-only">Results per campaign, all time</caption>
                 <thead className="text-xs text-ink-500"><tr>

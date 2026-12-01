@@ -69,7 +69,7 @@ export function CatalogList({ businessId, items, canManage }: { businessId: stri
         </label>
       </div>
       {list.length === 0 ? <p className="py-10 text-center text-sm text-ink-500">No products match.</p> : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[640px] text-start text-sm">
             <thead className="text-xs tracking-wide text-ink-500 uppercase">
               <tr><th scope="col" className="pb-3 font-semibold">Product</th><th scope="col" className="pb-3 font-semibold">Status</th><th scope="col" className="pb-3 text-end font-semibold">Price</th><th scope="col" className="pb-3 text-end font-semibold">Stock</th><th scope="col" className="pb-3 text-end font-semibold">In videos</th><th className="pb-3"><span className="sr-only">Actions</span></th></tr>

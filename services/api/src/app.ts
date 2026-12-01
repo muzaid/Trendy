@@ -49,6 +49,7 @@ import { competitionFormatRoutes } from "./modules/competitions/formats";
 import { communityRoutes } from "./modules/community";
 import { achievementRoutes } from "./modules/achievements";
 import { campaignRoutes } from "./modules/campaigns";
+import { privacyRoutes } from "./modules/privacy";
 import { liveShoppingRoutes } from "./modules/live-shopping";
 import { broadcastRoutes } from "./modules/messaging/broadcasts";
 import { inboxRoutes } from "./modules/messaging/inbox";
@@ -61,7 +62,12 @@ export interface AppDeps {
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-export async function buildApp({ db, config, services }: AppDeps, opts: FastifyServerOptions = {}) {
+/**
+ * `auditSkipValidation` is for the route-security test only (refused outside NODE_ENV=test): requests reach handlers
+ * unvalidated, so the test can prove every route checks who is calling before doing anything.
+ */
+export async function buildApp({ db, config, services }: AppDeps, { auditSkipValidation, ...opts }: FastifyServerOptions & { auditSkipValidation?: boolean } = {}) {
+  if (auditSkipValidation && config.env !== "test") throw new Error("auditSkipValidation is for tests only");
   const app = Fastify({
     genReqId: (req) => requestIdFrom(req.headers["x-request-id"], randomUUID),
     // Only trust X-Forwarded-For from known proxies, otherwise clients could spoof their IP and dodge rate limits.
@@ -78,7 +84,7 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
     ...opts,
   }).withTypeProvider<ZodTypeProvider>();
 
-  app.setValidatorCompiler(validatorCompiler);
+  app.setValidatorCompiler(auditSkipValidation ? () => (data: unknown) => ({ value: data }) : validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   registerErrorHandler(app);
   registerObservability(app as unknown as FastifyInstance, db, config);
@@ -155,6 +161,7 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
       await v1.register(achievementRoutes, deps);
       await v1.register(campaignRoutes, deps);
       await v1.register(liveShoppingRoutes, deps);
+      await v1.register(privacyRoutes, deps);
       await v1.register(broadcastRoutes, deps);
       await v1.register(inboxRoutes, deps);
     },

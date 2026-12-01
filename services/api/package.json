@@ -8,7 +8,8 @@
     "start": "tsx --env-file-if-exists=../../.env src/server.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "perf": "tsx scripts/perf.ts"
+    "perf": "tsx scripts/perf.ts",
+    "load": "tsx scripts/load.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

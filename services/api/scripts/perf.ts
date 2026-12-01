@@ -39,6 +39,19 @@ async function main() {
     ["Notifications", "/api/v1/me/notifications", true],
     ["Rewards wallet", "/api/v1/me/rewards", true],
     ["Studio analytics (owner)", `/api/v1/businesses/${biz}/analytics?range=30d`, false],
+    // Expansion X1–X5 (added in X6).
+    ["Business Passport", "/api/v1/businesses/northwind-outdoor/passport", false],
+    ["Trend Radar (cached 60 s after the first request)", "/api/v1/trends?window=7d", false],
+    ["Local discovery", "/api/v1/local?city=ae-dubai", false],
+    ["Creators", "/api/v1/creators", false],
+    ["Communities", "/api/v1/communities", true],
+    ["Challenge Chains", "/api/v1/chains", false],
+    ["Champions", "/api/v1/champions", false],
+    ["Support cases (mine)", "/api/v1/support/cases", true],
+    ["Studio · Growth Score (owner)", `/api/v1/businesses/${biz}/growth-score`, false],
+    ["Studio · Customers (owner)", `/api/v1/businesses/${biz}/customers`, false],
+    ["Studio · Campaign builder (owner)", `/api/v1/businesses/${biz}/campaign-builder`, false],
+    ["Studio · Conversions (owner)", `/api/v1/businesses/${biz}/conversions?days=30`, false],
   ];
   const owner = String((await app.inject({ method: "POST", url: "/api/v1/auth/login", payload: { email: "jake@northwindoutdoor.example", password: DEMO_PASSWORD } })).headers["set-cookie"]).split(";")[0]!;
 

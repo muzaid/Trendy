@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "drizzle-orm";
 import { timingSafeEqual } from "node:crypto";
 import type { AppConfig } from "../config";
+import { lastTickAt } from "./scheduler";
 
 /**
  * Minimal, dependency-free metrics in Prometheus text format. Route labels use the route *pattern*
@@ -44,6 +45,8 @@ export async function renderMetrics(db: Db) {
   for (const [status, n] of Object.entries(q.byStatus)) lines.push(`vybe_jobs{status="${status}"} ${n}`);
   lines.push("# HELP vybe_jobs_oldest_queued_seconds Age of the oldest due job (queue lag).", "# TYPE vybe_jobs_oldest_queued_seconds gauge", `vybe_jobs_oldest_queued_seconds ${q.oldestDueSeconds}`);
   const mem = process.memoryUsage();
+  const last = await lastTickAt(db);
+  lines.push("# HELP vybe_scheduler_last_tick_seconds Seconds since the minute ticks last ran on any instance (-1 = never).", "# TYPE vybe_scheduler_last_tick_seconds gauge", `vybe_scheduler_last_tick_seconds ${last ? Math.round((Date.now() - last.getTime()) / 1000) : -1}`);
   lines.push("# TYPE vybe_process_resident_memory_bytes gauge", `vybe_process_resident_memory_bytes ${mem.rss}`);
   lines.push("# TYPE vybe_process_uptime_seconds gauge", `vybe_process_uptime_seconds ${Math.round((Date.now() - started) / 1000)}`);
   return `${lines.join("\n")}\n`;
@@ -84,6 +87,9 @@ export function registerObservability(app: FastifyInstance, db: Db, config: AppC
       const q = await jobQueueStats(db);
       checks.jobs = { ...q.byStatus, oldestDueSeconds: q.oldestDueSeconds };
       if (q.oldestDueSeconds > 15 * 60) { ok = false; checks.jobsLagging = true; }
+      // Reported, not failed on: a stopped worker must not take the API out of the load balancer. Alert on the metric.
+      const last = await lastTickAt(db);
+      checks.scheduler = { lastTickSeconds: last ? Math.round((Date.now() - last.getTime()) / 1000) : null };
     } catch {
       ok = false;
       checks.database = "unavailable";

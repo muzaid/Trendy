@@ -144,7 +144,7 @@ export function AnalyticsDashboard({ businessId, data }: { businessId: string; d
               {data.topVideos.map((v, i) => (
                 <li key={v.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                   <span className="w-4 text-sm font-semibold text-ink-400">{i + 1}</span>
-                  <Link href={`/v/${v.id}`} className="block h-14 w-9 shrink-0 overflow-hidden rounded-md bg-ink-100">
+                  <Link href={`/v/${v.id}`} aria-label={`Open video: ${v.caption || "Untitled video"}`} className="block h-14 w-9 shrink-0 overflow-hidden rounded-md bg-ink-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {v.posterUrl && <img src={v.posterUrl} alt="" className="size-full object-cover" />}
                   </Link>
@@ -165,7 +165,7 @@ export function AnalyticsDashboard({ businessId, data }: { businessId: string; d
               {data.topProducts.map((p, i) => (
                 <li key={p.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                   <span className="w-4 text-sm font-semibold text-ink-400">{i + 1}</span>
-                  <Link href={`/p/${p.id}`} className="block size-11 shrink-0 overflow-hidden rounded-lg bg-ink-100">
+                  <Link href={`/p/${p.id}`} aria-label={`Open product: ${p.title}`} className="block size-11 shrink-0 overflow-hidden rounded-lg bg-ink-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {p.imageUrl && <img src={p.imageUrl} alt="" className="size-full object-cover" />}
                   </Link>

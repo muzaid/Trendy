@@ -15,7 +15,7 @@ import { conflict, DomainError, ErrorCode, forbidden, invalid, notFound } from "
 import { mediaUrl } from "../lib/media-url";
 import { notify } from "../lib/notify";
 import { featurePolicy, requireFeature } from "../lib/policy";
-import { requireBusinessAccess, requireUser, type AnyRequest } from "../lib/session";
+import { hashIp, requireBusinessAccess, requireUser, type AnyRequest } from "../lib/session";
 import { loadProducts, publicProduct } from "./catalog/service";
 import type { ModulePlugin } from "./types";
 
@@ -23,7 +23,7 @@ const idParam = z.object({ id: z.string().uuid() });
 const PRESENCE_WINDOW_MS = 30_000;
 
 /** Live events (provider adapter; mock locally), moderated chat and safety controls. */
-export const liveRoutes: ModulePlugin = async (app, { db, services }) => {
+export const liveRoutes: ModulePlugin = async (app, { db, config, services }) => {
   const { loadEvent, isModerator, viewGate, fallbackPlayback, setPins, closePins } = liveAccess(db);
   async function viewers(eventId: string) {
     const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(livePresence).where(and(eq(livePresence.eventId, eventId), gt(livePresence.seenAt, new Date(Date.now() - PRESENCE_WINDOW_MS))));
@@ -199,7 +199,7 @@ export const liveRoutes: ModulePlugin = async (app, { db, services }) => {
     const e = await loadEvent(req.params.id);
     if (e.status !== "live") return reply.status(202).send({ viewers: 0 });
     await viewGate(req, e);
-    const key = req.user?.id ?? `anon:${req.body.viewerKey ?? req.ip}`;
+    const key = req.user?.id ?? `anon:${req.body.viewerKey ?? hashIp(config.sessionSecret, req.ip)}`;
     await db.insert(livePresence).values({ eventId: e.id, viewerKey: key }).onConflictDoUpdate({ target: [livePresence.eventId, livePresence.viewerKey], set: { seenAt: new Date() } });
     const n = await viewers(e.id);
     if (n > e.peakViewers) await db.update(liveEvents).set({ peakViewers: n }).where(and(eq(liveEvents.id, e.id), sql`${liveEvents.peakViewers} < ${n}`));

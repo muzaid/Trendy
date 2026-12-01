@@ -19,10 +19,13 @@ services:
 
   api:
     build: { context: ., dockerfile: services/api/Dockerfile }
+    image: vybe-api:staging
     restart: unless-stopped
     depends_on: { db: { condition: service_healthy } }
-    environment:
+    environment: &api-env
       NODE_ENV: production
+      # HTTP only; the worker service below runs the minute ticks and the job queue.
+      PROCESS_ROLE: api
       DATABASE_URL: postgres://vybe:${POSTGRES_PASSWORD}@db:5432/vybe
       SESSION_SECRET: ${SESSION_SECRET:?required}
       FULFILLMENT_DATA_KEY: ${FULFILLMENT_DATA_KEY:?required}
@@ -35,6 +38,17 @@ services:
       REQUIRE_STAFF_MFA: "true"
     volumes: [media:/data/media]
     expose: ["4000"]
+
+  # Same image, background role: minute ticks (lease-guarded, so extra replicas are safe) and the job queue.
+  # It starts after the API is healthy so only the API applies migrations on a fresh deploy.
+  worker:
+    image: vybe-api:staging
+    restart: unless-stopped
+    depends_on: { api: { condition: service_healthy } }
+    environment:
+      <<: *api-env
+      PROCESS_ROLE: worker
+    volumes: [media:/data/media]
 
   web:
     build: { context: ., dockerfile: apps/web/Dockerfile, args: { API_ORIGIN: "http://api:4000" } }

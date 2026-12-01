@@ -14,14 +14,14 @@ import { audit } from "../lib/audit";
 import { conflict, invalid, notFound } from "../lib/errors";
 import { requireFlag } from "../lib/flags";
 import { liveAccess } from "../lib/live-access";
-import { requireBusinessAccess, requireUser, type AnyRequest } from "../lib/session";
+import { hashIp, requireBusinessAccess, requireUser, type AnyRequest } from "../lib/session";
 import { loadProducts, publicProduct } from "./catalog/service";
 import type { ModulePlugin } from "./types";
 
 const idParam = z.object({ id: z.string().uuid() });
 const offsetSec = (at: Date, start: Date | null) => (start ? Math.max(0, Math.round((at.getTime() - start.getTime()) / 1000)) : 0);
 
-export const liveShoppingRoutes: ModulePlugin = async (app, { db, services }) => {
+export const liveShoppingRoutes: ModulePlugin = async (app, { db, config, services }) => {
   const { loadEvent, isModerator, viewGate, fallbackPlayback, setPins } = liveAccess(db);
   const flag = (req: AnyRequest) => requireFlag(db, "live_shopping", req.user ?? null);
   async function moderated(req: AnyRequest, id: string) {
@@ -113,7 +113,7 @@ export const liveShoppingRoutes: ModulePlugin = async (app, { db, services }) =>
     await viewGate(req, e);
     const replay = replayAvailable(e, new Date());
     if (!e.productIds.includes(req.params.productId) || (e.status !== "live" && !replay)) return reply.status(202).send({ ok: true });
-    const key = req.user?.id ?? `anon:${req.body.viewerKey ?? req.ip}`;
+    const key = req.user?.id ?? `anon:${req.body.viewerKey ?? hashIp(config.sessionSecret, req.ip)}`;
     await db.insert(liveProductTaps).values({ eventId: e.id, productId: req.params.productId, viewerKey: key, replay: e.status !== "live" }).onConflictDoNothing();
     return reply.status(202).send({ ok: true });
   });

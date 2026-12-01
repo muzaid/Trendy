@@ -69,7 +69,7 @@ export function FulfillmentDashboard({ businessId, data, initialView }: { busine
 
       <Panel title="Prize obligations ledger" action={<span className="flex items-center gap-1 text-xs text-ink-500"><Lock className="size-3.5" aria-hidden />Reserved at launch · can&apos;t be over-issued</span>}>
         {data.ledger.length === 0 ? <p className="text-sm text-ink-500">Obligations appear here when a competition is published.</p> : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[760px] text-start text-sm">
               <thead className="text-xs tracking-wide text-ink-500 uppercase">
                 <tr><th className="py-2 pe-4 font-semibold">Obligation</th><th className="py-2 pe-4 font-semibold">Competition</th><th className="py-2 pe-4 text-end font-semibold">Reserved</th><th className="py-2 pe-4 text-end font-semibold">Issued</th><th className="py-2 pe-4 text-end font-semibold">Fulfilled</th><th className="py-2 pe-4 text-end font-semibold">Expired</th><th className="py-2 text-end font-semibold">Outstanding value</th></tr>

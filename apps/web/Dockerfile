@@ -6,7 +6,7 @@ RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 WORKDIR /app
 
 FROM base AS build
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
 COPY packages/domain/package.json packages/domain/
 COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile --filter @vybe/web...

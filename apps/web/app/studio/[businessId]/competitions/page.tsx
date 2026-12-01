@@ -45,7 +45,7 @@ export default async function CompetitionsPage({ params }: { params: Promise<{ b
         </EmptyState>
       ) : (
         <Panel>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[720px] text-start text-sm">
               <thead className="text-xs tracking-wide text-ink-500 uppercase">
                 <tr><th scope="col" className="pb-3">Competition</th><th scope="col" className="pb-3">Status</th><th scope="col" className="pb-3">Dates</th><th scope="col" className="pb-3 text-end">Entries</th><th scope="col" className="pb-3 text-end">Prize liability</th></tr>

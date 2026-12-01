@@ -374,6 +374,19 @@ Support cases accept `link.type: "achievement"` (category account) and `"communi
 | GET · PATCH | `/live/:id/replay` | viewer · `campaigns.manage` | Recording URL (mock: a business video, `simulated: true`), caption track, chat with offsets, pin timeline, disclosures; available 30 days after an ended (not stopped) event the business keeps |
 | GET | `/live/:id/summary` | `analytics.view` | Duration, peak and unique viewers, chat and removed messages, captions, taps and pinned minutes per product |
 
+## Implemented (Expansion X6)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/me/export` | signed in + step-up | JSON download (`Content-Disposition: attachment`) of every record linked to the account, as listed in `USER_DATA_MAP` (`services/api/src/modules/privacy.ts`). Secrets, hashes and encrypted fields are left out. Business CRM records about the person aren't included. 5 an hour; audit-logged |
+| GET | `/me/deletion` | signed in + step-up | `{ canDelete, blockers[], kept[] }`. Blockers: platform staff, owning a business that isn't closed (with a link to Team), or a prize being delivered. `kept` lists which records stay and why |
+| POST | `/me/delete` | signed in + step-up | `{ password, confirm: "DELETE" }`. Re-checks the blockers in a transaction, then: deletes or hides personal content and activity, cancels upcoming bookings, ends team memberships and creator codes, anonymizes the user row and profile, and signs out everywhere. 5 per 15 minutes; audit-logged without personal details |
+
+Behaviour changes in X6:
+- Every Challenge Chains and Communities route, reads included, answers 404 when its feature flag is off.
+- For anonymous viewers, live presence and product taps store a salted hash of the IP address, never the address itself.
+- `GET /health/ready` adds `checks.scheduler.lastTickSeconds`. It's reported only and never fails readiness. Metrics add `vybe_scheduler_last_tick_seconds`.
+
 ## Planned
 
 Payouts and charging through a payment provider; push notification registration for the mobile app.

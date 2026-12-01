@@ -3,6 +3,7 @@ import { requireMe, serverApi } from "@/lib/server";
 import type { Category } from "@/lib/types";
 import { LanguageSettings } from "@/components/i18n/language-settings";
 import { ProfileForm } from "./profile-form";
+import { YourData } from "./privacy";
 import { AccountSecurity } from "./security";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -17,6 +18,7 @@ export default async function SettingsPage() {
       <ProfileForm me={me} categories={categories.filter((c) => !c.restricted)} />
       <LanguageSettings initialTimeZone={me.timeZone} />
       <AccountSecurity email={me.email} emailVerified={me.emailVerified} />
+      <YourData />
     </div>
   );
 }

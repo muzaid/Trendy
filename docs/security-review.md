@@ -47,3 +47,58 @@ Scope: the API (`services/api`), the web app (`apps/web`), configuration and dep
 | Not yet tested against real Postgres locally | CI's `postgres` job runs the full API suite on Postgres 16. | Watch the first CI run. |
 
 Before any public launch: an external penetration test, a privacy/legal review per market (competitions, prizes, tax, age rules), and a data-protection impact assessment.
+
+# Security and privacy review — Expansion X6
+
+Scope: everything added in X1–X5 (44 new tables, and the API grew to 369 routes) and how the features interact. Method:
+- automated inventories that run on every CI build (below);
+- reading each new module's access checks;
+- tests for the risky paths.
+
+Again, this is an internal engineering review. It is **not** a penetration test or a compliance certification.
+
+## Automated checks added (`services/api/test/x6.test.ts`)
+
+| Check | What it proves |
+|---|---|
+| Anonymous write sweep | Every one of the ~220 data-changing routes is called anonymously, with input validation switched off so the request reaches the handler. Each must answer 401, 403 or 404 unless it's on a reviewed list of 20 public routes (sign-in, view counts, signed postbacks, unsubscribe). Adding a public route now needs a test change. |
+| Anonymous read sweep | List endpoints that answer without signing in must be on a reviewed list of 23. |
+| Tenant isolation sweep | A regular user calling every Studio read (`/businesses/:id/…`) for another business, and every admin read, never gets data. Exceptions: the 6 public business sections (videos, products, reviews, communities, achievements, loyalty summary). |
+| Kill switches | 17 features: switched off, each one's routes answer 404; switched on, they work again. The remaining 9 flags are write-only or client-side, and are listed in the test. |
+| Privacy data map | Every column in the schema that references a user (99 today) must have an export decision and a deletion decision. A new table can't forget either. |
+| Abuse limits | Sign-in brute force gets 429 after the limit. Account deletion is limited. Unsigned or wrongly signed postbacks get 403. Bodies over 1 MB get 413. |
+
+## Findings fixed in X6
+
+| # | Finding | Severity | Fix | Test |
+|---|---|---|---|---|
+| 1 | No way for a person to get a copy of their data or delete their account. This was planned for M7 but never built, and is required under UK GDPR, the EU GDPR and similar laws in the launch markets. | High | Settings → Your data: **Download my data** (JSON) and **Delete account** (password + typed confirmation + step-up; blocked while the person owns an active business, is staff, or has a prize in delivery). Deletion anonymizes the account and removes or hides personal content. Records other people rely on are kept without identifying the person. | `x6.test.ts`, `e2e/x6.spec.ts` |
+| 2 | With several API instances, every instance ran the minute ticks. Reminders, expiries and state transitions could run twice at once. | Medium | A lease row makes each minute's ticks run once across all instances. There is a new worker process role. | `x6.test.ts` (concurrent lease race) |
+| 3 | Live presence and product taps stored an anonymous viewer's **raw IP address** when the browser sent no viewer key. | Medium | A salted hash is stored instead, as elsewhere. | Code review; covered by existing live tests |
+| 4 | Turning off Communities or Challenge Chains hid the forms, but their read endpoints still returned data. A kill switch wouldn't fully stop abuse. | Medium | Every route in both features checks its flag. | Kill-switch test |
+| 5 | `db:seed` and `db:reset` had no production guard. A mistaken command could load demo accounts with a published password into production, or drop every table. | Medium | Both refuse under `NODE_ENV=production` unless explicitly allowed (staging only). | Code review |
+| 6 | The job queue table grew forever. | Low | Finished jobs are pruned after 14 days, dead ones after 90. | `x6.test.ts` |
+| 7 | Two accessibility issues in Studio (unnamed links, invalid tab markup) and two phone layouts that scrolled sideways. | Low | Fixed; the sweeps now run in CI. | `e2e/x6.spec.ts`, `e2e/mobile.spec.ts` |
+
+## What deletion keeps, and why
+
+The full list is `USER_DATA_MAP` in `services/api/src/modules/privacy.ts`. In summary:
+- **Kept, no longer identifying the person:** prize and fulfilment records (legal and tax), competition entries, votes and results (results must stay consistent), bookings in the past (the business's records), conversations with businesses, support cases and enforcement history (repeat-abuse checks), consent records (proof for messages already sent), loyalty ledgers, collaboration and commission records, and audit logs.
+- **Deleted or hidden:** profile details, sessions and security factors, notifications, likes, saves, follows, subscriptions, feed preferences, comments, live chat, reviews, community posts and memberships, chain responses and invitations, creator profile and applications, public winner listings, personal videos and viewer-keyed counting rows.
+- **Cancelled:** upcoming bookings.
+- **Ended:** creator codes and team memberships.
+- **Unlinked:** a business's CRM record of the person. The business is responsible for that record and can erase it in Studio.
+
+Encrypted claim data is still purged 30 days after a case closes (M5).
+
+## Accepted risks (added in X6)
+
+| Item | Why it's accepted now | Follow-up |
+|---|---|---|
+| Deletion is immediate, with no grace period | Simple and predictable; the person is warned and must type DELETE. | Consider a 14-day grace period with "cancel deletion" after launch feedback. |
+| Export is synchronous JSON, capped at 5,000 rows per table | Fine for today's data volumes. | Move to a queued export with an emailed link when accounts get large. |
+| Staff accounts can't self-delete | Staff access is managed by administrators. | An admin tool for closing staff accounts. |
+| Retention periods aren't defined for most kept records | They need a legal decision per market. | Legal review sets periods. A scheduled purge then follows the same data map. |
+| Flags are cached for 15 seconds per process | It keeps flag checks cheap. | Acceptable for a kill switch. Document it in the incident runbook. |
+
+The pre-launch requirements are unchanged: an external penetration test, a privacy and legal review per market, and a data-protection impact assessment. See [production-readiness.md](production-readiness.md).

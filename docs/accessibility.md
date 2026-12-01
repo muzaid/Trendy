@@ -103,3 +103,29 @@ Fixed during the audit:
 - the Ads review thumbnail link had no name (older).
 
 The replay offers the caption file as a WebVTT download. On the mock provider the replay can't be timed to the live, so captions aren't overlaid on the simulated video.
+
+
+## Expansion X6
+
+The audit is now **automated and runs in CI**, so new pages can't regress silently:
+- **axe sweep** (`apps/web/e2e/x6.spec.ts`): the WCAG 2.1 A/AA rules run on **62 pages**:
+  - 17 public pages;
+  - 14 signed-in consumer pages;
+  - 23 Studio pages;
+  - 8 admin pages.
+
+  Any violation fails the build.
+- **Phone reflow** (`apps/web/e2e/mobile.spec.ts`, Pixel 7 at 412 px): **35 pages** (21 shopper and 14 Studio) must not scroll sideways.
+
+**Result: 0 violations and no sideways scrolling, after these fixes:**
+
+| Issue | Fix |
+|---|---|
+| Studio → Analytics: thumbnail links for top videos and products had no name | `aria-label` "Open video: …" / "Open product: …" |
+| Studio → Inbox: the view switcher used `role="tablist"` with links and a button inside (invalid ARIA) | Navigation with `aria-current="page"`, since each view is its own URL; the Saved replies button sits outside it |
+| Discover on a phone: business cards were 19 px too wide (long names didn't truncate in a grid with auto-sized columns) | `grid-cols-1` with `min-w-0` items |
+| Studio → Products on a phone: the page scrolled 218 px sideways. The table's visually hidden "Actions" header escaped its scroll container. | Table scroll containers are `relative`, so hidden labels stay inside them (5 tables) |
+
+New in X6: Settings → Your data. It uses labelled fields, and the delete button stays disabled until the password is entered and DELETE is typed. Blockers are listed in a warning alert with links.
+
+**Still to check by hand before launch** (unchanged): a keyboard-only walk-through, screen readers (VoiceOver, TalkBack, NVDA; Arabic and Urdu too), 200% zoom and 320 px reflow, reduced motion, and the mobile app.

@@ -166,9 +166,9 @@ function BusinessList({ items, title = "Businesses" }: { items: BizResult[]; tit
   return (
     <section aria-labelledby="h-biz">
       <h2 id="h-biz" className="mb-4 font-display text-xl font-semibold">{title}</h2>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((b) => (
-          <li key={b.id}>
+          <li key={b.id} className="min-w-0">
             <Link href={`/b/${b.slug}`} className="flex items-center gap-4 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10 transition hover:bg-white/[0.06]">
               <Avatar name={b.name} src={b.logoUrl} size={52} square />
               <div className="min-w-0">

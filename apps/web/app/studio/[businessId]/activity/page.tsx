@@ -26,7 +26,7 @@ export default async function ActivityPage({ params, searchParams }: { params: P
         <EmptyState icon={<ScrollText className="size-6" aria-hidden />} title="No activity yet">Actions like profile edits and team changes will appear here.</EmptyState>
       ) : (
         <Panel>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-start text-sm">
               <thead className="text-xs tracking-wide text-ink-500 uppercase">
                 <tr><th scope="col" className="pb-3 font-semibold">Who</th><th scope="col" className="pb-3 font-semibold">What</th><th scope="col" className="pb-3 font-semibold">Details</th><th scope="col" className="pb-3 text-end font-semibold">When</th></tr>

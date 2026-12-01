@@ -67,13 +67,16 @@ export function StudioInbox({ businessId, view, list, thread, savedReplies, meId
         <Stat icon={<AlertOctagon className="size-4" aria-hidden />} label="Escalated" value={String(list.counts.escalated ?? 0)} />
       </section>
 
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Inbox views">
+      {/* Views are links (each is its own URL), so this is navigation with aria-current rather than ARIA tabs. */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <nav aria-label="Inbox views" className="flex flex-wrap gap-1.5">
         {VIEWS.map((v) => (
-          <Link key={v.key} href={`${base}?view=${v.key}`} role="tab" aria-selected={view === v.key}
+          <Link key={v.key} href={`${base}?view=${v.key}`} aria-current={view === v.key ? "page" : undefined}
             className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", view === v.key ? "bg-ink-950 text-white" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50")}>
             {v.label} <span className="tabular-nums opacity-70">{list.counts[v.key] ?? 0}</span>
           </Link>
         ))}
+        </nav>
         <Button size="sm" variant="outline-light" className="ms-auto" onClick={() => setManageReplies(true)}>Saved replies ({replies.length})</Button>
       </div>
 

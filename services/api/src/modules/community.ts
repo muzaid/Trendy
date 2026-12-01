@@ -47,6 +47,13 @@ export const communityRoutes: ModulePlugin = async (app, { db }) => {
     return c ?? null;
   }
 
+  // A switched-off feature behaves as if it doesn't exist, reads included (kill switch).
+  app.addHook("preHandler", async (req) => {
+    const url = req.routeOptions.url ?? "";
+    if (/\/(chains|chain-invitations|me\/chain-settings)|\/videos\/:id\/chain$/.test(url)) await requireFlag(db, "challenge_chains", req.user ?? null);
+    else if (/\/(communities|community-posts)/.test(url)) await requireFlag(db, "communities", req.user ?? null);
+  });
+
   app.post("/chains", { config: { rateLimit: { max: 10, timeWindow: "1 hour" } }, schema: { tags: ["chains"], body: createChainSchema } }, async (req, reply) => {
     const user = requireUser(req);
     await requireFlag(db, "challenge_chains", req.user);

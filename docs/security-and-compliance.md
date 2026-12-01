@@ -32,7 +32,7 @@
 | ~~Email verification, password reset, new-login alerts~~ ✅ M6 — HMAC-stored single-use tokens (48 h / 30 min); no account enumeration; reset and password change revoke sessions; security notices can't be disabled; raw tokens never persisted | M6 |
 | ~~MFA / step-up for admins, payouts and sensitive campaign changes~~ ✅ M7 — TOTP (encrypted secret, replay-safe, hashed single-use recovery codes, rate-limited single-use login challenges); staff MFA required when `REQUIRE_STAFF_MFA` (default in production); step-up for finalising results, broadcasting, team changes and ads. Payouts arrive with the payment provider (M8) and will use the same step-up | M7 |
 | ~~Moderation review queue, appeals, enforcement~~ ✅ M7 — prioritised queue; immutable, audited, explained decisions; repeat-offender escalation; appeals reviewed by a different moderator; versioned admin-only country policy; live safety (18+ gate, chat filters, timeouts, emergency stop); ads only from verified businesses, never to minors, public ad library | M7 |
-| Data export, account deletion, retention schedules | M7 |
+| ~~Data export, account deletion~~ ✅ X6 — Settings → Your data (JSON export; deletion by anonymization with a reviewed keep/delete decision for every user-linked column). Retention schedules for kept records still need legal review | X6 |
 | Penetration test, dependency scanning, backups & incident runbook | M8 |
 
 ## Market configuration placeholders (legal review required)

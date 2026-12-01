@@ -4,7 +4,21 @@ import { seed } from "./seed";
 
 const command = process.argv[2];
 
+/**
+ * Guards for servers that run with NODE_ENV=production (staging and production share the image):
+ * - demo data needs ALLOW_DEMO_SEED=true (staging only: the demo accounts share a published password);
+ * - reset drops every table and needs ALLOW_DB_RESET=drop-everything as well.
+ */
+export function guardCommand(cmd: string | undefined, env: NodeJS.ProcessEnv = process.env) {
+  if (env.NODE_ENV !== "production") return;
+  if ((cmd === "seed" || cmd === "reset") && env.ALLOW_DEMO_SEED !== "true")
+    throw new Error(`Refusing to ${cmd} with NODE_ENV=production. Demo data is for staging: set ALLOW_DEMO_SEED=true there, never in production.`);
+  if (cmd === "reset" && env.ALLOW_DB_RESET !== "drop-everything")
+    throw new Error("Refusing to reset (drop all tables) with NODE_ENV=production. Set ALLOW_DB_RESET=drop-everything if you really mean it.");
+}
+
 async function main() {
+  guardCommand(command);
   const handle = createDbFromEnv(REPO_ROOT);
   const log = (m: string) => console.log(`[db] ${m}`);
   log(`driver: ${handle.driver}`);
