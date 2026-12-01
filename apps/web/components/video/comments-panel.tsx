@@ -13,8 +13,11 @@ import type { CommentDto } from "@/lib/types";
 import { useAuthGate } from "./auth-gate";
 import { ReportDialog } from "./report-dialog";
 import { LocalTime } from "@/components/ui/local-time";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 export function CommentsPanel({ videoId, onCountChange }: { videoId: string; onCountChange?: (delta: number) => void }) {
+  const tr = useTr();
   const toast = useToast();
   const gate = useAuthGate();
   const [items, setItems] = useState<CommentDto[] | null>(null);
@@ -41,7 +44,7 @@ export function CommentsPanel({ videoId, onCountChange }: { videoId: string; onC
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!gate.require("Log in to join the conversation")) return;
+    if (!gate.require(tr("Log in to join the conversation"))) return;
     const parsed = commentSchema.safeParse({ body, parentId: replyTo?.id });
     if (!parsed.success) { toast("error", parsed.error.issues[0]!.message); return; }
     setSending(true);
@@ -70,7 +73,7 @@ export function CommentsPanel({ videoId, onCountChange }: { videoId: string; onC
       await api(`/comments/${c.id}`, { method: "DELETE" });
       setItems((prev) => (prev ?? []).filter((x) => x.id !== c.id).map((x) => ({ ...x, replies: x.replies.filter((r) => r.id !== c.id) })));
       onCountChange?.(-1);
-      toast("success", "Comment deleted");
+      toast("success", tr("Comment deleted"));
     } catch (err) {
       toast("error", err instanceof ApiError ? err.message : "Couldn't delete");
     }
@@ -81,14 +84,14 @@ export function CommentsPanel({ videoId, onCountChange }: { videoId: string; onC
       <div className="flex gap-3">
         <Avatar name={c.author.displayName} src={c.author.avatarUrl} size={isReply ? 28 : 36} />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px]"><span className="font-semibold">{c.author.displayName}</span> <span className="text-ink-400">· <LocalTime iso={c.createdAt} style="relative" /></span></p>
-          <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-line text-ink-100">{c.body}</p>
+          <p className="text-[13px]"><span className="font-semibold"><bdi>{c.author.displayName}</bdi></span> <span className="text-ink-400">· <LocalTime iso={c.createdAt} style="relative" /></span></p>
+          <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-line text-ink-100"><bdi>{c.body}</bdi></p>
           <div className="mt-1.5 flex items-center gap-4 text-xs font-medium text-ink-400">
-            {!isReply && <button className="hover:text-white" onClick={() => { if (gate.require("Log in to reply")) setReplyTo(c); }}>Reply</button>}
+            {!isReply && <button className="hover:text-white" onClick={() => { if (gate.require(tr("Log in to reply"))) setReplyTo(c); }}><Tr>{"Reply"}</Tr></button>}
             {c.isYours ? (
-              <button className="flex items-center gap-1 hover:text-danger-500" onClick={() => remove(c)}><Trash2 className="size-3.5" aria-hidden />Delete</button>
+              <button className="flex items-center gap-1 hover:text-danger-500" onClick={() => remove(c)}><Trash2 className="size-3.5" aria-hidden /><Tr>{"Delete"}</Tr></button>
             ) : (
-              <button className="flex items-center gap-1 hover:text-white" onClick={() => { if (gate.require("Log in to report content")) setReporting(c.id); }}><Flag className="size-3.5" aria-hidden />Report</button>
+              <button className="flex items-center gap-1 hover:text-white" onClick={() => { if (gate.require(tr("Log in to report content"))) setReporting(c.id); }}><Flag className="size-3.5" aria-hidden /><Tr>{"Report"}</Tr></button>
             )}
           </div>
         </div>
@@ -103,18 +106,18 @@ export function CommentsPanel({ videoId, onCountChange }: { videoId: string; onC
         {error ? (
           <div className="py-10 text-center text-sm text-ink-300">
             <p>{error}</p>
-            <Button variant="secondary" size="sm" className="mt-4" onClick={() => load()} icon={<RefreshCw className="size-4" aria-hidden />}>Retry</Button>
+            <Button variant="secondary" size="sm" className="mt-4" onClick={() => load()} icon={<RefreshCw className="size-4" aria-hidden />}><Tr>{"Retry"}</Tr></Button>
           </div>
         ) : items === null ? (
           <div className="grid place-items-center py-14 text-ink-400"><Spinner className="size-6" /></div>
         ) : items.length === 0 ? (
-          <EmptyState tone="dark" icon={<MessageCircle className="size-6" aria-hidden />} title="No comments yet">Start the conversation.</EmptyState>
+          <EmptyState tone="dark" icon={<MessageCircle className="size-6" aria-hidden />} title={tr("No comments yet")}><Tr>{"Start the conversation."}</Tr></EmptyState>
         ) : (
           <>
             <ul className="space-y-5">{items.map((c) => row(c))}</ul>
             {cursor && (
               <div className="mt-5 text-center">
-                <Button variant="secondary" size="sm" loading={loadingMore} onClick={async () => { setLoadingMore(true); await load(cursor); setLoadingMore(false); }}>Load more</Button>
+                <Button variant="secondary" size="sm" loading={loadingMore} onClick={async () => { setLoadingMore(true); await load(cursor); setLoadingMore(false); }}><Tr>{"Load more"}</Tr></Button>
               </div>
             )}
           </>
@@ -122,23 +125,22 @@ export function CommentsPanel({ videoId, onCountChange }: { videoId: string; onC
       </div>
       <form onSubmit={submit} className="border-t border-white/10 p-3">
         {replyTo && (
-          <p className="mb-2 flex items-center justify-between px-2 text-xs text-ink-300">
-            Replying to {replyTo.author.displayName}
-            <button type="button" className="font-semibold text-ink-100 hover:underline" onClick={() => setReplyTo(null)}>Cancel</button>
+          <p className="mb-2 flex items-center justify-between px-2 text-xs text-ink-300"><Tr>{"Replying to"}</Tr>{" "}<bdi>{replyTo.author.displayName}</bdi>
+            <button type="button" className="font-semibold text-ink-100 hover:underline" onClick={() => setReplyTo(null)}><Tr>{"Cancel"}</Tr></button>
           </p>
         )}
         <div className="flex items-center gap-2">
-          <label className="sr-only" htmlFor={`c-${videoId}`}>Add a comment</label>
+          <label className="sr-only" htmlFor={`c-${videoId}`}><Tr>{"Add a comment"}</Tr></label>
           <input
             id={`c-${videoId}`}
             value={body}
             onChange={(e) => setBody(e.target.value)}
             maxLength={500}
-            placeholder={gate.signedIn ? "Add a comment…" : "Log in to comment"}
-            onFocus={() => gate.require("Log in to join the conversation")}
+            placeholder={tr(gate.signedIn ? "Add a comment…" : "Log in to comment")}
+            onFocus={() => gate.require(tr("Log in to join the conversation"))}
             className="h-11 flex-1 rounded-full bg-white/5 px-4 text-sm ring-1 ring-white/10 outline-none placeholder:text-ink-400 focus:ring-2 focus:ring-volt-400"
           />
-          <Button type="submit" size="sm" className="size-11 !px-0" loading={sending} disabled={!body.trim()} aria-label="Post comment">
+          <Button type="submit" size="sm" className="size-11 !px-0" loading={sending} disabled={!body.trim()} aria-label={tr("Post comment")}>
             {!sending && <Send className="size-4" aria-hidden />}
           </Button>
         </div>

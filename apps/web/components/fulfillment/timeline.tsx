@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { AlertTriangle, BadgeCheck, Circle, FileImage, Truck } from "lucide-react";
 import { LocalTime } from "@/components/ui/local-time";
 import { EVENT_LABEL, type CaseEvent } from "@/lib/fulfillment-types";
+import { Tr } from "@/components/i18n/tr";
 
 const ACTOR: Record<string, string> = { winner: "Winner", business: "Sponsor", provider: "Carrier", staff: "VYBE", system: "VYBE" };
 
@@ -31,8 +32,7 @@ export function Timeline({ events, tone = "dark" }: { events: CaseEvent[]; tone?
             {note && <p className={clsx("mt-1 text-xs", tone === "dark" ? "text-ink-300" : "text-ink-600")}>&ldquo;{note}&rdquo;</p>}
             {e.evidenceUrl && (
               <a href={e.evidenceUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-semibold underline">
-                <FileImage className="size-3.5" aria-hidden /> View evidence
-              </a>
+                <FileImage className="size-3.5" aria-hidden />{" "}<Tr>{"View evidence"}</Tr></a>
             )}
           </li>
         );

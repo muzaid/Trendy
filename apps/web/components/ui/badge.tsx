@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { BadgeCheck, Clock3, ShieldAlert, ShieldQuestion } from "lucide-react";
 import type { ReactNode } from "react";
+import { Tr } from "@/components/i18n/tr";
 
 type BadgeTone = "neutral" | "volt" | "gold" | "success" | "warning" | "danger" | "info" | "dark";
 const tones: Record<BadgeTone, string> = {
@@ -27,15 +28,15 @@ export function Badge({ tone = "neutral", icon, children, className }: { tone?: 
 export function VerificationBadge({ status, compact }: { status: "unverified" | "pending" | "verified" | "rejected"; compact?: boolean }) {
   if (status === "verified") {
     return compact ? (
-      <BadgeCheck className="size-[1.1em] shrink-0 fill-volt-400 text-ink-950" aria-label="Verified business" />
+      <span className="inline-flex shrink-0"><BadgeCheck className="size-[1.1em] fill-volt-400 text-ink-950" aria-hidden /><span className="sr-only"><Tr>{"Verified business"}</Tr></span></span>
     ) : (
-      <Badge tone="success" icon={<BadgeCheck className="size-3.5" aria-hidden />}>Verified business</Badge>
+      <Badge tone="success" icon={<BadgeCheck className="size-3.5" aria-hidden />}><Tr>{"Verified business"}</Tr></Badge>
     );
   }
   if (compact) return null;
-  if (status === "pending") return <Badge tone="warning" icon={<Clock3 className="size-3.5" aria-hidden />}>Verification pending</Badge>;
-  if (status === "rejected") return <Badge tone="danger" icon={<ShieldAlert className="size-3.5" aria-hidden />}>Verification declined</Badge>;
-  return <Badge tone="neutral" icon={<ShieldQuestion className="size-3.5" aria-hidden />}>Not verified</Badge>;
+  if (status === "pending") return <Badge tone="warning" icon={<Clock3 className="size-3.5" aria-hidden />}><Tr>{"Verification pending"}</Tr></Badge>;
+  if (status === "rejected") return <Badge tone="danger" icon={<ShieldAlert className="size-3.5" aria-hidden />}><Tr>{"Verification declined"}</Tr></Badge>;
+  return <Badge tone="neutral" icon={<ShieldQuestion className="size-3.5" aria-hidden />}><Tr>{"Not verified"}</Tr></Badge>;
 }
 
 export function MilestoneBadge({ milestone }: { milestone: string }) {

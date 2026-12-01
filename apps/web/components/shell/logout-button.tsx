@@ -6,8 +6,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 export function LogoutButton({ variant = "ghost", className }: { variant?: "ghost" | "secondary" | "outline-light"; className?: string }) {
+  const tr = useTr();
   const router = useRouter();
   const toast = useToast();
   const [loading, setLoading] = useState(false);
@@ -25,12 +28,10 @@ export function LogoutButton({ variant = "ghost", className }: { variant?: "ghos
           router.replace("/");
           router.refresh();
         } catch {
-          toast("error", "Could not log out — check your connection");
+          toast("error", tr("Could not log out — check your connection"));
           setLoading(false);
         }
       }}
-    >
-      Log out
-    </Button>
+    ><Tr>{"Log out"}</Tr></Button>
   );
 }

@@ -7,9 +7,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 /** Review a verified interaction (completed booking or used loyalty reward). The API checks eligibility. */
 export function ReviewForm({ basisType, basisId, businessName }: { basisType: "booking" | "loyalty_redemption"; basisId: string; businessName: string }) {
+  const tr = useTr();
   const router = useRouter();
   const toast = useToast();
   const [rating, setRating] = useState(0);
@@ -23,7 +26,7 @@ export function ReviewForm({ basisType, basisId, businessName }: { basisType: "b
     try {
       const r = await api<{ review: { status: string; note?: string } }>("/reviews", { method: "POST", body: { basisType, basisId, rating, body } });
       setDone(r.review.note ?? "Thanks — your review is live.");
-      toast("success", "Review posted");
+      toast("success", tr("Review posted"));
       router.refresh();
     } catch (err) {
       toast("error", err instanceof ApiError ? err.message : "Couldn't post your review");
@@ -36,8 +39,8 @@ export function ReviewForm({ basisType, basisId, businessName }: { basisType: "b
   return (
     <form onSubmit={submit} className="space-y-3">
       <fieldset>
-        <legend className="text-sm font-semibold text-white">How was {businessName}?</legend>
-        <div className="mt-1 flex gap-1" role="radiogroup" aria-label="Rating">
+        <legend className="text-sm font-semibold text-white"><Tr>{"How was"}</Tr>{" "}{businessName}?</legend>
+        <div className="mt-1 flex gap-1" role="radiogroup" aria-label={tr("Rating")}>
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setRating(n)} className="rounded-md p-0.5 focus-visible:ring-2 focus-visible:ring-volt-400">
               <Star className={clsx("size-7", n <= rating ? "fill-gold-400 text-gold-400" : "text-ink-400")} aria-hidden />
@@ -45,10 +48,10 @@ export function ReviewForm({ basisType, basisId, businessName }: { basisType: "b
           ))}
         </div>
       </fieldset>
-      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={1000} aria-label="Your review (optional)" placeholder="What stood out? (optional)"
+      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={1000} aria-label={tr("Your review (optional)")} placeholder={tr("What stood out? (optional)")}
         className="w-full rounded-2xl bg-white/[0.04] p-3 text-sm ring-1 ring-white/10 focus:ring-2 focus:ring-volt-400 focus:outline-none" />
-      <p className="text-xs text-ink-400">Your name and review are public on the business&apos;s page, marked as a verified visit.</p>
-      <Button type="submit" loading={busy} disabled={!rating}>Post review</Button>
+      <p className="text-xs text-ink-400"><Tr>{"Your name and review are public on the business's page, marked as a verified visit."}</Tr></p>
+      <Button type="submit" loading={busy} disabled={!rating}><Tr>{"Post review"}</Tr></Button>
     </form>
   );
 }

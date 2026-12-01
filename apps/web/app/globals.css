@@ -122,6 +122,11 @@
 }
 
 /* X1: Arabic-script interface (Arabic, Urdu). Latin text inside still uses Inter. */
+html:lang(he) {
+  --font-sans: var(--font-hebrew), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-hebrew), var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+}
+
 html:lang(ar), html:lang(ur) {
   --font-sans: var(--font-arabic), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-arabic), var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;

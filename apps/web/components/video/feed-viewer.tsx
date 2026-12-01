@@ -10,6 +10,8 @@ import { api, ApiError } from "@/lib/api";
 import type { FeedPage, VideoDto } from "@/lib/types";
 import { CommentsPanel } from "./comments-panel";
 import { VideoSlide } from "./video-slide";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 interface Props {
   /** Endpoint returning { data, nextCursor }. Cursor is appended as &cursor=. */
@@ -20,6 +22,7 @@ interface Props {
 }
 
 export function FeedViewer({ endpoint, initial, initialError = null, emptyState }: Props) {
+  const tr = useTr();
   const [items, setItems] = useState<VideoDto[]>(initial?.data ?? []);
   const [cursor, setCursor] = useState<string | null>(initial?.nextCursor ?? null);
   const [error, setError] = useState<string | null>(initialError);
@@ -124,20 +127,16 @@ export function FeedViewer({ endpoint, initial, initialError = null, emptyState 
     if (error) {
       return (
         <div className="grid h-full place-items-center px-6">
-          <EmptyState tone="dark" icon={<RefreshCw className="size-6" aria-hidden />} title="We couldn't load the feed" action={<Button onClick={retryInitial} loading={loading}>Try again</Button>}>{error}</EmptyState>
+          <EmptyState tone="dark" icon={<RefreshCw className="size-6" aria-hidden />} title={tr("We couldn't load the feed")} action={<Button onClick={retryInitial} loading={loading}><Tr>{"Try again"}</Tr></Button>}>{error}</EmptyState>
         </div>
       );
     }
     return (
       <div className="grid h-full place-items-center px-6">
         {emptyState === "following" ? (
-          <EmptyState tone="dark" icon={<Users className="size-6" aria-hidden />} title="Follow businesses to fill this feed" action={<ButtonLink href="/discover">Find businesses</ButtonLink>}>
-            Videos from businesses you follow appear here, newest first.
-          </EmptyState>
+          <EmptyState tone="dark" icon={<Users className="size-6" aria-hidden />} title={tr("Follow businesses to fill this feed")} action={<ButtonLink href="/discover"><Tr>{"Find businesses"}</Tr></ButtonLink>}><Tr>{"Videos from businesses you follow appear here, newest first."}</Tr></EmptyState>
         ) : (
-          <EmptyState tone="dark" icon={<Compass className="size-6" aria-hidden />} title="Nothing here yet" action={<ButtonLink href="/discover">Explore Discover</ButtonLink>}>
-            There are no videos in this feed for your region yet.
-          </EmptyState>
+          <EmptyState tone="dark" icon={<Compass className="size-6" aria-hidden />} title={tr("Nothing here yet")} action={<ButtonLink href="/discover"><Tr>{"Explore Discover"}</Tr></ButtonLink>}><Tr>{"There are no videos in this feed for your region yet."}</Tr></EmptyState>
         )}
       </div>
     );
@@ -147,10 +146,9 @@ export function FeedViewer({ endpoint, initial, initialError = null, emptyState 
     <div className="relative h-full">
       {offline && (
         <p role="status" className="absolute top-16 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink-800 px-4 py-2 text-sm shadow-pop ring-1 ring-white/10 md:top-4">
-          <WifiOff className="size-4 text-gold-400" aria-hidden /> You&apos;re offline
-        </p>
+          <WifiOff className="size-4 text-gold-400" aria-hidden />{" "}<Tr>{"You're offline"}</Tr></p>
       )}
-      <div ref={scroller} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none]" aria-label="Video feed" tabIndex={-1}>
+      <div ref={scroller} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none]" aria-label={tr("Video feed")} tabIndex={-1}>
         {view.map((v, i) => (
           <div key={v.id} data-index={i} className="h-full">
             <VideoSlide
@@ -167,15 +165,15 @@ export function FeedViewer({ endpoint, initial, initialError = null, emptyState 
           </div>
         ))}
         <div className="flex h-24 snap-end items-center justify-center text-sm text-ink-400">
-          {loading ? <Spinner className="size-5" /> : error ? (
-            <Button variant="secondary" size="sm" onClick={loadMore}>Retry loading more</Button>
-          ) : !cursor ? "You're all caught up" : null}
+          <Tr>{loading ? <Spinner className="size-5" /> : error ? (
+            <Button variant="secondary" size="sm" onClick={loadMore}><Tr>{"Retry loading more"}</Tr></Button>
+          ) : !cursor ? "You're all caught up" : null}</Tr>
         </div>
       </div>
 
       <div className="absolute top-1/2 end-6 z-20 hidden -translate-y-1/2 flex-col gap-3 lg:flex">
-        <button onClick={() => go(-1)} disabled={active === 0} className="grid size-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30" aria-label="Previous video"><ChevronUp className="size-5" /></button>
-        <button onClick={() => go(1)} disabled={active >= items.length - 1 && !cursor} className="grid size-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30" aria-label="Next video"><ChevronDown className="size-5" /></button>
+        <button onClick={() => go(-1)} disabled={active === 0} className="grid size-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30" aria-label={tr("Previous video")}><ChevronUp className="size-5" /></button>
+        <button onClick={() => go(1)} disabled={active >= items.length - 1 && !cursor} className="grid size-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30" aria-label={tr("Next video")}><ChevronDown className="size-5" /></button>
       </div>
 
       <Dialog open={!!commentsFor} onClose={() => setCommentsFor(null)} title={`Comments${commentsFor ? ` · ${view.find((x) => x.id === commentsFor.id)?.counts.comments ?? 0}` : ""}`} variant="sheet">

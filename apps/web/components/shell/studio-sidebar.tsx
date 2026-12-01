@@ -13,6 +13,8 @@ import { useFlag, useT } from "@/components/i18n/provider";
 import type { MessageKey } from "@/lib/i18n";
 import type { FeatureFlagKey } from "@vybe/domain";
 import { NotificationBell } from "./notification-bell";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 interface Item { label: MessageKey; icon: typeof Activity; href?: string; milestone?: string; flag?: FeatureFlagKey }
 
@@ -61,6 +63,7 @@ const GROUPS: { title: MessageKey; items: Item[] }[] = [
 ];
 
 export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { businessId: string; name: string; logoUrl: string | null; role: BusinessRole; multi: boolean }) {
+  const tr = useTr();
   const path = usePathname();
   const t = useT();
   const flagOn = {
@@ -84,7 +87,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
           <Icon className="size-[18px]" aria-hidden />
           <span className="flex-1">{t(it.label)}</span>
           <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[10px] font-bold text-ink-400">{it.milestone}</span>
-          <span className="sr-only"> (not yet available)</span>
+          <span className="sr-only">{" "}<Tr>{"(not yet available)"}</Tr></span>
         </span>
       );
     }
@@ -111,21 +114,21 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
     <>
       <aside className="theme-dark sticky top-0 hidden h-dvh w-72 shrink-0 flex-col bg-ink-950 p-4 text-ink-100 lg:flex">
         <div className="flex items-center justify-between">
-          <Link href="/me" className="flex items-center gap-2.5 px-2 py-2" aria-label="VYBE Studio — back to your profile">
+          <Link href="/me" className="flex items-center gap-2.5 px-2 py-2" aria-label={tr("VYBE Studio — back to your profile")}>
             <LogoMark size={28} />
-            <span className="font-display text-base font-extrabold">VYBE <span className="text-[10px] font-bold tracking-[0.2em] text-volt-400 uppercase">Studio</span></span>
+            <span className="font-display text-base font-extrabold"><Tr>{"VYBE"}</Tr>{" "}<span className="text-[10px] font-bold tracking-[0.2em] text-volt-400 uppercase"><Tr>{"Studio"}</Tr></span></span>
           </Link>
           <NotificationBell />
         </div>
-        <Link href="/studio" className={clsx("mt-4 flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10", multi ? "hover:bg-white/[0.07]" : "pointer-events-none")} aria-label={multi ? "Switch business" : undefined}>
+        <Link href="/studio" className={clsx("mt-4 flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10", multi ? "hover:bg-white/[0.07]" : "pointer-events-none")} aria-label={tr(multi ? "Switch business" : undefined)}>
           <Avatar name={name} src={logoUrl} size={36} square />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-white">{name}</span>
-            <span className="block text-xs text-ink-400">{ROLE_LABELS[role]}</span>
+            <span className="block text-xs text-ink-400"><Tr>{String(ROLE_LABELS[role] ?? "")}</Tr></span>
           </span>
           {multi && <ChevronsUpDown className="size-4 text-ink-400" aria-hidden />}
         </Link>
-        <nav className="mt-6 flex-1 space-y-6 overflow-y-auto" aria-label="Studio">
+        <nav className="mt-6 flex-1 space-y-6 overflow-y-auto" aria-label={tr("Studio")}>
           {GROUPS.map((g) => (
             <div key={g.title}>
               <p className="px-3 pb-2 text-[11px] font-bold tracking-[0.15em] text-ink-500 uppercase">{t(g.title)}</p>
@@ -137,11 +140,11 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
 
       <div className="theme-dark sticky top-0 z-20 bg-ink-950 text-ink-100 lg:hidden">
         <div className="flex items-center gap-3 px-4 py-3">
-          <Link href="/me" aria-label="VYBE Studio — back to your profile"><LogoMark size={28} /></Link>
+          <Link href="/me" aria-label={tr("VYBE Studio — back to your profile")}><LogoMark size={28} /></Link>
           <Link href="/studio" className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</Link>
           <NotificationBell />
         </div>
-        <nav className="flex gap-1 overflow-x-auto px-3 pb-3" aria-label="Studio">
+        <nav className="flex gap-1 overflow-x-auto px-3 pb-3" aria-label={tr("Studio")}>
           {[...GROUPS[0]!.items, ...GROUPS[1]!.items, ...GROUPS[2]!.items.filter((i) => i.href !== undefined)].filter(visible).map((it) => link(it, true))}
         </nav>
       </div>

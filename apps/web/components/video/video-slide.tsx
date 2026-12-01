@@ -19,6 +19,8 @@ import { useAuthGate } from "./auth-gate";
 import { FeedOptions } from "./feed-options";
 import { shareLink } from "@/lib/share";
 import { ReportDialog } from "./report-dialog";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 export interface SlideCallbacks {
   onOpenComments: (v: VideoDto) => void;
@@ -40,7 +42,7 @@ function Caption({ text, expanded, onToggle }: { text: string; expanded: boolean
         ),
       )}
       {text.length > 90 && (
-        <button onClick={onToggle} className="ms-1 font-semibold text-white/70 hover:text-white">{expanded ? "less" : "more"}</button>
+        <button onClick={onToggle} className="ms-1 font-semibold text-white/70 hover:text-white"><Tr>{expanded ? "less" : "more"}</Tr></button>
       )}
     </p>
   );
@@ -51,6 +53,7 @@ const ENTRY_STATUS: Record<NonNullable<VideoDto["competition"]>["status"], strin
 };
 
 export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; active: boolean; preload: boolean; cb: SlideCallbacks }) {
+  const tr = useTr();
   const toast = useToast();
   const gate = useAuthGate();
   const ref = useRef<HTMLVideoElement>(null);
@@ -157,9 +160,9 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
     const r = await shareLink(voteLink
       ? { path: voteLink.path, title: `Vote for ${voteLink.who} in ${c!.title}`, text: v.viewer.isOwner ? `I entered ${c!.title} on VYBE. Tap to vote for my entry!` : `Vote for ${voteLink.who} in ${c!.title} on VYBE` }
       : { path: `/v/${v.id}`, title: v.business?.name ?? v.creator.displayName, text: v.caption.slice(0, 120) || "Watch this on VYBE" });
-    if (r === "failed") { toast("error", "Couldn't share the link"); return; }
+    if (r === "failed") { toast("error", tr("Couldn't share the link")); return; }
     if (r === "dismissed") return;
-    if (r === "copied") toast("success", "Link copied. Paste it in WhatsApp, Instagram or anywhere.");
+    if (r === "copied") toast("success", tr("Link copied. Paste it in WhatsApp, Instagram or anywhere."));
     void fetch(`/api/v1/videos/${v.id}/shares`, { method: "POST", credentials: "same-origin" }).then(() =>
       setV((s) => ({ ...s, counts: { ...s.counts, shares: s.counts.shares + 1 } })),
     );
@@ -222,7 +225,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
           onTimeUpdate={onTimeUpdate}
           onError={() => { setFailed(true); setBuffering(false); }}
         />
-        <button className="absolute inset-0 z-10 cursor-pointer" onClick={onSurfaceClick} aria-label={playing ? "Pause video" : "Play video"} />
+        <button className="absolute inset-0 z-10 cursor-pointer" onClick={onSurfaceClick} aria-label={tr(playing ? "Pause video" : "Play video")} />
 
         {/* state overlays */}
         {buffering && active && !failed && <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center"><Spinner className="size-9 text-white/80" /></div>}
@@ -232,10 +235,9 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
         {failed && (
           <div className="absolute inset-0 z-20 grid place-items-center bg-ink-950/80 p-6 text-center">
             <div>
-              <p className="font-semibold">This video can&apos;t be played right now.</p>
+              <p className="font-semibold"><Tr>{"This video can't be played right now."}</Tr></p>
               <button onClick={() => { setFailed(false); ref.current?.load(); void ref.current?.play(); }} className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20">
-                <RotateCcw className="size-4" aria-hidden /> Try again
-              </button>
+                <RotateCcw className="size-4" aria-hidden />{" "}<Tr>{"Try again"}</Tr></button>
             </div>
           </div>
         )}
@@ -244,7 +246,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1/2 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
         {/* mute */}
-        <button onClick={cb.onToggleMute} className="absolute top-16 end-3 z-20 grid size-10 place-items-center rounded-full bg-black/30 text-white backdrop-blur md:top-4" aria-label={cb.muted ? "Unmute" : "Mute"}>
+        <button onClick={cb.onToggleMute} className="absolute top-16 end-3 z-20 grid size-10 place-items-center rounded-full bg-black/30 text-white backdrop-blur md:top-4" aria-label={tr(cb.muted ? "Unmute" : "Mute")}>
           {cb.muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
         </button>
 
@@ -268,14 +270,14 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
                 className={clsx("shrink-0 rounded-full px-3.5 py-1 text-[13px] font-semibold transition", v.viewer.followingBusiness ? "bg-white/15 text-white" : "bg-volt-400 text-ink-950 hover:bg-volt-300")}
                 aria-pressed={v.viewer.followingBusiness}
               >
-                {v.viewer.followingBusiness ? "Following" : "Follow"}
+                <Tr>{v.viewer.followingBusiness ? "Following" : "Follow"}</Tr>
               </button>
             )}
           </div>
           {v.sponsored && (
             <span className="flex items-center gap-2">
               <span className="inline-block rounded-md bg-gold-400 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-950 uppercase">{v.sponsored.label}</span>
-              <Link href="/ads/library" className="text-[11px] text-white/70 underline hover:text-white">Why am I seeing this?</Link>
+              <Link href="/ads/library" className="text-[11px] text-white/70 underline hover:text-white"><Tr>{"Why am I seeing this?"}</Tr></Link>
             </span>
           )}
           {v.sponsored?.cta && v.sponsored.destination && (
@@ -288,7 +290,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
               className="inline-flex max-w-full items-center gap-2 rounded-full bg-black/45 py-1 pe-3 ps-1 text-[12.5px] text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-black/60"
             >
               <span className="grid size-6 shrink-0 place-items-center rounded-full bg-volt-400 text-ink-950"><Trophy className="size-3.5" aria-hidden /></span>
-              <span className="truncate"><span className="font-semibold">Entry</span> · {v.competition.title}</span>
+              <span className="truncate"><span className="font-semibold"><Tr>{"Entry"}</Tr></span> · <bdi>{v.competition.title}</bdi></span>
               <span className="shrink-0 text-white/75">{ENTRY_STATUS[v.competition.status]}</span>
             </Link>
           )}
@@ -297,17 +299,15 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
             <span className="flex gap-2">
               <Link href={`/create?competition=${v.competition.id}`} onClick={(e) => { if (!gate.require(`Log in to join ${v.competition!.title}`)) e.preventDefault(); }}
                 className="inline-flex items-center gap-1.5 rounded-full bg-volt-400 px-3.5 py-1.5 text-[13px] font-bold text-ink-950 shadow-card transition hover:bg-volt-300">
-                <Plus className="size-4" aria-hidden />Join this challenge
-              </Link>
+                <Plus className="size-4" aria-hidden /><Tr>{"Join this challenge"}</Tr></Link>
               {v.competition.votingOpen && !v.viewer.isOwner && (
                 <Link href={`/c/${v.competition.id}/e/${v.competition.entryId}`}
                   className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3.5 py-1.5 text-[13px] font-semibold text-white ring-1 ring-white/20 backdrop-blur transition hover:bg-black/60">
-                  <Vote className="size-4" aria-hidden />Vote
-                </Link>
+                  <Vote className="size-4" aria-hidden /><Tr>{"Vote"}</Tr></Link>
               )}
             </span>
           )}
-          {v.isSponsored && !v.sponsored && <span className="inline-block rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-950 uppercase">Paid partnership</span>}
+          {v.isSponsored && !v.sponsored && <span className="inline-block rounded-md bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-wide text-ink-950 uppercase"><Tr>{"Paid partnership"}</Tr></span>}
           {(v.products?.length ?? 0) > 0 && (
             <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
               {v.products.map((p) => (
@@ -322,7 +322,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
                     {p.images[0] ? <img src={p.images[0].url} alt="" className="size-full object-cover" /> : <ShoppingBag className="m-2.5 size-5 text-ink-500" aria-hidden />}
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-[12.5px] font-semibold">{p.title}</span>
+                    <span className="block truncate text-[12.5px] font-semibold"><bdi><Tr>{String(p.title ?? "")}</Tr></bdi></span>
                     <span className="flex items-center gap-1.5 text-[12px] text-ink-600">
                       {priceLabel(p)}
                       {p.price?.onSale && <span className="rounded bg-volt-400 px-1 text-[10px] font-bold text-ink-950">−{p.price.maxDiscountPct}%</span>}
@@ -336,7 +336,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
           {v.caption && <TranslateToggle sourceType="video_caption" sourceId={v.id} />}
           {v.sound && !v.sponsored && (
             <Link href={`/sounds/${v.sound.videoId}`} className="inline-flex max-w-full items-center gap-1.5 text-[12.5px] text-white/90 hover:text-white">
-              <Music2 className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{v.sound.title} · {v.sound.by}</span>
+              <Music2 className="size-3.5 shrink-0" aria-hidden /><span className="truncate"><bdi>{v.sound.title}</bdi> · {v.sound.by}</span>
             </Link>
           )}
         </div>
@@ -356,8 +356,8 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
       </div>
 
       {reporting && <ReportDialog open onClose={() => setReporting(false)} targetType="video" targetId={v.id} />}
-      {options && <FeedOptions v={v} open onClose={() => setOptions(false)} onReport={() => { if (gate.require("Log in to report content")) setReporting(true); }} signedIn={gate.signedIn} onHidden={() => setHidden(true)} />}
-      {hidden && <div className="absolute inset-0 z-30 grid place-items-center bg-ink-950/90 p-6 text-center text-sm text-ink-200" role="status">Hidden. We won&apos;t show you this video again — scroll on.</div>}
+      {options && <FeedOptions v={v} open onClose={() => setOptions(false)} onReport={() => { if (gate.require(tr("Log in to report content"))) setReporting(true); }} signedIn={gate.signedIn} onHidden={() => setHidden(true)} />}
+      {hidden && <div className="absolute inset-0 z-30 grid place-items-center bg-ink-950/90 p-6 text-center text-sm text-ink-200" role="status"><Tr>{"Hidden. We won't show you this video again — scroll on."}</Tr></div>}
     </article>
   );
 
@@ -380,7 +380,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
           <span className={actionIcon}>{typeof navigator !== "undefined" && "share" in navigator ? <Share2 className="size-6" /> : <Link2 className="size-6" />}</span>
           {compact(v.counts.shares)}
         </button>
-        <button className={actionBtn} onClick={() => setOptions(true)} aria-label="More: why you're seeing this, show less, report">
+        <button className={actionBtn} onClick={() => setOptions(true)} aria-label={tr("More: why you're seeing this, show less, report")}>
           <span className={clsx(actionIcon, "size-10")}><MoreHorizontal className="size-5" /></span>
         </button>
       </>

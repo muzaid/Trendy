@@ -10,6 +10,8 @@ import { LocalTime } from "@/components/ui/local-time";
 import Link from "next/link";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 export interface Note { id: string; type: string; title: string; body: string; link: string | null; readAt: string | null; createdAt: string; fromBusiness?: { id: string; name: string; slug: string } | null }
 
@@ -29,6 +31,7 @@ function iconFor(type: string) {
 const safeLink = (l: string | null) => (l && l.startsWith("/") && !l.startsWith("//") ? l : null);
 
 export function NotificationList({ initial, nextBefore }: { initial: Note[]; nextBefore: string | null }) {
+  const tr = useTr();
   const router = useRouter();
   const [items, setItems] = useState(initial);
   const [before, setBefore] = useState(nextBefore);
@@ -67,12 +70,12 @@ export function NotificationList({ initial, nextBefore }: { initial: Note[]; nex
     } finally { setBusy(false); }
   }
 
-  if (!items.length) return <EmptyState tone="dark" className="mt-8" icon={<Bell className="size-6" aria-hidden />} title="You're all caught up">We&apos;ll let you know when something needs your attention.</EmptyState>;
+  if (!items.length) return <EmptyState tone="dark" className="mt-8" icon={<Bell className="size-6" aria-hidden />} title={tr("You're all caught up")}><Tr>{"We'll let you know when something needs your attention."}</Tr></EmptyState>;
   return (
     <>
       <div className="mt-6 flex items-center justify-between">
-        <p className="text-sm text-ink-400">{unread} unread</p>
-        <Button size="sm" variant="ghost" className="text-ink-200" icon={<CheckCheck className="size-4" aria-hidden />} disabled={!unread} onClick={readAll}>Mark all read</Button>
+        <p className="text-sm text-ink-400">{unread}{" "}<Tr>{"unread"}</Tr></p>
+        <Button size="sm" variant="ghost" className="text-ink-200" icon={<CheckCheck className="size-4" aria-hidden />} disabled={!unread} onClick={readAll}><Tr>{"Mark all read"}</Tr></Button>
       </div>
       <ul className="mt-2 divide-y divide-white/5 overflow-hidden rounded-3xl bg-white/[0.03] ring-1 ring-white/10">
         {items.map((n) => {
@@ -82,19 +85,19 @@ export function NotificationList({ initial, nextBefore }: { initial: Note[]; nex
               <button onClick={() => open(n)} className={clsx("flex w-full items-start gap-3 px-4 py-4 text-start hover:bg-white/[0.04]", !n.readAt && "bg-volt-400/[0.04]")}>
                 <span className={clsx("mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl", !n.readAt ? "bg-volt-400/15 text-volt-400" : "bg-white/5 text-ink-400")}><Icon className="size-4" aria-hidden /></span>
                 <span className="min-w-0 flex-1">
-                  <span className={clsx("block text-sm", !n.readAt ? "font-semibold text-white" : "text-ink-200")}>{n.title}</span>
-                  {n.body && <span className="mt-0.5 block text-sm text-ink-400">{n.body}</span>}
+                  <span className={clsx("block text-sm", !n.readAt ? "font-semibold text-white" : "text-ink-200")}><bdi><Tr>{String(n.title ?? "")}</Tr></bdi></span>
+                  {n.body && <span className="mt-0.5 block text-sm text-ink-400"><bdi>{n.body}</bdi></span>}
                   <span className="mt-1 block text-xs text-ink-500"><LocalTime iso={n.createdAt} style="relative" /></span>
                 </span>
-                {!n.readAt && <span className="mt-2 size-2 shrink-0 rounded-full bg-volt-400" aria-label="Unread" />}
+                {!n.readAt && <span className="mt-2 size-2 shrink-0 rounded-full bg-volt-400" aria-label={tr("Unread")} />}
               </button>
               {n.fromBusiness && (
                 <div className="flex flex-wrap items-center gap-2 px-4 pb-3 ps-16 text-xs text-ink-400">
-                  <span>Update from <Link href={`/b/${n.fromBusiness.slug}`} className="underline hover:text-white">{n.fromBusiness.name}</Link> · you opted in</span>
-                  {stopped[n.fromBusiness.id] ? <span className="text-ink-300">{stopped[n.fromBusiness.id] === "report" ? "Reported" : "Unsubscribed"}</span> : (
+                  <span><Tr>{"Update from"}</Tr>{" "}<Link href={`/b/${n.fromBusiness.slug}`} className="underline hover:text-white"><bdi>{n.fromBusiness.name}</bdi></Link>{" "}<Tr>{"· you opted in"}</Tr></span>
+                  {stopped[n.fromBusiness.id] ? <span className="text-ink-300"><Tr>{stopped[n.fromBusiness.id] === "report" ? "Reported" : "Unsubscribed"}</Tr></span> : (
                     <>
-                      <button onClick={() => stop(n, "unsubscribe")} className="rounded-full px-2 py-1 font-semibold text-ink-200 ring-1 ring-white/10 hover:bg-white/5">Stop updates</button>
-                      <button onClick={() => stop(n, "report")} className="rounded-full px-2 py-1 font-semibold text-ink-200 ring-1 ring-white/10 hover:bg-white/5">Report spam</button>
+                      <button onClick={() => stop(n, "unsubscribe")} className="rounded-full px-2 py-1 font-semibold text-ink-200 ring-1 ring-white/10 hover:bg-white/5"><Tr>{"Stop updates"}</Tr></button>
+                      <button onClick={() => stop(n, "report")} className="rounded-full px-2 py-1 font-semibold text-ink-200 ring-1 ring-white/10 hover:bg-white/5"><Tr>{"Report spam"}</Tr></button>
                     </>
                   )}
                 </div>
@@ -103,7 +106,7 @@ export function NotificationList({ initial, nextBefore }: { initial: Note[]; nex
           );
         })}
       </ul>
-      {before && <div className="mt-4 flex justify-center"><Button variant="secondary" size="sm" loading={busy} onClick={more}>Older</Button></div>}
+      {before && <div className="mt-4 flex justify-center"><Button variant="secondary" size="sm" loading={busy} onClick={more}><Tr>{"Older"}</Tr></Button></div>}
     </>
   );
 }

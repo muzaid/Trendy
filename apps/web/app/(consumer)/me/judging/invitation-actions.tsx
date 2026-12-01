@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
+import { Tr } from "@/components/i18n/tr";
 
 export function InvitationActions({ competitionId }: { competitionId: string }) {
   const router = useRouter();
@@ -20,8 +21,8 @@ export function InvitationActions({ competitionId }: { competitionId: string }) 
   }
   return (
     <div className="flex gap-2">
-      <Button size="sm" variant="ghost" loading={busy === "decline"} onClick={() => void act("decline")}>Decline</Button>
-      <Button size="sm" loading={busy === "accept"} onClick={() => void act("accept")}>Accept</Button>
+      <Button size="sm" variant="ghost" loading={busy === "decline"} onClick={() => void act("decline")}><Tr>{"Decline"}</Tr></Button>
+      <Button size="sm" loading={busy === "accept"} onClick={() => void act("accept")}><Tr>{"Accept"}</Tr></Button>
     </div>
   );
 }

@@ -26,6 +26,9 @@ import { AffiliateNotice } from "@/components/product/affiliate-notice";
 import { getFlags } from "@/lib/i18n/server";
 import { shareMeta } from "@/lib/share-meta";
 import type { PassportDto, ReviewDto } from "@/lib/x2-types";
+import { Tr } from "@/components/i18n/tr";
+import { getTr } from "@/lib/i18n/server";
+import { getFormatLocale } from "@/lib/i18n/server";
 
 async function load(slug: string) {
   try {
@@ -48,6 +51,8 @@ async function tabOrder(): Promise<BusinessProfileTab[]> {
 }
 
 export default async function BusinessProfile({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string; cursor?: string; aff?: string }> }) {
+  const loc = await getFormatLocale();
+  const tr = await getTr();
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const b = await load(slug);
   const [me, order] = await Promise.all([getMe().catch(() => null), tabOrder()]);
@@ -80,15 +85,14 @@ export default async function BusinessProfile({ params, searchParams }: { params
       <div className="relative z-10 -mt-12 flex flex-col gap-5 px-2 sm:-mt-14 sm:flex-row sm:items-end sm:px-6">
         <Avatar name={b.name} src={b.logoUrl} size={112} square className="ring-4 ring-ink-950" />
         <div className="flex-1 pb-1">
-          <h1 className="flex flex-wrap items-center gap-2 font-display text-3xl font-bold sm:text-4xl">{b.name} <VerificationBadge status={b.verificationStatus} compact /></h1>
-          {b.tagline && <p className="mt-1 text-lg text-ink-300">{b.tagline}</p>}
-          <p className="mt-2 text-sm text-ink-400">{compact(b.stats.videos)} videos · {compact(b.stats.likes)} likes
-            {b.prizeReliability && <> · <span className="text-ink-200" title={`${b.prizeReliability.dueCases} prizes due in the last 180 days; ${b.prizeReliability.verifiedCompletions} delivered with carrier or winner confirmation`}>{b.prizeReliability.onTimeRate}% of prizes delivered on time</span></>}
+          <h1 className="flex flex-wrap items-center gap-2 font-display text-3xl font-bold sm:text-4xl"><bdi>{b.name}</bdi> <VerificationBadge status={b.verificationStatus} compact /></h1>
+          {b.tagline && <p className="mt-1 text-lg text-ink-300"><bdi>{b.tagline}</bdi></p>}
+          <p className="mt-2 text-sm text-ink-400">{compact(b.stats.videos)}{" "}<Tr>{"videos ·"}</Tr>{" "}{compact(b.stats.likes)}{" "}<Tr>{"likes"}</Tr>{b.prizeReliability && <> · <span className="text-ink-200" title={`${b.prizeReliability.dueCases} prizes due in the last 180 days; ${b.prizeReliability.verifiedCompletions} delivered with carrier or winner confirmation`}>{b.prizeReliability.onTimeRate}<Tr>{"% of prizes delivered on time"}</Tr></span></>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 pb-1">
           {b.viewer.isMember ? (
-            <ButtonLink href={`/studio/${b.id}`} variant="secondary" icon={<Settings2 className="size-4" aria-hidden />}>Manage in Studio</ButtonLink>
+            <ButtonLink href={`/studio/${b.id}`} variant="secondary" icon={<Settings2 className="size-4" aria-hidden />}><Tr>{"Manage in Studio"}</Tr></ButtonLink>
           ) : (
             <>
               <FollowButton businessId={b.id} name={b.name} initialFollowing={b.viewer.following} initialFollowers={b.stats.followers} />
@@ -100,7 +104,7 @@ export default async function BusinessProfile({ params, searchParams }: { params
 
       <StoriesRail signedIn={!!me} filterSlug={b.slug} className="mt-6" />
 
-      <nav className="mt-8 flex gap-1 overflow-x-auto border-b border-white/10 [scrollbar-width:none]" aria-label="Business profile sections">
+      <nav className="mt-8 flex gap-1 overflow-x-auto border-b border-white/10 [scrollbar-width:none]" aria-label={tr("Business profile sections")}>
         {order.map((k) => (
           <Link scroll={false} key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined}
             className={clsx("-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-semibold", tab === k ? "border-volt-400 text-white" : "border-transparent text-ink-400 hover:text-white")}>
@@ -112,15 +116,15 @@ export default async function BusinessProfile({ params, searchParams }: { params
       {tab === "videos" && videos && (
         <div className="mt-8">
           {videos.data.length === 0 ? (
-            <EmptyState tone="dark" icon={<Clapperboard className="size-6" aria-hidden />} title="No videos yet"
-              action={b.viewer.isMember ? <ButtonLink href={`/create?business=${b.id}`}>Post the first video</ButtonLink> : undefined}>
-              {b.viewer.isMember ? "Videos you publish will appear here." : `${b.name} hasn't posted any videos yet. Follow to see them first.`}
+            <EmptyState tone="dark" icon={<Clapperboard className="size-6" aria-hidden />} title={tr("No videos yet")}
+              action={b.viewer.isMember ? <ButtonLink href={`/create?business=${b.id}`}><Tr>{"Post the first video"}</Tr></ButtonLink> : undefined}>
+              <Tr>{b.viewer.isMember ? "Videos you publish will appear here." : `${b.name} hasn't posted any videos yet. Follow to see them first.`}</Tr>
             </EmptyState>
           ) : (
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{videos.data.map((v) => <VideoTile key={v.id} video={v} showAuthor={false} />)}</div>
               {videos.nextCursor && (
-                <div className="mt-8 text-center"><ButtonLink href={`/b/${b.slug}?tab=videos&cursor=${encodeURIComponent(videos.nextCursor)}`} variant="secondary">Older videos</ButtonLink></div>
+                <div className="mt-8 text-center"><ButtonLink href={`/b/${b.slug}?tab=videos&cursor=${encodeURIComponent(videos.nextCursor)}`} variant="secondary"><Tr>{"Older videos"}</Tr></ButtonLink></div>
               )}
             </>
           )}
@@ -131,9 +135,9 @@ export default async function BusinessProfile({ params, searchParams }: { params
         <div className="mt-8">
           <AffiliateNotice code={sp.aff ?? null} businessId={b.id} businessName={b.name} />
           {shop.data.length === 0 ? (
-            <EmptyState tone="dark" icon={<ShoppingBag className="size-6" aria-hidden />} title="No products yet"
-              action={b.viewer.isMember ? <ButtonLink href={`/studio/${b.id}/products/new`}>Add a product</ButtonLink> : undefined}>
-              {b.viewer.isMember ? "Products you publish appear here and can be tagged in your videos." : `${b.name} hasn't listed any products yet.`}
+            <EmptyState tone="dark" icon={<ShoppingBag className="size-6" aria-hidden />} title={tr("No products yet")}
+              action={b.viewer.isMember ? <ButtonLink href={`/studio/${b.id}/products/new`}><Tr>{"Add a product"}</Tr></ButtonLink> : undefined}>
+              <Tr>{b.viewer.isMember ? "Products you publish appear here and can be tagged in your videos." : `${b.name} hasn't listed any products yet.`}</Tr>
             </EmptyState>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{shop.data.map((p) => <ProductCard key={p.id} product={p} showBusiness={false} />)}</div>
@@ -144,9 +148,9 @@ export default async function BusinessProfile({ params, searchParams }: { params
       {tab === "live" && lives && (
         <div className="mt-8">
           {lives.live.length + lives.upcoming.length + lives.past.length === 0 ? (
-            <EmptyState tone="dark" icon={<Radio className="size-6" aria-hidden />} title="No live events yet"
-              action={b.viewer.isMember ? <ButtonLink href={`/studio/${b.id}/live`}>Schedule a live event</ButtonLink> : undefined}>
-              {b.viewer.isMember ? "Go live with cook-alongs, launches and Q&As." : `Tap “Get updates” to hear when ${b.name} goes live.`}
+            <EmptyState tone="dark" icon={<Radio className="size-6" aria-hidden />} title={tr("No live events yet")}
+              action={b.viewer.isMember ? <ButtonLink href={`/studio/${b.id}/live`}><Tr>{"Schedule a live event"}</Tr></ButtonLink> : undefined}>
+              <Tr>{b.viewer.isMember ? "Go live with cook-alongs, launches and Q&As." : `Tap “Get updates” to hear when ${b.name} goes live.`}</Tr>
             </EmptyState>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{[...lives.live, ...lives.upcoming, ...lives.past].map((e) => <LiveCard key={e.id} e={e} />)}</div>
@@ -157,9 +161,9 @@ export default async function BusinessProfile({ params, searchParams }: { params
       {tab === "competitions" && comps && (
         <div className="mt-8">
           {comps.data.length === 0 ? (
-            <EmptyState tone="dark" icon={<Trophy className="size-6" aria-hidden />} title="No competitions yet"
-              action={b.viewer.isMember ? <ButtonLink href={`/studio/${b.id}/competitions`}>Create a competition</ButtonLink> : undefined}>
-              {b.viewer.isMember ? "Launch a challenge with ranked prizes and a reward for every eligible finisher." : `Follow ${b.name} to hear when they launch one.`}
+            <EmptyState tone="dark" icon={<Trophy className="size-6" aria-hidden />} title={tr("No competitions yet")}
+              action={b.viewer.isMember ? <ButtonLink href={`/studio/${b.id}/competitions`}><Tr>{"Create a competition"}</Tr></ButtonLink> : undefined}>
+              <Tr>{b.viewer.isMember ? "Launch a challenge with ranked prizes and a reward for every eligible finisher." : `Follow ${b.name} to hear when they launch one.`}</Tr>
             </EmptyState>
           ) : (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{comps.data.map((c) => <CompetitionCard key={c.id} c={c} />)}</div>
@@ -169,10 +173,10 @@ export default async function BusinessProfile({ params, searchParams }: { params
 
       {tab === "reviews" && (
         <section className="mt-8 rounded-3xl bg-white/[0.02] p-6 ring-1 ring-white/10" aria-labelledby="all-reviews">
-          <h2 id="all-reviews" className="font-display text-lg font-semibold">Verified reviews</h2>
-          <p className="mt-1 text-sm text-ink-300">Only customers with a completed booking or a used loyalty reward can review. Businesses can reply but can&apos;t remove reviews.</p>
-          {!reviews ? <p className="mt-4 text-sm text-ink-300">Reviews aren&apos;t available yet.</p>
-            : reviews.data.length === 0 ? <p className="mt-4 text-sm text-ink-300">No reviews yet.</p>
+          <h2 id="all-reviews" className="font-display text-lg font-semibold"><Tr>{"Verified reviews"}</Tr></h2>
+          <p className="mt-1 text-sm text-ink-300"><Tr>{"Only customers with a completed booking or a used loyalty reward can review. Businesses can reply but can't remove reviews."}</Tr></p>
+          {!reviews ? <p className="mt-4 text-sm text-ink-300"><Tr>{"Reviews aren't available yet."}</Tr></p>
+            : reviews.data.length === 0 ? <p className="mt-4 text-sm text-ink-300"><Tr>{"No reviews yet."}</Tr></p>
               : <ul className="divide-y divide-white/10">{reviews.data.map((r) => <ReviewItem key={r.id} r={r} signedIn={!!me} />)}</ul>}
         </section>
       )}
@@ -181,7 +185,7 @@ export default async function BusinessProfile({ params, searchParams }: { params
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-[1.6fr_1fr]">
           <div className="space-y-6">
           <section className="rounded-3xl bg-white/[0.02] p-6 ring-1 ring-white/10">
-            <h2 className="font-display text-lg font-semibold">About</h2>
+            <h2 className="font-display text-lg font-semibold"><Tr>{"About"}</Tr></h2>
             <p className="mt-3 leading-relaxed whitespace-pre-line text-ink-200">{b.description || `${b.name} hasn't added a description yet.`}</p>
           </section>
           {loyalty && <LoyaltyCard businessId={b.id} data={loyalty} signedIn={!!me} isTeam={b.viewer.isMember} />}
@@ -191,34 +195,34 @@ export default async function BusinessProfile({ params, searchParams }: { params
             <VerificationBadge status={b.verificationStatus} />
             {b.verifications && b.verifications.length > 0 ? (
               <div>
-                <h3 className="text-xs font-bold tracking-wide text-ink-400 uppercase">What VYBE checked</h3>
+                <h3 className="text-xs font-bold tracking-wide text-ink-400 uppercase"><Tr>{"What VYBE checked"}</Tr></h3>
                 <ul className="mt-2 space-y-3">
                   {b.verifications.map((v) => (
                     <li key={v.level} className="flex gap-2">
                       <BadgeCheck className="mt-0.5 size-4 shrink-0 text-success-500" aria-hidden />
                       <span>
-                        <span className="font-semibold text-white">{v.label}</span>
+                        <span className="font-semibold text-white"><Tr>{String(v.label ?? "")}</Tr></span>
                         <span className="block text-[13px] leading-relaxed text-ink-300">{v.verifies}</span>
-                        <span className="block text-[12px] text-ink-400">Not checked: {v.doesNotVerify}{v.expiresAt && <> · valid until {new Date(v.expiresAt).toLocaleDateString("en", { month: "short", year: "numeric" })}</>}</span>
+                        <span className="block text-[12px] text-ink-400"><Tr>{"Not checked:"}</Tr>{" "}{v.doesNotVerify}{v.expiresAt && <>{" "}<Tr>{"· valid until"}</Tr>{" "}{new Date(v.expiresAt).toLocaleDateString(loc, { month: "short", year: "numeric" })}</>}</span>
                       </span>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 text-[12px] leading-relaxed text-ink-400">Verification isn&apos;t an endorsement of products or services.</p>
+                <p className="mt-3 text-[12px] leading-relaxed text-ink-400"><Tr>{"Verification isn't an endorsement of products or services."}</Tr></p>
               </div>
             ) : (
-              <p className="text-[13px] leading-relaxed text-ink-400">This business hasn&apos;t completed any verification checks yet.</p>
+              <p className="text-[13px] leading-relaxed text-ink-400"><Tr>{"This business hasn't completed any verification checks yet."}</Tr></p>
             )}
             <dl className="space-y-3 border-t border-white/10 pt-4 text-ink-200">
-              {b.category && <div><dt className="sr-only">Category</dt><dd>{b.category.name}</dd></div>}
-              <div className="flex items-center gap-2"><MapPin className="size-4 text-ink-400" aria-hidden /><dt className="sr-only">Country</dt><dd>{country?.name ?? b.country}</dd></div>
+              {b.category && <div><dt className="sr-only"><Tr>{"Category"}</Tr></dt><dd><Tr><bdi>{b.category.name}</bdi></Tr></dd></div>}
+              <div className="flex items-center gap-2"><MapPin className="size-4 text-ink-400" aria-hidden /><dt className="sr-only"><Tr>{"Country"}</Tr></dt><dd>{country?.name ?? b.country}</dd></div>
               {b.websiteUrl && (
-                <div className="flex items-center gap-2"><Globe className="size-4 text-ink-400" aria-hidden /><dt className="sr-only">Website</dt>
+                <div className="flex items-center gap-2"><Globe className="size-4 text-ink-400" aria-hidden /><dt className="sr-only"><Tr>{"Website"}</Tr></dt>
                   <dd><a href={b.websiteUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-volt-400 hover:underline">{new URL(b.websiteUrl).hostname}</a></dd>
                 </div>
               )}
-              <div className="flex items-center gap-2"><CalendarDays className="size-4 text-ink-400" aria-hidden /><dt className="sr-only">Joined</dt>
-                <dd>On VYBE since {new Date(b.createdAt).toLocaleDateString("en", { month: "long", year: "numeric" })}</dd>
+              <div className="flex items-center gap-2"><CalendarDays className="size-4 text-ink-400" aria-hidden /><dt className="sr-only"><Tr>{"Joined"}</Tr></dt>
+                <dd><Tr>{"On VYBE since"}</Tr>{" "}{new Date(b.createdAt).toLocaleDateString(loc, { month: "long", year: "numeric" })}</dd>
               </div>
             </dl>
           </aside>

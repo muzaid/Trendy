@@ -3,11 +3,13 @@
 import clsx from "clsx";
 import { CheckCircle2, X, XCircle } from "lucide-react";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { useTr } from "@/components/i18n/provider";
 
 interface Toast { id: number; kind: "success" | "error"; message: string }
 const Ctx = createContext<(kind: Toast["kind"], message: string) => void>(() => {});
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const tr = useTr();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const dismiss = (id: number) => setToasts((t) => t.filter((x) => x.id !== id));
   const push = useCallback((kind: Toast["kind"], message: string) => {
@@ -28,7 +30,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {t.kind === "success" ? <CheckCircle2 className="size-5 shrink-0 text-volt-400" aria-hidden /> : <XCircle className="size-5 shrink-0 text-danger-500" aria-hidden />}
             <p className="flex-1">{t.message}</p>
-            <button onClick={() => dismiss(t.id)} className="rounded-full p-1 text-ink-300 hover:bg-white/10 hover:text-white" aria-label="Dismiss notification">
+            <button onClick={() => dismiss(t.id)} className="rounded-full p-1 text-ink-300 hover:bg-white/10 hover:text-white" aria-label={tr("Dismiss notification")}>
               <X className="size-4" />
             </button>
           </div>

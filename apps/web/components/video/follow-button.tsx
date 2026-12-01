@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import { compact } from "@/lib/format";
 import { useAuthGate } from "./auth-gate";
+import { Tr } from "@/components/i18n/tr";
 
 export function FollowButton({ businessId, name, initialFollowing, initialFollowers }: { businessId: string; name: string; initialFollowing: boolean; initialFollowers: number }) {
   const gate = useAuthGate();
@@ -35,14 +36,14 @@ export function FollowButton({ businessId, name, initialFollowing, initialFollow
 
   return (
     <div className="flex items-center gap-4">
-      <p className="text-sm text-ink-300"><span className="font-display text-lg font-bold text-white">{compact(followers)}</span> follower{followers === 1 ? "" : "s"}</p>
+      <p className="text-sm text-ink-300"><span className="font-display text-lg font-bold text-white">{compact(followers)}</span>{" "}<Tr>{"follower"}</Tr>{followers === 1 ? "" : "s"}</p>
       <button
         onClick={toggle}
         disabled={busy}
         aria-pressed={following}
         className={clsx("h-10 rounded-full px-6 text-sm font-semibold transition disabled:opacity-70", following ? "bg-white/10 text-white ring-1 ring-white/15 hover:bg-white/15" : "bg-volt-400 text-ink-950 hover:bg-volt-300")}
       >
-        {following ? "Following" : "Follow"}
+        <Tr>{following ? "Following" : "Follow"}</Tr>
       </button>
     </div>
   );

@@ -5,6 +5,7 @@ import { CollabView } from "@/components/creators/collab-view";
 import { requireMe, serverApi, ServerApiError } from "@/lib/server";
 import type { VideoDto } from "@/lib/types";
 import type { CollabDto } from "@/lib/x3-types";
+import { Tr } from "@/components/i18n/tr";
 
 export const metadata = { title: "Collaboration" };
 
@@ -22,7 +23,7 @@ export default async function CollabPage({ params }: { params: Promise<{ id: str
   const vids = c.actions.includes("submit") ? (await serverApi<{ data: (VideoDto & { status: string })[] }>("/me/videos")).data.filter((v) => v.status === "published") : [];
   return (
     <div className="mx-auto max-w-3xl px-5 py-10">
-      <Link href="/me/creator?tab=work" className="mb-6 inline-flex items-center gap-1.5 text-sm text-ink-300 hover:text-white"><ArrowLeft className="size-4" aria-hidden />Collaborations</Link>
+      <Link href="/me/creator?tab=work" className="mb-6 inline-flex items-center gap-1.5 text-sm text-ink-300 hover:text-white"><ArrowLeft className="size-4" aria-hidden /><Tr>{"Collaborations"}</Tr></Link>
       <CollabView c={c} myVideos={vids} />
     </div>
   );

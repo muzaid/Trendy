@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { currentSubscription, disablePush, enablePush, pushSupport } from "@/lib/push";
+import { useTr } from "@/components/i18n/provider";
+import { Tr } from "@/components/i18n/tr";
 
 type State = "loading" | "on" | "off" | "denied" | "insecure" | "unsupported" | "ios-needs-install" | "unavailable";
 
@@ -18,6 +20,7 @@ const HELP: Partial<Record<State, string>> = {
 
 /** Turn push notifications on or off for this device. Compact mode is the prompt shown above the notifications list. */
 export function PushToggle({ compact = false }: { compact?: boolean }) {
+  const tr = useTr();
   const toast = useToast();
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
@@ -34,10 +37,10 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
   async function toggle() {
     setBusy(true);
     try {
-      if (state === "on") { await disablePush(); setState("off"); toast("success", "Notifications turned off on this device"); return; }
+      if (state === "on") { await disablePush(); setState("off"); toast("success", tr("Notifications turned off on this device")); return; }
       const r = await enablePush();
       setState(r);
-      if (r === "on") toast("success", "Notifications are on. We'll tell you about votes, prizes and replies.");
+      if (r === "on") toast("success", tr("Notifications are on. We'll tell you about votes, prizes and replies."));
     } catch (e) {
       toast("error", e instanceof Error ? e.message : "Couldn't change notifications");
     } finally { setBusy(false); }
@@ -48,10 +51,10 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
     <div className={compact ? "mt-5 flex items-center gap-3 rounded-2xl bg-volt-400/10 p-4 ring-1 ring-volt-400/30" : "flex flex-wrap items-center gap-3 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10"}>
       {state === "on" ? <BellRing className="size-5 shrink-0 text-volt-400" aria-hidden /> : <BellOff className="size-5 shrink-0 text-ink-300" aria-hidden />}
       <div className="min-w-0 flex-1 text-sm">
-        <p className="font-semibold">{state === "on" ? "Phone notifications are on for this device" : "Get notified on this device"}</p>
-        <p className="text-ink-300">{can ? "Votes on your entries, prize updates, replies and challenges ending soon. Same choices as below." : HELP[state]}</p>
+        <p className="font-semibold"><Tr>{state === "on" ? "Phone notifications are on for this device" : "Get notified on this device"}</Tr></p>
+        <p className="text-ink-300"><Tr>{can ? "Votes on your entries, prize updates, replies and challenges ending soon. Same choices as below." : HELP[state]}</Tr></p>
       </div>
-      {can && <Button size="sm" variant={state === "on" ? "secondary" : "primary"} loading={busy} onClick={() => void toggle()}>{state === "on" ? "Turn off" : "Turn on"}</Button>}
+      {can && <Button size="sm" variant={state === "on" ? "secondary" : "primary"} loading={busy} onClick={() => void toggle()}><Tr>{state === "on" ? "Turn off" : "Turn on"}</Tr></Button>}
     </div>
   );
 }

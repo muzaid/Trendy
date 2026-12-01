@@ -12,6 +12,9 @@ import { api, ApiError } from "@/lib/api";
 import type { CompetitionDetail } from "@/lib/competition-types";
 import { duration } from "@/lib/format";
 import type { VideoDto } from "@/lib/types";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
+import { useFormatLocale } from "@/components/i18n/provider";
 
 type MyVideo = VideoDto & { moderationStatus: string };
 
@@ -30,6 +33,8 @@ function problemsFor(v: MyVideo, d: CompetitionDetail["competition"], entered: S
 }
 
 export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDetail; videos: MyVideo[]; preselect: string | null }) {
+  const loc = useFormatLocale();
+  const tr = useTr();
   const router = useRouter();
   const c = detail.competition;
   const entered = new Set((detail.viewer?.entries ?? []).filter((e) => e.status !== "withdrawn").map((e) => e.videoId));
@@ -49,7 +54,7 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
 
   if (detail.viewer && !detail.viewer.eligibility.eligible) {
     return (
-      <Alert kind="warning" title="You can't enter this competition" className="mt-8">
+      <Alert kind="warning" title={tr("You can't enter this competition")} className="mt-8">
         <ul className="list-disc ps-4">{detail.viewer.eligibility.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul>
       </Alert>
     );
@@ -74,14 +79,14 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
     return (
       <div className="mt-10 rounded-3xl bg-white/[0.03] p-8 text-center ring-1 ring-white/10">
         <CheckCircle2 className="mx-auto size-12 text-volt-400" aria-hidden />
-        <h2 className="mt-4 font-display text-2xl font-bold">You&apos;re in!</h2>
+        <h2 className="mt-4 font-display text-2xl font-bold"><Tr>{"You're in!"}</Tr></h2>
         <p className="mx-auto mt-2 max-w-md text-ink-300">
-          {done.status === "accepted" ? "Your entry has been accepted." : `${c.business.name} will review your entry. You'll see the outcome on the competition page and in My entries.`}
-          {c.reward ? ` Once accepted, you qualify for ${c.reward.title} (first ${c.reward.cap.toLocaleString("en")}).` : ""}
+          <Tr>{done.status === "accepted" ? "Your entry has been accepted." : `${c.business.name} will review your entry. You'll see the outcome on the competition page and in My entries.`}</Tr>
+          {c.reward ? ` Once accepted, you qualify for ${c.reward.title} (first ${c.reward.cap.toLocaleString(loc)}).` : ""}
         </p>
         <div className="mt-6 flex justify-center gap-3">
-          <ButtonLink href={`/c/${c.id}`}>Back to the competition</ButtonLink>
-          <ButtonLink href="/me/entries" variant="secondary">My entries</ButtonLink>
+          <ButtonLink href={`/c/${c.id}`}><Tr>{"Back to the competition"}</Tr></ButtonLink>
+          <ButtonLink href="/me/entries" variant="secondary"><Tr>{"My entries"}</Tr></ButtonLink>
         </div>
       </div>
     );
@@ -91,13 +96,13 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
     <div className="mt-8 space-y-8">
       <section aria-labelledby="pick">
         <div className="mb-3 flex items-center justify-between">
-          <h2 id="pick" className="font-display text-xl font-semibold">1. Choose your video</h2>
-          <ButtonLink href={`/create?competition=${c.id}`} size="sm" variant="secondary" icon={<Plus className="size-4" aria-hidden />}>Post a new video</ButtonLink>
+          <h2 id="pick" className="font-display text-xl font-semibold"><Tr>{"1. Choose your video"}</Tr></h2>
+          <ButtonLink href={`/create?competition=${c.id}`} size="sm" variant="secondary" icon={<Plus className="size-4" aria-hidden />}><Tr>{"Post a new video"}</Tr></ButtonLink>
         </div>
         {ranked.length === 0 ? (
-          <p className="rounded-2xl bg-white/[0.03] p-5 text-sm text-ink-300 ring-1 ring-white/10">You haven&apos;t posted any videos yet. Post one for this competition{c.entryRules.requiredHashtag ? ` — we'll add #${c.entryRules.requiredHashtag} to the caption for you` : ""}.</p>
+          <p className="rounded-2xl bg-white/[0.03] p-5 text-sm text-ink-300 ring-1 ring-white/10"><Tr>{"You haven't posted any videos yet. Post one for this competition"}</Tr>{c.entryRules.requiredHashtag ? ` — we'll add #${c.entryRules.requiredHashtag} to the caption for you` : ""}.</p>
         ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="radiogroup" aria-label="Your videos">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="radiogroup" aria-label={tr("Your videos")}>
             {ranked.map(({ v, problems }) => {
               const ok = problems.length === 0;
               const on = videoId === v.id;
@@ -108,7 +113,7 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {v.posterUrl ? <img src={v.posterUrl} alt="" className={clsx("size-full object-cover", !ok && "opacity-40")} /> : <span className="block size-full bg-ink-800" />}
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2.5 pt-8">
-                      <span className="line-clamp-2 text-[12px] text-white">{v.caption || "Untitled"}</span>
+                      <span className="line-clamp-2 text-[12px] text-white"><Tr>{v.caption || "Untitled"}</Tr></span>
                       {v.durationMs ? <span className="text-[11px] text-white/70">{duration(v.durationMs)}</span> : null}
                       {!ok && <span className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-gold-300"><Lock className="size-3" aria-hidden />{problems[0]}</span>}
                     </span>
@@ -123,11 +128,11 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
 
       {c.products.length > 0 && (
         <section aria-labelledby="prod">
-          <h2 id="prod" className="mb-3 font-display text-xl font-semibold">2. Which product does it feature? {c.entryRules.requireProductTag ? "" : <span className="text-sm font-normal text-ink-400">(optional)</span>}</h2>
+          <h2 id="prod" className="mb-3 font-display text-xl font-semibold"><Tr>{"2. Which product does it feature?"}</Tr>{" "}{c.entryRules.requireProductTag ? "" : <span className="text-sm font-normal text-ink-400"><Tr>{"(optional)"}</Tr></span>}</h2>
           <div className="flex flex-wrap gap-2">
             {c.products.map((p) => (
               <button key={p.id} type="button" aria-pressed={productId === p.id} onClick={() => setProductId(productId === p.id ? null : p.id)}
-                className={clsx("rounded-full px-4 py-2 text-sm font-semibold ring-1", productId === p.id ? "bg-white text-ink-950 ring-white" : "text-ink-200 ring-white/15 hover:ring-white/40")}>{p.title}</button>
+                className={clsx("rounded-full px-4 py-2 text-sm font-semibold ring-1", productId === p.id ? "bg-white text-ink-950 ring-white" : "text-ink-200 ring-white/15 hover:ring-white/40")}><bdi><Tr>{String(p.title ?? "")}</Tr></bdi></button>
             ))}
           </div>
         </section>
@@ -135,25 +140,25 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
 
       {objective && (
         <section aria-labelledby="result" className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
-          <h2 id="result" className="mb-2 font-display text-xl font-semibold">Your result</h2>
-          <p className="mb-4 text-sm text-ink-300">{objective.metricLabel}: {objective.direction === "lower" ? "lowest" : "highest"} verified value wins. Evidence needed: {objective.evidenceHelp}</p>
+          <h2 id="result" className="mb-2 font-display text-xl font-semibold"><Tr>{"Your result"}</Tr></h2>
+          <p className="mb-4 text-sm text-ink-300">{objective.metricLabel}: <Tr>{objective.direction === "lower" ? "lowest" : "highest"}</Tr>{" "}<Tr>{"verified value wins. Evidence needed:"}</Tr>{" "}{objective.evidenceHelp}</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[200px_1fr]">
             <Field label={`Your result${objective.unit ? ` (${objective.unit})` : ""}`}>{(p) => <Input {...p} type="number" min={0} step="any" value={claimed} onChange={(e) => setClaimed(e.target.value)} />}</Field>
-            <Field label="Describe your evidence" hint="Where in your video the sponsor can check it">{(p) => <Textarea {...p} value={evidence} maxLength={1000} onChange={(e) => setEvidence(e.target.value)} />}</Field>
+            <Field label={tr("Describe your evidence")} hint={tr("Where in your video the sponsor can check it")}>{(p) => <Textarea {...p} value={evidence} maxLength={1000} onChange={(e) => setEvidence(e.target.value)} />}</Field>
           </div>
-          <p className="mt-2 text-xs text-ink-400">The sponsor verifies every result after entries close. Unverified results can&apos;t win.</p>
+          <p className="mt-2 text-xs text-ink-400"><Tr>{"The sponsor verifies every result after entries close. Unverified results can't win."}</Tr></p>
         </section>
       )}
 
       <section aria-labelledby="confirm" className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
-        <h2 id="confirm" className="mb-4 font-display text-xl font-semibold">{c.products.length ? "3" : "2"}. Confirm</h2>
+        <h2 id="confirm" className="mb-4 font-display text-xl font-semibold">{c.products.length ? "3" : "2"}<Tr>{". Confirm"}</Tr></h2>
         <div className="space-y-3">
-          <Checkbox checked={accept} onChange={(e) => setAccept(e.target.checked)} label={<>I&apos;ve read and accept the <Link href={`/c/${c.id}`} className="font-semibold text-volt-400 underline">official rules (v{c.rulesVersion})</Link>.</>} />
-          <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} label="If I win, you may show my name, photo and entry video publicly. (If you leave this unticked, you'll be listed as “Winner”.)" />
+          <Checkbox checked={accept} onChange={(e) => setAccept(e.target.checked)} label={<><Tr>{"I've read and accept the"}</Tr>{" "}<Link href={`/c/${c.id}`} className="font-semibold text-volt-400 underline"><Tr>{"official rules (v"}</Tr>{c.rulesVersion})</Link>.</>} />
+          <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} label={tr("If I win, you may show my name, photo and entry video publicly. (If you leave this unticked, you'll be listed as “Winner”.)")} />
         </div>
         {error && <Alert kind="danger" className="mt-4">{error}</Alert>}
-        <Button size="lg" className="mt-5 w-full sm:w-auto" disabled={!videoId || !accept || !objectiveOk} loading={busy} onClick={submit}>Submit entry</Button>
-        <p className="mt-3 text-xs text-ink-400">Eligibility (age, country, entry limit) and video rules are checked on our servers when you submit and again before prizes are awarded.</p>
+        <Button size="lg" className="mt-5 w-full sm:w-auto" disabled={!videoId || !accept || !objectiveOk} loading={busy} onClick={submit}><Tr>{"Submit entry"}</Tr></Button>
+        <p className="mt-3 text-xs text-ink-400"><Tr>{"Eligibility (age, country, entry limit) and video rules are checked on our servers when you submit and again before prizes are awarded."}</Tr></p>
       </section>
     </div>
   );

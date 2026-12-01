@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { registerServiceWorker } from "@/lib/push";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 interface BeforeInstallPrompt extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }
 
@@ -13,6 +15,7 @@ const SNOOZE_MS = 14 * 24 * 3600_000;
 
 /** "Add VYBE to your Home Screen": Android/desktop use the browser's install prompt; iPhone gets the two-step how-to. */
 export function InstallPrompt() {
+  const tr = useTr();
   const [evt, setEvt] = useState<BeforeInstallPrompt | null>(null);
   const [ios, setIos] = useState(false);
   const [show, setShow] = useState(false);
@@ -34,20 +37,20 @@ export function InstallPrompt() {
   const dismiss = () => { localStorage.setItem(DISMISS_KEY, String(Date.now())); setShow(false); };
 
   return (
-    <div role="dialog" aria-label="Install VYBE" className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex items-start gap-3 rounded-2xl bg-ink-900/95 p-4 shadow-card ring-1 ring-white/15 backdrop-blur-xl md:hidden">
+    <div role="dialog" aria-label={tr("Install VYBE")} className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex items-start gap-3 rounded-2xl bg-ink-900/95 p-4 shadow-card ring-1 ring-white/15 backdrop-blur-xl md:hidden">
       <LogoMark size={40} />
       <div className="min-w-0 flex-1 text-sm">
-        <p className="font-semibold">Get the VYBE app</p>
+        <p className="font-semibold"><Tr>{"Get the VYBE app"}</Tr></p>
         {ios ? (
-          <p className="mt-0.5 text-ink-300">Tap <Share className="inline size-4 align-text-bottom" aria-label="Share" /> then <strong className="text-white">Add to Home Screen</strong>. It opens full-screen and can send you notifications.</p>
+          <p className="mt-0.5 text-ink-300"><Tr>{"Tap"}</Tr>{" "}<Share className="inline size-4 align-text-bottom" aria-label={tr("Share")} />{" "}<Tr>{"then"}</Tr>{" "}<strong className="text-white"><Tr>{"Add to Home Screen"}</Tr></strong><Tr>{". It opens full-screen and can send you notifications."}</Tr></p>
         ) : (
-          <p className="mt-0.5 text-ink-300">Full-screen, one tap from your home screen, with notifications for votes and prizes.</p>
+          <p className="mt-0.5 text-ink-300"><Tr>{"Full-screen, one tap from your home screen, with notifications for votes and prizes."}</Tr></p>
         )}
         {evt && (
-          <Button size="sm" className="mt-3" onClick={async () => { await evt.prompt(); const r = await evt.userChoice; if (r.outcome === "accepted") setShow(false); else dismiss(); }}>Install</Button>
+          <Button size="sm" className="mt-3" onClick={async () => { await evt.prompt(); const r = await evt.userChoice; if (r.outcome === "accepted") setShow(false); else dismiss(); }}><Tr>{"Install"}</Tr></Button>
         )}
       </div>
-      <button type="button" onClick={dismiss} aria-label="Not now" className="rounded-full p-1 text-ink-300 hover:bg-white/10 hover:text-white"><X className="size-5" aria-hidden /></button>
+      <button type="button" onClick={dismiss} aria-label={tr("Not now")} className="rounded-full p-1 text-ink-300 hover:bg-white/10 hover:text-white"><X className="size-5" aria-hidden /></button>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { useId, type ComponentProps, type ReactNode } from "react";
+import { Tr } from "@/components/i18n/tr";
 
 export type Tone = "dark" | "light";
 
@@ -37,7 +38,7 @@ export function Field({ label, hint, error, tone = "dark", optional, className, 
     <div className={clsx("space-y-1.5", className)}>
       <label htmlFor={id} className={clsx("flex items-baseline justify-between text-sm font-medium", tone === "dark" ? "text-ink-100" : "text-ink-800")}>
         {label}
-        {optional && <span className={clsx("text-xs font-normal", tone === "dark" ? "text-ink-400" : "text-ink-400")}>Optional</span>}
+        {optional && <span className={clsx("text-xs font-normal", tone === "dark" ? "text-ink-400" : "text-ink-400")}><Tr>{"Optional"}</Tr></span>}
       </label>
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": error || hint ? descId : undefined })}
       {error ? (

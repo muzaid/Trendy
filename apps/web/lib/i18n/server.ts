@@ -3,7 +3,7 @@ import { negotiateLocale, type FeatureFlagKey, type Locale } from "@vybe/domain"
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { getMe, serverApi } from "../server";
-import { asLocale, LOCALE_COOKIE, makeT, messagesFor } from "./index";
+import { asLocale, formatLocaleOf, LOCALE_COOKIE, makeT, makeTr, messagesFor } from "./index";
 
 /** Feature flags for this visitor (one API call per request). Unreachable API → everything off. */
 export const getFlags = cache(async (): Promise<Record<FeatureFlagKey, boolean>> => {
@@ -30,6 +30,17 @@ export const getLocale = cache(async (): Promise<Locale> => {
   if (saved) return saved;
   return negotiateLocale((await headers()).get("accept-language"));
 });
+
+/** Intl locale for dates and numbers in server components. */
+export async function getFormatLocale() {
+  return formatLocaleOf(await getLocale());
+}
+
+/** Server components: translate interface text by its English wording. */
+export async function getTr() {
+  const locale = await getLocale();
+  return makeTr(messagesFor(locale), locale);
+}
 
 export async function getT() {
   return makeT(messagesFor(await getLocale()));

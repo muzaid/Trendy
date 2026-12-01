@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Spinner } from "@/components/ui/spinner";
 import { api, ApiError } from "@/lib/api";
+import { Tr } from "@/components/i18n/tr";
 
 function Verify() {
   const token = useSearchParams().get("token") ?? "";
@@ -21,22 +22,22 @@ function Verify() {
       .catch((e) => setState({ error: e instanceof ApiError ? e.message : "Something went wrong" }));
   }, [token]);
 
-  if (state === "working") return <p className="mt-10 flex items-center gap-2 text-ink-300"><Spinner className="size-4" />Confirming…</p>;
+  if (state === "working") return <p className="mt-10 flex items-center gap-2 text-ink-300"><Spinner className="size-4" /><Tr>{"Confirming…"}</Tr></p>;
   if (state === "done") {
     return (
       <div className="mt-10 space-y-6">
-        <p className="flex items-center gap-2 text-ink-100" role="status"><CheckCircle2 className="size-5 text-volt-400" aria-hidden />Email confirmed. You&apos;ll now get the email updates you chose.</p>
-        <ButtonLink href="/me" size="lg" className="w-full">Go to your profile</ButtonLink>
+        <p className="flex items-center gap-2 text-ink-100" role="status"><CheckCircle2 className="size-5 text-volt-400" aria-hidden /><Tr>{"Email confirmed. You'll now get the email updates you chose."}</Tr></p>
+        <ButtonLink href="/me" size="lg" className="w-full"><Tr>{"Go to your profile"}</Tr></ButtonLink>
       </div>
     );
   }
-  return <Alert kind="danger" className="mt-10">{state.error} <Link href="/me" className="underline">Send a new link from your profile</Link>.</Alert>;
+  return <Alert kind="danger" className="mt-10">{state.error} <Link href="/me" className="underline"><Tr>{"Send a new link from your profile"}</Tr></Link>.</Alert>;
 }
 
 export default function VerifyEmailPage() {
   return (
     <div className="animate-rise">
-      <h1 className="font-display text-4xl font-bold">Confirm your email</h1>
+      <h1 className="font-display text-4xl font-bold"><Tr>{"Confirm your email"}</Tr></h1>
       <Suspense><Verify /></Suspense>
     </div>
   );

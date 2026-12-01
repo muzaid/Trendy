@@ -15,6 +15,8 @@ import { duration } from "@/lib/format";
 import { ProductPicker } from "@/components/product/product-picker";
 import { ClipEditor } from "./editor";
 import { Recorder, type PickedSound } from "./recorder";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 interface Identity { id: string | null; name: string; sub: string; logoUrl: string | null }
 interface Asset { id: string; status: string; durationMs: number | null; width: number | null; height: number | null; posterUrl: string | null; failureReason: string | null }
@@ -53,6 +55,7 @@ function putWithProgress(url: string, file: File, onProgress: (pct: number) => v
 }
 
 export function Uploader({ identities, initialIdentity, competition = null, sound = null }: { identities: Identity[]; initialIdentity: string | null; competition?: { id: string; title: string; hashtag: string | null } | null; sound?: PickedSound | null }) {
+  const tr = useTr();
   const router = useRouter();
   const toast = useToast();
   const [identity, setIdentity] = useState<string | null>(initialIdentity);
@@ -157,13 +160,13 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
       });
       const v = res.video;
       if (!publish) {
-        toast("success", "Draft saved");
+        toast("success", tr("Draft saved"));
         router.push(identity ? `/studio/${identity}/content` : "/me");
       } else if (v.moderationStatus === "flagged") {
-        toast("success", "Posted — it will appear publicly after a quick review.");
+        toast("success", tr("Posted — it will appear publicly after a quick review."));
         router.push(competition ? `/c/${competition.id}/enter?video=${v.id}` : `/v/${v.id}`);
       } else {
-        toast("success", "Your video is live");
+        toast("success", tr("Your video is live"));
         router.push(competition ? `/c/${competition.id}/enter?video=${v.id}` : `/v/${v.id}`);
       }
       router.refresh();
@@ -178,15 +181,13 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
   return (
     <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
       {competition && (
-        <div className="rounded-2xl bg-gold-400/10 p-4 text-sm text-ink-100 ring-1 ring-gold-500/30 lg:col-span-2">
-          Posting an entry for <strong>{competition.title}</strong>. After it&apos;s posted you&apos;ll confirm your entry.
-          {competition.hashtag ? ` Keep #${competition.hashtag} in your caption.` : ""}
+        <div className="rounded-2xl bg-gold-400/10 p-4 text-sm text-ink-100 ring-1 ring-gold-500/30 lg:col-span-2"><Tr>{"Posting an entry for"}</Tr>{" "}<strong><bdi>{competition.title}</bdi></strong><Tr>{". After it's posted you'll confirm your entry."}</Tr>{competition.hashtag ? ` Keep #${competition.hashtag} in your caption.` : ""}
         </div>
       )}
       <div className="space-y-6">
         {/* identity */}
         <fieldset disabled={locked}>
-          <legend className="mb-3 text-sm font-medium text-ink-100">Post as</legend>
+          <legend className="mb-3 text-sm font-medium text-ink-100"><Tr>{"Post as"}</Tr></legend>
           <div className="flex flex-wrap gap-2">
             {identities.map((i) => (
               <button
@@ -195,15 +196,15 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
                 className={clsx("flex items-center gap-3 rounded-2xl py-2 pe-4 ps-2 text-start ring-1 transition disabled:opacity-60", identity === i.id ? "bg-volt-400/10 ring-volt-400" : "ring-white/10 hover:ring-white/25")}
               >
                 <Avatar name={i.name} src={i.logoUrl} size={36} square={i.id !== null} />
-                <span><span className="block text-sm font-semibold">{i.name}</span><span className="block text-xs text-ink-400">{i.sub}</span></span>
+                <span><span className="block text-sm font-semibold"><bdi>{i.name}</bdi></span><span className="block text-xs text-ink-400">{i.sub}</span></span>
               </button>
             ))}
           </div>
-          {locked && <p className="mt-2 text-xs text-ink-400">To post as someone else, remove the current video first.</p>}
+          {locked && <p className="mt-2 text-xs text-ink-400"><Tr>{"To post as someone else, remove the current video first."}</Tr></p>}
         </fieldset>
 
         {sound && !file && (
-          <p className="flex items-center gap-2 rounded-2xl bg-volt-400/10 p-3 text-sm ring-1 ring-volt-400/30"><Music2 className="size-4 shrink-0 text-volt-400" aria-hidden /><span>Using <strong>Original sound · {sound.by}</strong>. Record with it, or add it to a video you upload.</span></p>
+          <p className="flex items-center gap-2 rounded-2xl bg-volt-400/10 p-3 text-sm ring-1 ring-volt-400/30"><Music2 className="size-4 shrink-0 text-volt-400" aria-hidden /><span><Tr>{"Using"}</Tr>{" "}<strong><Tr>{"Original sound ·"}</Tr>{" "}{sound.by}</strong><Tr>{". Record with it, or add it to a video you upload."}</Tr></span></p>
         )}
         {/* file */}
         {recording ? (
@@ -218,40 +219,40 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
             className={clsx("flex flex-col items-center justify-center rounded-3xl border-2 border-dashed px-6 py-16 text-center transition", drag ? "border-volt-400 bg-volt-400/5" : "border-white/15 bg-white/[0.02]")}
           >
             <span className="grid size-16 place-items-center rounded-2xl bg-volt-400/10 text-volt-400"><CloudUpload className="size-8" aria-hidden /></span>
-            <p className="mt-5 font-display text-xl font-semibold">Record or upload a video</p>
-            <p className="mt-1 text-sm text-ink-400">Trim it, add text and pick a cover before posting.</p>
+            <p className="mt-5 font-display text-xl font-semibold"><Tr>{"Record or upload a video"}</Tr></p>
+            <p className="mt-1 text-sm text-ink-400"><Tr>{"Trim it, add text and pick a cover before posting."}</Tr></p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
-              <Button icon={<Camera className="size-4" aria-hidden />} onClick={() => setRecording(true)}>Record</Button>
-              <Button variant="secondary" icon={<CloudUpload className="size-4" aria-hidden />} onClick={() => inputRef.current?.click()}>Upload a file</Button>
+              <Button icon={<Camera className="size-4" aria-hidden />} onClick={() => setRecording(true)}><Tr>{"Record"}</Tr></Button>
+              <Button variant="secondary" icon={<CloudUpload className="size-4" aria-hidden />} onClick={() => inputRef.current?.click()}><Tr>{"Upload a file"}</Tr></Button>
             </div>
-            <p className="mt-3 hidden text-xs text-ink-500 md:block">You can also drag a video here.</p>
-            <input ref={inputRef} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void choose(f); e.target.value = ""; }} aria-label="Choose a video file" />
+            <p className="mt-3 hidden text-xs text-ink-500 md:block"><Tr>{"You can also drag a video here."}</Tr></p>
+            <input ref={inputRef} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void choose(f); e.target.value = ""; }} aria-label={tr("Choose a video file")} />
             {phase.kind === "error" && <Alert kind="danger" className="mt-6 text-start">{phase.message}</Alert>}
           </div>
         ) : (
           <div className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
             <div className="flex items-center gap-3">
               <Film className="size-5 shrink-0 text-ink-300" aria-hidden />
-              <p className="min-w-0 flex-1 truncate text-sm font-medium">{file.name} <span className="text-ink-400">· {(file.size / 1024 / 1024).toFixed(1)} MB</span></p>
-              <button onClick={reset} disabled={phase.kind === "uploading" || phase.kind === "processing" || !!saving} className="rounded-full p-1.5 text-ink-300 hover:bg-white/10 hover:text-white disabled:opacity-40" aria-label="Remove video"><X className="size-4" /></button>
+              <p className="min-w-0 flex-1 truncate text-sm font-medium"><bdi>{file.name}</bdi> <span className="text-ink-400">· {(file.size / 1024 / 1024).toFixed(1)}{" "}<Tr>{"MB"}</Tr></span></p>
+              <button onClick={reset} disabled={phase.kind === "uploading" || phase.kind === "processing" || !!saving} className="rounded-full p-1.5 text-ink-300 hover:bg-white/10 hover:text-white disabled:opacity-40" aria-label={tr("Remove video")}><X className="size-4" /></button>
             </div>
             <div className="mt-4" aria-live="polite">
               {phase.kind === "uploading" && (
                 <>
-                  <div className="h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={phase.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Upload progress">
+                  <div className="h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={phase.pct} aria-valuemin={0} aria-valuemax={100} aria-label={tr("Upload progress")}>
                     <div className="h-full rounded-full bg-volt-400 transition-[width]" style={{ width: `${phase.pct}%` }} />
                   </div>
-                  <p className="mt-2 text-sm text-ink-300">Uploading… {phase.pct}%</p>
+                  <p className="mt-2 text-sm text-ink-300"><Tr>{"Uploading…"}</Tr>{" "}{phase.pct}%</p>
                 </>
               )}
-              {phase.kind === "processing" && <p className="text-sm text-ink-300">Processing — checking the file and generating a cover…</p>}
+              {phase.kind === "processing" && <p className="text-sm text-ink-300"><Tr>{"Processing — checking the file and generating a cover…"}</Tr></p>}
               {phase.kind === "ready" && (
-                <p className="flex items-center gap-2 text-sm text-success-500"><CheckCircle2 className="size-4" aria-hidden />Ready{phase.asset.durationMs ? ` · ${duration(phase.asset.durationMs)}` : ""}{phase.asset.width ? ` · ${phase.asset.width}×${phase.asset.height}` : ""}</p>
+                <p className="flex items-center gap-2 text-sm text-success-500"><CheckCircle2 className="size-4" aria-hidden /><Tr>{"Ready"}</Tr>{phase.asset.durationMs ? ` · ${duration(phase.asset.durationMs)}` : ""}{phase.asset.width ? ` · ${phase.asset.width}×${phase.asset.height}` : ""}</p>
               )}
               {phase.kind === "error" && (
                 <div className="space-y-3">
                   <Alert kind="danger">{phase.message}</Alert>
-                  <Button size="sm" variant="secondary" icon={<RefreshCw className="size-4" aria-hidden />} onClick={() => file && upload(file, sessionId)}>Retry upload</Button>
+                  <Button size="sm" variant="secondary" icon={<RefreshCw className="size-4" aria-hidden />} onClick={() => file && upload(file, sessionId)}><Tr>{"Retry upload"}</Tr></Button>
                 </div>
               )}
             </div>
@@ -260,32 +261,32 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
 
         {/* details */}
         <div className="space-y-5">
-          <Field label="Caption" hint={`${caption.length}/2200${tags.length ? ` · ${tags.map((t) => `#${t}`).join(" ")}` : " · add #hashtags to help people find it"}`}>
-            {(p) => <Textarea {...p} maxLength={2200} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Tell people what they're watching… #hashtags" />}
+          <Field label={tr("Caption")} hint={`${caption.length}/2200${tags.length ? ` · ${tags.map((t) => `#${t}`).join(" ")}` : " · add #hashtags to help people find it"}`}>
+            {(p) => <Textarea {...p} maxLength={2200} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={tr("Tell people what they're watching… #hashtags")} />}
           </Field>
-          <Field label="Accessibility description" optional hint="Describes the video for people using screen readers.">
-            {(p) => <Input {...p} maxLength={500} value={altText} onChange={(e) => setAltText(e.target.value)} placeholder="e.g. Chef pulls a flatbread from a wood oven" />}
+          <Field label={tr("Accessibility description")} optional hint={tr("Describes the video for people using screen readers.")}>
+            {(p) => <Input {...p} maxLength={500} value={altText} onChange={(e) => setAltText(e.target.value)} placeholder={tr("e.g. Chef pulls a flatbread from a wood oven")} />}
           </Field>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field label="Who can watch">
+            <Field label={tr("Who can watch")}>
               {(p) => (
                 <Select {...p} value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)}>
-                  <option value="public">Everyone</option>
-                  {isBusiness && <option value="followers">Followers only</option>}
-                  <option value="private">Only me{isBusiness ? " & my team" : ""}</option>
+                  <option value="public">{tr("Everyone")}</option>
+                  {isBusiness && <option value="followers">{tr("Followers only")}</option>}
+                  <option value="private">{tr("Only me")}{isBusiness ? " & my team" : ""}</option>
                 </Select>
               )}
             </Field>
           </div>
-          <Checkbox checked={sponsored} onChange={(e) => setSponsored(e.target.checked)} label="Paid partnership — this video promotes a brand in exchange for payment or gifts. A “Paid partnership” label will be shown." />
+          <Checkbox checked={sponsored} onChange={(e) => setSponsored(e.target.checked)} label={tr("Paid partnership — this video promotes a brand in exchange for payment or gifts. A “Paid partnership” label will be shown.")} />
           {identity && (
             <fieldset>
-              <legend className="mb-1 text-sm font-medium text-ink-100">Tag products</legend>
-              <p className="mb-3 text-[13px] text-ink-400">Viewers can tap a tagged product to see details and buy. Up to 5.</p>
+              <legend className="mb-1 text-sm font-medium text-ink-100"><Tr>{"Tag products"}</Tr></legend>
+              <p className="mb-3 text-[13px] text-ink-400"><Tr>{"Viewers can tap a tagged product to see details and buy. Up to 5."}</Tr></p>
               <ProductPicker businessId={identity} value={productIds} onChange={setProductIds} />
             </fieldset>
           )}
-          <p className="text-xs text-ink-500">Captions are checked by an automated moderation stand-in (development mock). Scheduled publishing arrives in a later milestone.</p>
+          <p className="text-xs text-ink-500"><Tr>{"Captions are checked by an automated moderation stand-in (development mock). Scheduled publishing arrives in a later milestone."}</Tr></p>
         </div>
       </div>
 
@@ -293,16 +294,16 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
       <aside className={clsx("space-y-4 lg:sticky lg:top-24 lg:self-start", (recording || editing) && "hidden lg:block")}>
         <div className="relative mx-auto aspect-[9/16] w-full max-w-[320px] overflow-hidden rounded-3xl bg-ink-900 ring-1 ring-white/10">
           {preview ? (
-            <video src={preview} className="size-full object-cover" muted loop playsInline autoPlay controls={false} aria-label="Preview of your video" />
+            <video src={preview} className="size-full object-cover" muted loop playsInline autoPlay controls={false} aria-label={tr("Preview of your video")} />
           ) : (
-            <div className="grid size-full place-items-center text-sm text-ink-500">Preview</div>
+            <div className="grid size-full place-items-center text-sm text-ink-500"><Tr>{"Preview"}</Tr></div>
           )}
           {caption && preview && (
             <p className="absolute inset-x-0 bottom-0 line-clamp-3 bg-gradient-to-t from-black/80 to-transparent p-4 pt-10 text-[13px] text-white">{caption}</p>
           )}
         </div>
-        <Button className="w-full" size="lg" disabled={phase.kind !== "ready"} loading={saving === "publish"} onClick={() => submit(true)}>Post video</Button>
-        <Button className="w-full" variant="secondary" disabled={phase.kind !== "ready" || !!saving} loading={saving === "draft"} onClick={() => submit(false)}>Save as draft</Button>
+        <Button className="w-full" size="lg" disabled={phase.kind !== "ready"} loading={saving === "publish"} onClick={() => submit(true)}><Tr>{"Post video"}</Tr></Button>
+        <Button className="w-full" variant="secondary" disabled={phase.kind !== "ready" || !!saving} loading={saving === "draft"} onClick={() => submit(false)}><Tr>{"Save as draft"}</Tr></Button>
       </aside>
     </div>
   );

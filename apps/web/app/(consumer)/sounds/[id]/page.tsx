@@ -7,6 +7,7 @@ import { compact } from "@/lib/format";
 import { getMe, serverApi, ServerApiError } from "@/lib/server";
 import { shareMeta } from "@/lib/share-meta";
 import type { VideoDto } from "@/lib/types";
+import { Tr } from "@/components/i18n/tr";
 
 interface SoundPage { sound: { videoId: string; by: string; title: string; uses: number; original: VideoDto }; videos: VideoDto[] }
 
@@ -39,13 +40,13 @@ export default async function SoundPage({ params }: { params: Promise<{ id: stri
           <span className="absolute inset-0 grid place-items-center"><span className="grid size-12 place-items-center rounded-full bg-volt-400 text-ink-950"><Music2 className="size-6" aria-hidden /></span></span>
         </div>
         <div className="flex-1">
-          <h1 className="font-display text-3xl font-bold">{sound.title}</h1>
+          <h1 className="font-display text-3xl font-bold"><bdi>{sound.title}</bdi></h1>
           <p className="mt-1 text-lg text-ink-300">{sound.by}</p>
-          <p className="mt-1 text-sm text-ink-400">{sound.uses === 0 ? "No one has used this sound yet. Be the first." : `${compact(sound.uses)} video${sound.uses === 1 ? "" : "s"} made with this sound`}</p>
+          <p className="mt-1 text-sm text-ink-400"><Tr>{sound.uses === 0 ? "No one has used this sound yet. Be the first." : `${compact(sound.uses)} video${sound.uses === 1 ? "" : "s"} made with this sound`}</Tr></p>
         </div>
-        <ButtonLink href={me ? use : `/signup?next=${encodeURIComponent(use)}`} size="lg" icon={<Plus className="size-5" aria-hidden />}>Use this sound</ButtonLink>
+        <ButtonLink href={me ? use : `/signup?next=${encodeURIComponent(use)}`} size="lg" icon={<Plus className="size-5" aria-hidden />}><Tr>{"Use this sound"}</Tr></ButtonLink>
       </div>
-      <h2 className="mt-10 mb-4 font-display text-xl font-semibold">Videos with this sound</h2>
+      <h2 className="mt-10 mb-4 font-display text-xl font-semibold"><Tr>{"Videos with this sound"}</Tr></h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{videos.map((v) => <VideoTile key={v.id} video={v} />)}</div>
     </div>
   );

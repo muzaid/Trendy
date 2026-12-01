@@ -122,11 +122,12 @@ export const normalizeTabOrder = (saved: unknown) => normalizeOrder("businessPro
 
 // ───────────── Locales ─────────────
 
-export const LOCALES = ["en", "ar", "ur"] as const;
+export const LOCALES = ["en", "ar", "he", "ur"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const LOCALE_INFO: Record<Locale, { name: string; english: string; dir: "ltr" | "rtl"; draft: boolean }> = {
   en: { name: "English", english: "English", dir: "ltr", draft: false },
   ar: { name: "العربية", english: "Arabic", dir: "rtl", draft: true },
+  he: { name: "עברית", english: "Hebrew", dir: "rtl", draft: true },
   ur: { name: "اردو", english: "Urdu", dir: "rtl", draft: true },
 };
 export const isLocale = (v: unknown): v is Locale => typeof v === "string" && (LOCALES as readonly string[]).includes(v);
@@ -139,7 +140,7 @@ export function negotiateLocale(header: string | null | undefined): Locale {
     return { tag: (tag ?? "").toLowerCase(), q: q ? Number(q) : 1 };
   }).sort((a, b) => b.q - a.q);
   for (const { tag } of tags) {
-    const base = tag.split("-")[0];
+    const base = tag.split("-")[0] === "iw" ? "he" : tag.split("-")[0]; // "iw" is the legacy code for Hebrew
     if (isLocale(base)) return base;
   }
   return "en";

@@ -14,6 +14,8 @@ import { VideoTile } from "@/components/video/video-tile";
 import type { CompetitionCard as Card } from "@/lib/competition-types";
 import { getMe, serverApi } from "@/lib/server";
 import type { FeedPage } from "@/lib/types";
+import { Tr } from "@/components/i18n/tr";
+import { getTr } from "@/lib/i18n/server";
 
 /** Public lists for the showcase sections. A failure hides that section rather than breaking the page. */
 async function publicList<T>(path: string): Promise<T[]> {
@@ -27,6 +29,7 @@ async function publicList<T>(path: string): Promise<T[]> {
 const ORDINAL = ["1st", "2nd", "3rd"];
 
 export default async function Landing() {
+  const tr = await getTr();
   const [me, active, upcoming, ended, trending] = await Promise.all([
     getMe().catch(() => null),
     publicList<Card>("/competitions?status=active"),
@@ -52,20 +55,20 @@ export default async function Landing() {
 
       <header className="relative z-10 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
         <Logo />
-        <nav className="hidden items-center gap-8 text-sm text-ink-300 md:flex" aria-label="Primary">
-          <Link href="/feed" className="hover:text-white">Watch</Link>
-          <Link href="/competitions" className="hover:text-white">Competitions</Link>
-          <a href="#businesses" className="hover:text-white">For businesses</a>
-          <a href="#trust" className="hover:text-white">Prize assurance</a>
-          <a href="#global" className="hover:text-white">Global</a>
+        <nav className="hidden items-center gap-8 text-sm text-ink-300 md:flex" aria-label={tr("Primary")}>
+          <Link href="/feed" className="hover:text-white"><Tr>{"Watch"}</Tr></Link>
+          <Link href="/competitions" className="hover:text-white"><Tr>{"Competitions"}</Tr></Link>
+          <a href="#businesses" className="hover:text-white"><Tr>{"For businesses"}</Tr></a>
+          <a href="#trust" className="hover:text-white"><Tr>{"Prize assurance"}</Tr></a>
+          <a href="#global" className="hover:text-white"><Tr>{"Global"}</Tr></a>
         </nav>
         <div className="flex items-center gap-2">
           {me ? (
-            <ButtonLink href="/feed" size="sm">Open VYBE <ArrowRight className="size-4" aria-hidden /></ButtonLink>
+            <ButtonLink href="/feed" size="sm"><Tr>{"Open VYBE"}</Tr>{" "}<ArrowRight className="size-4" aria-hidden /></ButtonLink>
           ) : (
             <>
-              <ButtonLink href="/login" variant="ghost" size="sm" className="text-ink-100">Log in</ButtonLink>
-              <ButtonLink href="/signup" size="sm">Get started</ButtonLink>
+              <ButtonLink href="/login" variant="ghost" size="sm" className="text-ink-100"><Tr>{"Log in"}</Tr></ButtonLink>
+              <ButtonLink href="/signup" size="sm"><Tr>{"Get started"}</Tr></ButtonLink>
             </>
           )}
         </div>
@@ -78,36 +81,27 @@ export default async function Landing() {
             {active.length > 0 ? (
               <Link href="/competitions" className="inline-flex items-center gap-2 rounded-full bg-volt-400/10 px-3 py-1 text-xs font-semibold text-volt-300 ring-1 ring-volt-400/30 hover:bg-volt-400/15">
                 <span className="size-2 animate-pulse rounded-full bg-volt-400" aria-hidden />
-                {active.length} competition{active.length === 1 ? "" : "s"} open now
-              </Link>
+                {active.length}{" "}<Tr>{"competition"}</Tr>{active.length === 1 ? "" : "s"}{" "}<Tr>{"open now"}</Tr></Link>
             ) : (
               <p className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-ink-200 ring-1 ring-white/10">
-                <Sparkles className="size-3.5 text-volt-400" aria-hidden /> Short videos · Competitions · Real prizes
-              </p>
+                <Sparkles className="size-3.5 text-volt-400" aria-hidden />{" "}<Tr>{"Short videos · Competitions · Real prizes"}</Tr></p>
             )}
-            <h1 className="mt-6 font-display text-[42px] leading-[1.04] font-extrabold text-balance sm:text-6xl lg:text-[60px] xl:text-[68px]">
-              Watch short videos.
-              <br />
-              <span className="text-volt-400">Join a challenge.</span>
-              <br />
-              Win real prizes.
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-300">
-              Businesses post short videos and run competitions. Enter with a video of your own: the top three win prizes,
-              and many competitions reward everyone whose entry is accepted. Every prize is tracked until it&apos;s delivered.
-            </p>
+            <h1 className="mt-6 font-display text-[42px] leading-[1.04] font-extrabold text-balance sm:text-6xl lg:text-[60px] xl:text-[68px]"><Tr>{"Watch short videos."}</Tr><br />
+              <span className="text-volt-400"><Tr>{"Join a challenge."}</Tr></span>
+              <br /><Tr>{"Win real prizes."}</Tr></h1>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-300"><Tr>{"Businesses post short videos and run competitions. Enter with a video of your own: the top three win prizes, and many competitions reward everyone whose entry is accepted. Every prize is tracked until it's delivered."}</Tr></p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <ButtonLink href="/competitions" size="lg" icon={<Trophy className="size-4" aria-hidden />}>Browse competitions</ButtonLink>
-              <ButtonLink href="/feed" size="lg" variant="secondary" icon={<Play className="size-4" aria-hidden />}>Watch videos</ButtonLink>
+              <ButtonLink href="/competitions" size="lg" icon={<Trophy className="size-4" aria-hidden />}><Tr>{"Browse competitions"}</Tr></ButtonLink>
+              <ButtonLink href="/feed" size="lg" variant="secondary" icon={<Play className="size-4" aria-hidden />}><Tr>{"Watch videos"}</Tr></ButtonLink>
             </div>
             <p className="mt-4 text-sm text-ink-400">
               {me ? (
-                <>Signed in as {me.profile.displayName}.{" "}
+                <><Tr>{"Signed in as"}</Tr>{" "}<bdi>{me.profile.displayName}</bdi>.{" "}
                   {me.memberships.length > 0
-                    ? <Link href="/studio" className="font-semibold text-ink-200 underline-offset-4 hover:underline">Open Business Studio</Link>
-                    : <Link href="/feed" className="font-semibold text-ink-200 underline-offset-4 hover:underline">Open your feed</Link>}</>
+                    ? <Link href="/studio" className="font-semibold text-ink-200 underline-offset-4 hover:underline"><Tr>{"Open Business Studio"}</Tr></Link>
+                    : <Link href="/feed" className="font-semibold text-ink-200 underline-offset-4 hover:underline"><Tr>{"Open your feed"}</Tr></Link>}</>
               ) : (
-                <>No account needed to watch. <Link href="/signup" className="font-semibold text-ink-200 underline-offset-4 hover:underline">Create a free account</Link> to enter.</>
+                <><Tr>{"No account needed to watch."}</Tr>{" "}<Link href="/signup" className="font-semibold text-ink-200 underline-offset-4 hover:underline"><Tr>{"Create a free account"}</Tr></Link>{" "}<Tr>{"to enter."}</Tr></>
               )}
             </p>
           </div>
@@ -129,7 +123,7 @@ export default async function Landing() {
         {/* Competitions */}
         {showcase.length > 0 && (
           <section id="competitions-now" aria-labelledby="competitions-now-title" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-16 sm:px-8">
-            <ShelfHeading id="competitions-now-title" eyebrow="Competitions" title="Enter with a video. The top three win prizes." href="/competitions" link="See all competitions" />
+            <ShelfHeading id="competitions-now-title" eyebrow="Competitions" title={tr("Enter with a video. The top three win prizes.")} href="/competitions" link="See all competitions" />
             <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{showcase.map((c) => <CompetitionCard key={c.id} c={c} />)}</div>
           </section>
         )}
@@ -137,14 +131,14 @@ export default async function Landing() {
         {/* Trending videos */}
         {strip.length >= 3 && (
           <section aria-labelledby="trending-title" className="mx-auto max-w-7xl px-5 py-16 sm:px-8">
-            <ShelfHeading id="trending-title" eyebrow="Trending now" title="Videos from businesses and their fans" href="/feed?tab=trending" link="Open the feed" />
+            <ShelfHeading id="trending-title" eyebrow="Trending now" title={tr("Videos from businesses and their fans")} href="/feed?tab=trending" link="Open the feed" />
             <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{strip.map((v) => <VideoTile key={v.id} video={v} />)}</div>
           </section>
         )}
 
         {/* How it works */}
         <section aria-labelledby="how-title" className="mx-auto max-w-7xl px-5 py-16 sm:px-8">
-          <h2 id="how-title" className="text-sm font-semibold tracking-wide text-volt-400 uppercase">How it works</h2>
+          <h2 id="how-title" className="text-sm font-semibold tracking-wide text-volt-400 uppercase"><Tr>{"How it works"}</Tr></h2>
           <ol className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
               { icon: <Play />, title: "Watch", body: "Short videos from businesses, with the products in them a tap away." },
@@ -153,8 +147,8 @@ export default async function Landing() {
             ].map((s, i) => (
               <li key={s.title} className="rounded-3xl bg-white/[0.03] p-6 ring-1 ring-white/10">
                 <span className="grid size-11 place-items-center rounded-2xl bg-volt-400/10 text-volt-400 [&>svg]:size-5" aria-hidden>{s.icon}</span>
-                <p className="mt-4 font-display text-lg font-bold"><span className="text-ink-500">{i + 1}.</span> {s.title}</p>
-                <p className="mt-1 leading-relaxed text-ink-400">{s.body}</p>
+                <p className="mt-4 font-display text-lg font-bold"><span className="text-ink-500">{i + 1}.</span> <bdi><Tr>{String(s.title ?? "")}</Tr></bdi></p>
+                <p className="mt-1 leading-relaxed text-ink-400"><bdi>{s.body}</bdi></p>
               </li>
             ))}
           </ol>
@@ -162,11 +156,11 @@ export default async function Landing() {
 
         {/* Pillars */}
         <section id="businesses" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-20 sm:px-8">
-          <SectionHeading eyebrow="One platform" title="Everything a business needs to be discovered — and remembered." />
+          <SectionHeading eyebrow="One platform" title={tr("Everything a business needs to be discovered — and remembered.")} />
           <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
-            <Pillar icon={<Clapperboard />} title="Video-first commerce" body="Vertical videos, stories and live events with product cards, offers and campaign badges built in. Sponsored content is always clearly labelled." />
-            <Pillar icon={<BarChart3 />} title="Business Studio" body="Content, catalog, campaigns, audience, inbox, analytics and team roles in one professional workspace — with every privileged action audited." />
-            <Pillar icon={<Trophy />} accent title="Competitions that reward everyone" body="Ranked prizes plus a guaranteed participant reward with exact criteria, caps and inventory — validated before a campaign can launch." />
+            <Pillar icon={<Clapperboard />} title={tr("Video-first commerce")} body="Vertical videos, stories and live events with product cards, offers and campaign badges built in. Sponsored content is always clearly labelled." />
+            <Pillar icon={<BarChart3 />} title={tr("Business Studio")} body="Content, catalog, campaigns, audience, inbox, analytics and team roles in one professional workspace — with every privileged action audited." />
+            <Pillar icon={<Trophy />} accent title={tr("Competitions that reward everyone")} body="Ranked prizes plus a guaranteed participant reward with exact criteria, caps and inventory — validated before a campaign can launch." />
           </div>
         </section>
 
@@ -174,7 +168,7 @@ export default async function Landing() {
         <section id="competitions" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-20 sm:px-8">
           <div className="grid grid-cols-1 gap-12 rounded-[2rem] bg-gradient-to-br from-ink-800 to-ink-900 p-8 ring-1 ring-white/10 sm:p-12 lg:grid-cols-2">
             <div>
-              <SectionHeading eyebrow="The VYBE difference" title="No vague promises. Rules, prizes and rewards you can see before you enter." align="left" />
+              <SectionHeading eyebrow="The VYBE difference" title={tr("No vague promises. Rules, prizes and rewards you can see before you enter.")} align="left" />
               <ul className="mt-8 space-y-4 text-ink-200">
                 {[
                   "Eligibility checked on the server — country, age and entry rules — and rechecked before any award.",
@@ -199,16 +193,16 @@ export default async function Landing() {
               ))}
               <div className="flex items-center gap-4 rounded-2xl bg-volt-400 p-4 text-ink-950">
                 <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-ink-950 text-volt-400"><Gift className="size-5" aria-hidden /></span>
-                <div><p className="font-semibold">Every eligible finisher</p><p className="text-sm text-ink-800">Dessert voucher · cap 2,000 · fully reserved before launch</p></div>
+                <div><p className="font-semibold"><Tr>{"Every eligible finisher"}</Tr></p><p className="text-sm text-ink-800"><Tr>{"Dessert voucher · cap 2,000 · fully reserved before launch"}</Tr></p></div>
               </div>
-              <p className="text-center text-xs text-ink-500">Illustrative example</p>
+              <p className="text-center text-xs text-ink-500"><Tr>{"Illustrative example"}</Tr></p>
             </div>
           </div>
         </section>
 
         {/* Trust */}
         <section id="trust" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-20 sm:px-8">
-          <SectionHeading eyebrow="Prize assurance" title="Every prize has a traceable life — from reservation to delivery." />
+          <SectionHeading eyebrow="Prize assurance" title={tr("Every prize has a traceable life — from reservation to delivery.")} />
           <ol className="mt-12 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
             {[
               ["Proposed", "Business declares prize terms and value"],
@@ -226,9 +220,9 @@ export default async function Landing() {
             ))}
           </ol>
           <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <TrustNote icon={<ShieldCheck />} title="Evidence, not claims" body="Public statuses distinguish self-reported, provider-confirmed and platform-reviewed evidence." />
-            <TrustNote icon={<Users />} title="Winners stay in control" body="Winners opt in to public listings. Addresses, legal names and payment details are never shown." />
-            <TrustNote icon={<Radio />} title="Disputes stay open" body="A business can't close a disputed prize by itself — overdue cases escalate automatically." />
+            <TrustNote icon={<ShieldCheck />} title={tr("Evidence, not claims")} body="Public statuses distinguish self-reported, provider-confirmed and platform-reviewed evidence." />
+            <TrustNote icon={<Users />} title={tr("Winners stay in control")} body="Winners opt in to public listings. Addresses, legal names and payment details are never shown." />
+            <TrustNote icon={<Radio />} title={tr("Disputes stay open")} body="A business can't close a disputed prize by itself — overdue cases escalate automatically." />
           </div>
         </section>
 
@@ -236,13 +230,13 @@ export default async function Landing() {
         <section id="global" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-20 sm:px-8">
           <div className="surface-light flex flex-col items-start justify-between gap-10 rounded-[2rem] bg-white p-8 text-ink-900 sm:p-12 lg:flex-row lg:items-center">
             <div className="max-w-xl">
-              <p className="flex items-center gap-2 text-sm font-semibold text-ink-500"><Globe2 className="size-4" aria-hidden /> Global by design, locally compliant</p>
-              <h2 className="mt-3 font-display text-3xl font-bold text-balance sm:text-4xl">Country rules decide what&apos;s available — age limits, contest mechanics, product categories.</h2>
-              <p className="mt-4 text-ink-500">Launch markets in development. Each market&apos;s rules are configuration, reviewed locally before launch.</p>
+              <p className="flex items-center gap-2 text-sm font-semibold text-ink-500"><Globe2 className="size-4" aria-hidden />{" "}<Tr>{"Global by design, locally compliant"}</Tr></p>
+              <h2 className="mt-3 font-display text-3xl font-bold text-balance sm:text-4xl"><Tr>{"Country rules decide what's available — age limits, contest mechanics, product categories."}</Tr></h2>
+              <p className="mt-4 text-ink-500"><Tr>{"Launch markets in development. Each market's rules are configuration, reviewed locally before launch."}</Tr></p>
             </div>
             <ul className="flex max-w-md flex-wrap gap-2">
               {COUNTRIES.map((c) => (
-                <li key={c.code} className="rounded-full bg-ink-50 px-3.5 py-1.5 text-sm font-medium ring-1 ring-ink-200">{c.name}</li>
+                <li key={c.code} className="rounded-full bg-ink-50 px-3.5 py-1.5 text-sm font-medium ring-1 ring-ink-200"><bdi>{c.name}</bdi></li>
               ))}
             </ul>
           </div>
@@ -250,9 +244,9 @@ export default async function Landing() {
 
         <section className="mx-auto max-w-7xl px-5 pt-6 pb-24 text-center sm:px-8">
           <Boxes className="mx-auto size-8 text-volt-400" aria-hidden />
-          <h2 className="mx-auto mt-4 max-w-2xl font-display text-4xl font-bold text-balance">Build a community, not just an audience.</h2>
+          <h2 className="mx-auto mt-4 max-w-2xl font-display text-4xl font-bold text-balance"><Tr>{"Build a community, not just an audience."}</Tr></h2>
           <div className="mt-8 flex justify-center gap-3">
-            <ButtonLink href={me ? "/studio" : "/signup"} size="lg">{me ? "Open Business Studio" : "Get started"}</ButtonLink>
+            <ButtonLink href={me ? "/studio" : "/signup"} size="lg"><Tr>{me ? "Open Business Studio" : "Get started"}</Tr></ButtonLink>
           </div>
         </section>
       </main>
@@ -261,9 +255,9 @@ export default async function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm text-ink-500 sm:flex-row sm:px-8">
           <Logo />
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <a href="/support" className="hover:text-ink-200">Help & support</a>
+            <a href="/support" className="hover:text-ink-200"><Tr>{"Help & support"}</Tr></a>
             <LanguagePicker />
-            <p>Development preview · Fictional demo data</p>
+            <p><Tr>{"Development preview · Fictional demo data"}</Tr></p>
           </div>
         </div>
       </footer>
@@ -281,30 +275,28 @@ function FeaturedCompetition({ c }: { c: Card }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-danger-600 px-2.5 py-0.5 text-xs font-bold text-white">
-              <span className="size-1.5 animate-pulse rounded-full bg-white" aria-hidden />Open now
-            </span>
-            <h2 id="featured-title" className="font-display text-xl font-bold">{c.title}</h2>
-            <span className="text-sm text-ink-400">by {c.business.name}</span>
+              <span className="size-1.5 animate-pulse rounded-full bg-white" aria-hidden /><Tr>{"Open now"}</Tr></span>
+            <h2 id="featured-title" className="font-display text-xl font-bold"><bdi><Tr>{String(c.title ?? "")}</Tr></bdi></h2>
+            <span className="text-sm text-ink-400"><Tr>{"by"}</Tr>{" "}<bdi>{c.business.name}</bdi></span>
           </div>
           {ranked.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-100">
               {ranked.map((p) => (
-                <li key={p.id}><span className="font-semibold text-gold-400">{ORDINAL[p.rank! - 1] ?? `#${p.rank}`}</span> {p.title}</li>
+                <li key={p.id}><span className="font-semibold text-gold-400">{ORDINAL[p.rank! - 1] ?? `#${p.rank}`}</span> <bdi><Tr>{String(p.title ?? "")}</Tr></bdi></li>
               ))}
             </ul>
           )}
           {c.reward && (
             <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-volt-300">
-              <Gift className="size-4 shrink-0" aria-hidden />Every accepted entry: {c.reward.title}
+              <Gift className="size-4 shrink-0" aria-hidden /><Tr>{"Every accepted entry:"}</Tr>{" "}<bdi>{c.reward.title}</bdi>
             </p>
           )}
-          <p className="mt-2 text-xs text-ink-400">
-            Ends in <Countdown to={c.endAt} compact /> · {c.entries} entr{c.entries === 1 ? "y" : "ies"} · {countries}
+          <p className="mt-2 text-xs text-ink-400"><Tr>{"Ends in"}</Tr>{" "}<Countdown to={c.endAt} compact /> · {c.entries}{" "}<Tr>{"entr"}</Tr><Tr>{c.entries === 1 ? "y" : "ies"}</Tr> · {countries}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 lg:flex-col">
-          <ButtonLink href={`/c/${c.id}#how`}>See how to enter</ButtonLink>
-          <ButtonLink href={`/c/${c.id}`} variant="secondary">Rules and prizes</ButtonLink>
+          <ButtonLink href={`/c/${c.id}#how`}><Tr>{"See how to enter"}</Tr></ButtonLink>
+          <ButtonLink href={`/c/${c.id}`} variant="secondary"><Tr>{"Rules and prizes"}</Tr></ButtonLink>
         </div>
       </div>
     </section>

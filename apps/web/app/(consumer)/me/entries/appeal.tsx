@@ -10,11 +10,14 @@ import { Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import type { MyEntry } from "@/lib/competition-types";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 const WINDOW_DAYS = 7;
 
 /** Disqualification details and the entrant's appeal (reviewed by VYBE as a Support Center case). */
 export function DisqualificationBox({ entry }: { entry: MyEntry }) {
+  const tr = useTr();
   const d = entry.disqualification!;
   const router = useRouter();
   const toast = useToast();
@@ -37,22 +40,22 @@ export function DisqualificationBox({ entry }: { entry: MyEntry }) {
 
   return (
     <div className="mt-2 rounded-xl bg-danger-500/10 p-3 text-sm ring-1 ring-danger-500/25">
-      <p className="font-semibold text-ink-100">Disqualified: {d.rule}</p>
+      <p className="font-semibold text-ink-100"><Tr>{"Disqualified:"}</Tr>{" "}{d.rule}</p>
       <p className="mt-1 text-ink-300">{d.reason}</p>
       {d.decision ? (
-        <p className="mt-2 text-ink-200"><span className="font-semibold">VYBE&apos;s decision:</span> {d.decision === "reinstated" ? "your entry was reinstated." : "the disqualification stands."} {d.decisionNote}</p>
+        <p className="mt-2 text-ink-200"><span className="font-semibold"><Tr>{"VYBE's decision:"}</Tr></span> <Tr>{d.decision === "reinstated" ? "your entry was reinstated." : "the disqualification stands."}</Tr> {d.decisionNote}</p>
       ) : d.appealedAt ? (
-        <p className="mt-2 text-ink-200">VYBE is reviewing your appeal. Results wait for the decision. {d.appealCaseId && <Link href={`/support/${d.appealCaseId}`} className="font-semibold underline">View the case</Link>}</p>
+        <p className="mt-2 text-ink-200"><Tr>{"VYBE is reviewing your appeal. Results wait for the decision."}</Tr>{" "}{d.appealCaseId && <Link href={`/support/${d.appealCaseId}`} className="font-semibold underline"><Tr>{"View the case"}</Tr></Link>}</p>
       ) : !final && withinWindow ? (
-        <Button size="sm" variant="secondary" className="mt-2" icon={<Scale className="size-4" aria-hidden />} onClick={() => setOpen(true)}>Appeal to VYBE</Button>
-      ) : <p className="mt-2 text-xs text-ink-400">The appeal window has closed.</p>}
-      <Dialog open={open} onClose={() => setOpen(false)} title="Appeal this disqualification">
+        <Button size="sm" variant="secondary" className="mt-2" icon={<Scale className="size-4" aria-hidden />} onClick={() => setOpen(true)}><Tr>{"Appeal to VYBE"}</Tr></Button>
+      ) : <p className="mt-2 text-xs text-ink-400"><Tr>{"The appeal window has closed."}</Tr></p>}
+      <Dialog open={open} onClose={() => setOpen(false)} title={tr("Appeal this disqualification")}>
         <div className="space-y-4 p-5">
-          <p className="text-sm text-ink-300">VYBE&apos;s team (not the business) reviews appeals. Explain why the decision is wrong and what evidence you can share. You can add files in the support case afterwards.</p>
-          <Textarea value={statement} onChange={(e) => setStatement(e.target.value)} maxLength={2000} aria-label="Your appeal" className="min-h-32" />
+          <p className="text-sm text-ink-300"><Tr>{"VYBE's team (not the business) reviews appeals. Explain why the decision is wrong and what evidence you can share. You can add files in the support case afterwards."}</Tr></p>
+          <Textarea value={statement} onChange={(e) => setStatement(e.target.value)} maxLength={2000} aria-label={tr("Your appeal")} className="min-h-32" />
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button disabled={statement.trim().length < 20} loading={busy} onClick={() => void submit()}>Send appeal</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}><Tr>{"Cancel"}</Tr></Button>
+            <Button disabled={statement.trim().length < 20} loading={busy} onClick={() => void submit()}><Tr>{"Send appeal"}</Tr></Button>
           </div>
         </div>
       </Dialog>

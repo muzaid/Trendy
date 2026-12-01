@@ -6,9 +6,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { useTr } from "@/components/i18n/provider";
 
 /** Unread notification count. Polls gently (in-app only — push & email arrive with notification preferences in M6). */
 export function NotificationBell({ tone = "dark", className }: { tone?: "dark" | "light"; className?: string }) {
+  const tr = useTr();
   const [count, setCount] = useState(0);
   const path = usePathname();
   useEffect(() => {
@@ -21,7 +23,7 @@ export function NotificationBell({ tone = "dark", className }: { tone?: "dark" |
   return (
     <Link
       href="/notifications"
-      aria-label={count ? `Notifications, ${count} unread` : "Notifications"}
+      aria-label={tr(count ? `Notifications, ${count} unread` : "Notifications")}
       className={clsx("relative grid size-10 place-items-center rounded-full", tone === "dark" ? "text-ink-100 hover:bg-white/10" : "text-ink-600 hover:bg-ink-100", className)}
     >
       <Bell className="size-5" aria-hidden />

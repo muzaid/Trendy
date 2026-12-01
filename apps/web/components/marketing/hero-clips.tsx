@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { compact } from "@/lib/format";
 import type { VideoDto } from "@/lib/types";
+import { Tr } from "@/components/i18n/tr";
 
 /**
  * Three real videos from the trending feed, playing silently on a loop (posters only when the
@@ -47,21 +48,21 @@ function Clip({ v, still, raised }: { v: VideoDto; still: boolean; raised: boole
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30" />
       <div className="absolute inset-x-2 top-2 flex flex-wrap gap-1">
         {v.competition ? (
-          <span className="flex items-center gap-1 rounded-full bg-gold-400 px-2 py-0.5 text-[10px] font-bold text-ink-950"><Trophy className="size-3" aria-hidden />Entry</span>
+          <span className="flex items-center gap-1 rounded-full bg-gold-400 px-2 py-0.5 text-[10px] font-bold text-ink-950"><Trophy className="size-3" aria-hidden /><Tr>{"Entry"}</Tr></span>
         ) : (
-          <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-semibold text-white"><Eye className="size-3" aria-hidden />{compact(v.counts.views)}<span className="sr-only"> views</span></span>
+          <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-semibold text-white"><Eye className="size-3" aria-hidden />{compact(v.counts.views)}<span className="sr-only">{" "}<Tr>{"views"}</Tr></span></span>
         )}
       </div>
       <div className="absolute inset-x-0 bottom-0 p-2.5 text-white sm:p-3">
         <p className="truncate text-[12px] font-semibold sm:text-[13px]">{name}</p>
         {v.competition ? (
-          <p className="truncate text-[11px] text-gold-300">{v.competition.title}</p>
+          <p className="truncate text-[11px] text-gold-300"><bdi>{v.competition.title}</bdi></p>
         ) : (
-          <p className="hidden truncate text-[11px] text-white/75 sm:block">{v.caption}</p>
+          <p className="hidden truncate text-[11px] text-white/75 sm:block"><bdi>{v.caption}</bdi></p>
         )}
         <p className="mt-1 flex flex-wrap items-center gap-2 text-[10px] font-semibold text-white/85 sm:text-[11px]">
-          {product && <span className="flex items-center gap-1 rounded-full bg-white px-1.5 py-0.5 text-ink-950"><ShoppingBag className="size-3" aria-hidden />Shop</span>}
-          <span className="flex items-center gap-1"><Heart className="size-3" aria-hidden />{compact(v.counts.likes)}<span className="sr-only"> likes</span></span>
+          {product && <span className="flex items-center gap-1 rounded-full bg-white px-1.5 py-0.5 text-ink-950"><ShoppingBag className="size-3" aria-hidden /><Tr>{"Shop"}</Tr></span>}
+          <span className="flex items-center gap-1"><Heart className="size-3" aria-hidden />{compact(v.counts.likes)}<span className="sr-only">{" "}<Tr>{"likes"}</Tr></span></span>
         </p>
       </div>
     </Link>

@@ -4,6 +4,7 @@ import { nearestCity } from "@vybe/domain";
 import { LocateFixed } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Tr } from "@/components/i18n/tr";
 
 /** Uses the browser's location only to pick the nearest city from the list. The coordinates never leave the device. */
 export function NearMe({ radius }: { radius: number }) {
@@ -21,8 +22,7 @@ export function NearMe({ radius }: { radius: number }) {
             { maximumAge: 600_000, timeout: 10_000 },
           );
         }}>
-        <LocateFixed className="size-4" aria-hidden />Near me
-      </button>
+        <LocateFixed className="size-4" aria-hidden /><Tr>{"Near me"}</Tr></button>
       {msg && <span className="text-xs text-ink-300" role="status">{msg}</span>}
     </span>
   );

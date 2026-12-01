@@ -7,6 +7,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 const LABELS: Record<(typeof REPORT_REASONS)[number], string> = {
   spam: "Spam",
@@ -22,6 +24,7 @@ const LABELS: Record<(typeof REPORT_REASONS)[number], string> = {
 };
 
 export function ReportDialog({ open, onClose, targetType, targetId }: { open: boolean; onClose: () => void; targetType: "video" | "comment" | "business" | "story" | "live_event" | "live_message" | "ad" | "review" | "community_post"; targetId: string }) {
+  const tr = useTr();
   const toast = useToast();
   const [reason, setReason] = useState<(typeof REPORT_REASONS)[number] | null>(null);
   const [details, setDetails] = useState("");
@@ -32,7 +35,7 @@ export function ReportDialog({ open, onClose, targetType, targetId }: { open: bo
     setSending(true);
     try {
       await api("/reports", { method: "POST", body: { targetType, targetId, reason, details: details.trim() || undefined } });
-      toast("success", "Thanks — our Trust & Safety team will review this.");
+      toast("success", tr("Thanks — our Trust & Safety team will review this."));
       onClose();
       setReason(null);
       setDetails("");
@@ -47,23 +50,23 @@ export function ReportDialog({ open, onClose, targetType, targetId }: { open: bo
     <Dialog open={open} onClose={onClose} title={`Report this ${targetType.replace("live_event", "live event").replace("live_message", "message")}`}>
       <div className="space-y-4 p-5">
         <fieldset>
-          <legend className="mb-3 text-sm text-ink-300">Why are you reporting it?</legend>
+          <legend className="mb-3 text-sm text-ink-300"><Tr>{"Why are you reporting it?"}</Tr></legend>
           <div className="space-y-1">
             {REPORT_REASONS.map((r) => (
               <label key={r} className="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-white/5">
                 <input type="radio" name="reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="size-4 accent-volt-400" />
-                {LABELS[r]}
+                <Tr>{String(LABELS[r] ?? "")}</Tr>
               </label>
             ))}
           </div>
         </fieldset>
         {reason && (
           <label className="block text-sm">
-            <span className="mb-1.5 block text-ink-300">Anything else we should know? (optional)</span>
+            <span className="mb-1.5 block text-ink-300"><Tr>{"Anything else we should know? (optional)"}</Tr></span>
             <Textarea value={details} onChange={(e) => setDetails(e.target.value)} maxLength={1000} className="min-h-20" />
           </label>
         )}
-        <Button className="w-full" disabled={!reason} loading={sending} onClick={submit}>Submit report</Button>
+        <Button className="w-full" disabled={!reason} loading={sending} onClick={submit}><Tr>{"Submit report"}</Tr></Button>
       </div>
     </Dialog>
   );

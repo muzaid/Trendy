@@ -12,6 +12,8 @@ import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import type { SupportCaseDetail, SupportEvent } from "@/lib/support-types";
 import { EvidencePicker, type Evidence } from "./evidence-picker";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 const STATUS_TONE: Record<string, string> = {
   open: "bg-info-500/15 text-info-500", awaiting_business: "bg-warning-500/15 text-warning-500", awaiting_customer: "bg-volt-400 text-ink-950",
@@ -27,6 +29,7 @@ export function StatusPill({ status, label }: { status: string; label: string })
  * Works on dark consumer pages and light Studio/admin pages.
  */
 export function CaseThread({ c, tone = "dark", staffTools = false }: { c: SupportCaseDetail; tone?: "dark" | "light"; staffTools?: boolean }) {
+  const tr = useTr();
   const t = useT();
   const router = useRouter();
   const toast = useToast();
@@ -73,7 +76,7 @@ export function CaseThread({ c, tone = "dark", staffTools = false }: { c: Suppor
         {c.resolution && <Alert kind="success" className="mt-4" title={t("support.resolution")}>{c.resolution}</Alert>}
       </div>
 
-      <ol className="space-y-3" aria-label="Case history">
+      <ol className="space-y-3" aria-label={tr("Case history")}>
         {c.events.map((e) => <EventRow key={e.id} e={e} light={light} />)}
       </ol>
 
@@ -103,14 +106,14 @@ export function CaseThread({ c, tone = "dark", staffTools = false }: { c: Suppor
             <div className="space-y-2">
               <label htmlFor="case-resolution" className={clsx("text-sm font-semibold", light ? "text-ink-900" : "text-white")}>{t("support.resolution")}</label>
               <textarea id="case-resolution" value={resolution} onChange={(e) => setResolution(e.target.value)} rows={2} maxLength={2000}
-                placeholder="What was done, and what happens next" className={clsx("w-full rounded-2xl p-3 text-sm ring-1 focus:ring-2 focus:outline-none", field)} />
+                placeholder={tr("What was done, and what happens next")} className={clsx("w-full rounded-2xl p-3 text-sm ring-1 focus:ring-2 focus:outline-none", field)} />
               <Button icon={<CheckCircle2 className="size-4" aria-hidden />} loading={busy === "resolve"} disabled={resolution.trim().length < 10}
                 onClick={() => run("resolve", `${base}/resolve`, { resolution }, t("support.resolve"))}>{t("support.resolve")}</Button>
             </div>
           )}
           {can("reopen") && (
             <div className="space-y-2">
-              <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={2} aria-label={t("support.reopen")} placeholder="What still isn't right?"
+              <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={2} aria-label={t("support.reopen")} placeholder={tr("What still isn't right?")}
                 className={clsx("w-full rounded-2xl p-3 text-sm ring-1 focus:ring-2 focus:outline-none", field)} />
               <Button variant={light ? "outline-light" : "secondary"} icon={<RotateCcw className="size-4" aria-hidden />} loading={busy === "reopen"} disabled={!body.trim()}
                 onClick={() => run("reopen", `${base}/reopen`, { body }, t("support.reopen"))}>{t("support.reopen")}</Button>
@@ -127,7 +130,7 @@ export function CaseThread({ c, tone = "dark", staffTools = false }: { c: Suppor
         <form onSubmit={(e) => { e.preventDefault(); void run("note", `/admin/support/${c.id}/note`, { body: note }); }} className="space-y-2 rounded-3xl bg-warning-500/10 p-4 ring-1 ring-warning-500/30">
           <label htmlFor="case-note" className="flex items-center gap-1.5 text-sm font-semibold text-ink-900"><Lock className="size-4" aria-hidden />{t("support.internalNote")}</label>
           <textarea id="case-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} className="w-full rounded-2xl bg-white p-3 text-sm text-ink-900 ring-1 ring-ink-200 focus:ring-2 focus:ring-ink-900 focus:outline-none" />
-          <Button variant="outline-light" size="sm" loading={busy === "note"} disabled={!note.trim()}>Add note</Button>
+          <Button variant="outline-light" size="sm" loading={busy === "note"} disabled={!note.trim()}><Tr>{"Add note"}</Tr></Button>
         </form>
       )}
     </div>
@@ -158,7 +161,7 @@ function EventRow({ e, light }: { e: SupportEvent; light: boolean }) {
         <p className={clsx("mb-1 text-xs font-semibold", mine ? "text-ink-800" : e.internal ? "text-warning-500" : light ? "text-ink-500" : "text-ink-300")}>
           {e.internal && <Lock className="me-1 inline size-3" aria-hidden />}{e.author}{action && ` ${action}`} · <LocalTime iso={e.at} style="relative" />
         </p>
-        {e.body && <p className="whitespace-pre-line">{e.body}</p>}
+        {e.body && <p className="whitespace-pre-line"><bdi>{e.body}</bdi></p>}
       </div>
     </li>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireMe, serverApi } from "@/lib/server";
 import type { VideoDto } from "@/lib/types";
 import { Uploader } from "./uploader";
+import { Tr } from "@/components/i18n/tr";
 
 export const metadata: Metadata = { title: "Create" };
 
@@ -25,8 +26,8 @@ export default async function CreatePage({ searchParams }: { searchParams: Promi
   const initial = identities.find((i) => i.id === business)?.id ?? null;
   return (
     <div className="mx-auto max-w-5xl px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Create a video</h1>
-      <p className="mt-2 text-ink-300">Record up to 60 seconds, or upload MP4, WebM or MOV (up to 100 MB, 3 minutes). Vertical 9:16 looks best.</p>
+      <h1 className="font-display text-3xl font-bold"><Tr>{"Create a video"}</Tr></h1>
+      <p className="mt-2 text-ink-300"><Tr>{"Record up to 60 seconds, or upload MP4, WebM or MOV (up to 100 MB, 3 minutes). Vertical 9:16 looks best."}</Tr></p>
       <Uploader identities={competition ? identities.slice(0, 1) : identities} initialIdentity={competition ? null : initial} competition={competition && competition.status === "active" ? { id: competition.id, title: competition.title, hashtag: competition.entryRules.requiredHashtag } : null} sound={sound} />
     </div>
   );

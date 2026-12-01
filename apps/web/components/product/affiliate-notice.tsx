@@ -2,6 +2,7 @@
 
 import { Info } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Tr } from "@/components/i18n/tr";
 
 const KEY = "vybe_aff";
 interface Stored { code: string; businessId: string; at: number }
@@ -28,7 +29,7 @@ export function AffiliateNotice({ code, businessId, businessName }: { code: stri
   return (
     <p className="mb-4 flex items-start gap-2 rounded-2xl bg-gold-400/10 px-4 py-3 text-sm text-ink-100 ring-1 ring-gold-400/30">
       <Info className="mt-0.5 size-4 shrink-0 text-gold-400" aria-hidden />
-      <span><strong>Affiliate link.</strong> You came here through a creator&apos;s link ({active}). If you buy from {businessName}, the creator may earn a commission. It doesn&apos;t change your price.</span>
+      <span><strong><Tr>{"Affiliate link."}</Tr></strong>{" "}<Tr>{"You came here through a creator's link ("}</Tr>{active}<Tr>{"). If you buy from"}</Tr>{" "}{businessName}<Tr>{", the creator may earn a commission. It doesn't change your price."}</Tr></span>
     </p>
   );
 }

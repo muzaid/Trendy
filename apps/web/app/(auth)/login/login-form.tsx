@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/field";
 import { api, ApiError } from "@/lib/api";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 const DEMO = [
   { email: "layla@saffronandsalt.example", who: "Business owner · Saffron & Salt" },
@@ -17,6 +19,7 @@ const DEMO = [
 ];
 
 export function LoginForm({ next, showDemo }: { next: string; showDemo: boolean }) {
+  const tr = useTr();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -64,36 +67,35 @@ export function LoginForm({ next, showDemo }: { next: string; showDemo: boolean 
 
   return (
     <div className="animate-rise">
-      <h1 className="font-display text-4xl font-bold">Welcome back</h1>
-      <p className="mt-2 text-ink-300">
-        New to VYBE? <Link href={`/signup${next !== "/feed" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-volt-400 hover:underline">Create an account</Link>
+      <h1 className="font-display text-4xl font-bold"><Tr>{"Welcome back"}</Tr></h1>
+      <p className="mt-2 text-ink-300"><Tr>{"New to VYBE?"}</Tr>{" "}<Link href={`/signup${next !== "/feed" ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-volt-400 hover:underline"><Tr>{"Create an account"}</Tr></Link>
       </p>
 
       {challenge ? (
         <form onSubmit={onCode} noValidate className="mt-10 space-y-5">
           {formError && <Alert kind="danger">{formError}</Alert>}
-          <p className="text-ink-300">Enter the 6-digit code from your authenticator app, or one of your recovery codes.</p>
-          <Field label="Verification code">{(p) => <Input {...p} inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" />}</Field>
-          <Button type="submit" size="lg" loading={loading} disabled={code.trim().length < 6} className="w-full">Verify and log in</Button>
-          <button type="button" onClick={() => { setChallenge(null); setCode(""); }} className="w-full text-center text-sm font-semibold text-ink-300 hover:text-white">Use a different account</button>
+          <p className="text-ink-300"><Tr>{"Enter the 6-digit code from your authenticator app, or one of your recovery codes."}</Tr></p>
+          <Field label={tr("Verification code")}>{(p) => <Input {...p} inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" />}</Field>
+          <Button type="submit" size="lg" loading={loading} disabled={code.trim().length < 6} className="w-full"><Tr>{"Verify and log in"}</Tr></Button>
+          <button type="button" onClick={() => { setChallenge(null); setCode(""); }} className="w-full text-center text-sm font-semibold text-ink-300 hover:text-white"><Tr>{"Use a different account"}</Tr></button>
         </form>
       ) : (
       <form onSubmit={onSubmit} noValidate className="mt-10 space-y-5">
         {formError && <Alert kind="danger">{formError}</Alert>}
-        <Field label="Email" error={errors.email}>
-          {(p) => <Input {...p} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} invalid={!!errors.email} placeholder="you@company.com" />}
+        <Field label={tr("Email")} error={errors.email}>
+          {(p) => <Input {...p} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} invalid={!!errors.email} placeholder={tr("you@company.com")} />}
         </Field>
-        <Field label="Password" error={errors.password}>
+        <Field label={tr("Password")} error={errors.password}>
           {(p) => <Input {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!errors.password} />}
         </Field>
-        <Button type="submit" size="lg" loading={loading} className="w-full">Log in</Button>
-        <p className="text-center text-sm"><Link href="/forgot-password" className="font-semibold text-ink-300 hover:text-white hover:underline">Forgot your password?</Link></p>
+        <Button type="submit" size="lg" loading={loading} className="w-full"><Tr>{"Log in"}</Tr></Button>
+        <p className="text-center text-sm"><Link href="/forgot-password" className="font-semibold text-ink-300 hover:text-white hover:underline"><Tr>{"Forgot your password?"}</Tr></Link></p>
       </form>
       )}
 
       {showDemo && (
         <div className="mt-10 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10">
-          <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase">Local demo accounts · password VybeDemo2026!</p>
+          <p className="text-xs font-semibold tracking-wide text-ink-400 uppercase"><Tr>{"Local demo accounts · password VybeDemo2026!"}</Tr></p>
           <ul className="mt-3 space-y-1">
             {DEMO.map((d) => (
               <li key={d.email}>

@@ -1,5 +1,5 @@
 /**
- * Interface strings. English is the source; Arabic and Urdu are DRAFT translations pending professional review
+ * Interface strings. English is the source; Arabic, Hebrew and Urdu are DRAFT translations pending professional review
  * (the language picker says so). Missing keys fall back to English, so partial coverage never breaks a page.
  *
  * X1 covers the shared shell (navigation, sidebars), settings, the Support Center and verification pages.
@@ -58,7 +58,7 @@ export const en = {
   "lang.language": "Language",
   "lang.timeZone": "Time zone",
   "lang.timeZoneAuto": "Use my device's time zone",
-  "lang.draftNote": "Arabic and Urdu are early drafts and not every page is translated yet. Untranslated text appears in English.",
+  "lang.draftNote": "Arabic, Hebrew and Urdu are draft translations awaiting review by native speakers. Business Studio and staff pages are still in English.",
   "lang.save": "Save",
   "lang.saved": "Language and region saved",
   "lang.picker": "Language",
@@ -166,7 +166,7 @@ export const ar: Partial<Messages> = {
   "lang.language": "اللغة",
   "lang.timeZone": "المنطقة الزمنية",
   "lang.timeZoneAuto": "استخدم المنطقة الزمنية لجهازي",
-  "lang.draftNote": "الترجمة العربية مسودة أولية ولم تُترجم كل الصفحات بعد. يظهر النص غير المترجم بالإنجليزية.",
+  "lang.draftNote": "الترجمة العربية مسودة بانتظار مراجعة متحدثين أصليين. استوديو الأعمال وصفحات الفريق ما زالت بالإنجليزية.",
   "lang.save": "حفظ",
   "lang.saved": "تم حفظ اللغة والمنطقة",
   "lang.picker": "اللغة",
@@ -319,4 +319,8 @@ export const ur: Partial<Messages> = {
   "common.tryAgain": "دوبارہ کوشش کریں",
 };
 
-export const CATALOGS = { en, ar, ur } as const;
+import heKeyed from "./phrases/he-keyed.json";
+/** Hebrew keyed strings (draft). */
+export const he_: Partial<Messages> = heKeyed as Partial<Messages>;
+
+export const CATALOGS = { en, ar, he: he_, ur } as const;

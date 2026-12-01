@@ -10,8 +10,11 @@ import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import type { Category, Me } from "@/lib/types";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 export function ProfileForm({ me, categories }: { me: Me; categories: Category[] }) {
+  const tr = useTr();
   const router = useRouter();
   const toast = useToast();
   const [v, setV] = useState({
@@ -36,7 +39,7 @@ export function ProfileForm({ me, categories }: { me: Me; categories: Category[]
     setSaving(true);
     try {
       await api("/me/profile", { method: "PATCH", body: parsed.data });
-      toast("success", "Profile saved");
+      toast("success", tr("Profile saved"));
       router.push("/me");
       router.refresh();
     } catch (err) {
@@ -48,17 +51,17 @@ export function ProfileForm({ me, categories }: { me: Me; categories: Category[]
 
   return (
     <form onSubmit={save} noValidate className="mt-8 space-y-6">
-      <Field label="Name" error={errors.displayName}>
+      <Field label={tr("Name")} error={errors.displayName}>
         {(p) => <Input {...p} value={v.displayName} onChange={(e) => setV({ ...v, displayName: e.target.value })} invalid={!!errors.displayName} />}
       </Field>
-      <Field label="Bio" optional error={errors.bio} hint={`${v.bio.length}/280`}>
+      <Field label={tr("Bio")} optional error={errors.bio} hint={`${v.bio.length}/280`}>
         {(p) => <Textarea {...p} maxLength={280} value={v.bio} onChange={(e) => setV({ ...v, bio: e.target.value })} invalid={!!errors.bio} />}
       </Field>
-      <Field label="Avatar image URL" optional error={errors.avatarUrl} hint="Direct image uploads arrive with the media service in Milestone 2.">
+      <Field label={tr("Avatar image URL")} optional error={errors.avatarUrl} hint={tr("Direct image uploads arrive with the media service in Milestone 2.")}>
         {(p) => <Input {...p} type="url" value={v.avatarUrl} onChange={(e) => setV({ ...v, avatarUrl: e.target.value })} invalid={!!errors.avatarUrl} placeholder="https://…" />}
       </Field>
       <div>
-        <p className="mb-3 text-sm font-medium text-ink-100">Interests</p>
+        <p className="mb-3 text-sm font-medium text-ink-100"><Tr>{"Interests"}</Tr></p>
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => {
             const on = v.interests.includes(c.slug);
@@ -70,7 +73,7 @@ export function ProfileForm({ me, categories }: { me: Me; categories: Category[]
                 onClick={() => setV({ ...v, interests: on ? v.interests.filter((s) => s !== c.slug) : [...v.interests, c.slug].slice(0, 12) })}
                 className={clsx("inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium ring-1 transition", on ? "bg-volt-400 text-ink-950 ring-volt-400" : "text-ink-200 ring-white/10 hover:ring-white/25")}
               >
-                {on && <Check className="size-3.5" aria-hidden />}{c.name}
+                {on && <Check className="size-3.5" aria-hidden />}<bdi>{c.name}</bdi>
               </button>
             );
           })}
@@ -79,11 +82,11 @@ export function ProfileForm({ me, categories }: { me: Me; categories: Category[]
       <Checkbox
         checked={v.privateAccount}
         onChange={(e) => setV({ ...v, privateAccount: e.target.checked })}
-        label="Private account — only approved followers see your videos and follower lists."
+        label={tr("Private account — only approved followers see your videos and follower lists.")}
       />
       <div className="flex justify-end gap-3 pt-2">
-        <ButtonLink href="/me" variant="secondary">Cancel</ButtonLink>
-        <Button type="submit" loading={saving}>Save changes</Button>
+        <ButtonLink href="/me" variant="secondary"><Tr>{"Cancel"}</Tr></ButtonLink>
+        <Button type="submit" loading={saving}><Tr>{"Save changes"}</Tr></Button>
       </div>
     </form>
   );

@@ -11,8 +11,11 @@ import { Alert } from "@/components/ui/feedback";
 import { Checkbox, Field, Input, Select } from "@/components/ui/field";
 import { api, ApiError } from "@/lib/api";
 import type { Category, Country } from "@/lib/types";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 export function SignupForm({ categories, countries, next }: { categories: Category[]; countries: Country[]; next: string }) {
+  const tr = useTr();
   const router = useRouter();
   const [v, setV] = useState({
     email: "", password: "", displayName: "", handle: "", birthDate: "", country: "",
@@ -64,20 +67,19 @@ export function SignupForm({ categories, countries, next }: { categories: Catego
 
   return (
     <div className="animate-rise">
-      <h1 className="font-display text-4xl font-bold">Join VYBE</h1>
-      <p className="mt-2 text-ink-300">
-        Already have an account? <Link href="/login" className="font-semibold text-volt-400 hover:underline">Log in</Link>
+      <h1 className="font-display text-4xl font-bold"><Tr>{"Join VYBE"}</Tr></h1>
+      <p className="mt-2 text-ink-300"><Tr>{"Already have an account?"}</Tr>{" "}<Link href="/login" className="font-semibold text-volt-400 hover:underline"><Tr>{"Log in"}</Tr></Link>
       </p>
 
       <form onSubmit={onSubmit} noValidate className="mt-10 space-y-8">
         {formError && <Alert kind="danger">{formError}</Alert>}
 
         <fieldset className="space-y-5">
-          <legend className="mb-4 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase">Your account</legend>
-          <div id="f-displayName"><Field label="Name" error={errors.displayName}>
-            {(p) => <Input {...p} autoComplete="name" value={v.displayName} onChange={(e) => set("displayName", e.target.value)} invalid={!!errors.displayName} placeholder="Amira Khalil" />}
+          <legend className="mb-4 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase"><Tr>{"Your account"}</Tr></legend>
+          <div id="f-displayName"><Field label={tr("Name")} error={errors.displayName}>
+            {(p) => <Input {...p} autoComplete="name" value={v.displayName} onChange={(e) => set("displayName", e.target.value)} invalid={!!errors.displayName} placeholder={tr("Amira Khalil")} />}
           </Field></div>
-          <div id="f-handle"><Field label="Handle" error={errors.handle} hint="Your public @name. Letters, numbers, dots and underscores.">
+          <div id="f-handle"><Field label={tr("Handle")} error={errors.handle} hint={tr("Your public @name. Letters, numbers, dots and underscores.")}>
             {(p) => (
               <div className="relative">
                 <span className="pointer-events-none absolute top-1/2 start-4 -translate-y-1/2 text-ink-400">@</span>
@@ -85,36 +87,36 @@ export function SignupForm({ categories, countries, next }: { categories: Catego
               </div>
             )}
           </Field></div>
-          <div id="f-email"><Field label="Email" error={errors.email}>
-            {(p) => <Input {...p} type="email" autoComplete="email" value={v.email} onChange={(e) => set("email", e.target.value)} invalid={!!errors.email} placeholder="you@company.com" />}
+          <div id="f-email"><Field label={tr("Email")} error={errors.email}>
+            {(p) => <Input {...p} type="email" autoComplete="email" value={v.email} onChange={(e) => set("email", e.target.value)} invalid={!!errors.email} placeholder={tr("you@company.com")} />}
           </Field></div>
-          <div id="f-password"><Field label="Password" error={errors.password} hint="At least 10 characters, including a letter and a number.">
+          <div id="f-password"><Field label={tr("Password")} error={errors.password} hint={tr("At least 10 characters, including a letter and a number.")}>
             {(p) => <Input {...p} type="password" autoComplete="new-password" value={v.password} onChange={(e) => set("password", e.target.value)} invalid={!!errors.password} />}
           </Field></div>
         </fieldset>
 
         <fieldset className="space-y-5">
-          <legend className="mb-4 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase">Where you are</legend>
+          <legend className="mb-4 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase"><Tr>{"Where you are"}</Tr></legend>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div id="f-country"><Field label="Country" error={errors.country}>
+            <div id="f-country"><Field label={tr("Country")} error={errors.country}>
               {(p) => (
                 <Select {...p} value={v.country} onChange={(e) => set("country", e.target.value)} invalid={!!errors.country}>
-                  <option value="" disabled>Select…</option>
-                  {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                  <option value="" disabled>{tr("Select…")}</option>
+                  {countries.map((c) => <option key={c.code} value={c.code}><bdi>{c.name}</bdi></option>)}
                 </Select>
               )}
             </Field></div>
-            <div id="f-birthDate"><Field label="Date of birth" error={errors.birthDate}>
+            <div id="f-birthDate"><Field label={tr("Date of birth")} error={errors.birthDate}>
               {(p) => <Input {...p} type="date" autoComplete="bday" value={v.birthDate} onChange={(e) => set("birthDate", e.target.value)} invalid={!!errors.birthDate} max={new Date().toISOString().slice(0, 10)} />}
             </Field></div>
           </div>
           {ageNotice && <Alert kind={ageNotice.kind}>{ageNotice.text}</Alert>}
-          <p className="text-[13px] text-ink-400">We use your country and age to apply local rules for content, competitions and messaging. Your birth date is never shown publicly.</p>
+          <p className="text-[13px] text-ink-400"><Tr>{"We use your country and age to apply local rules for content, competitions and messaging. Your birth date is never shown publicly."}</Tr></p>
         </fieldset>
 
         <fieldset>
-          <legend className="mb-1 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase">What you&apos;re into</legend>
-          <p className="mb-4 text-[13px] text-ink-400">Optional — pick up to 12. You can reset personalisation any time.</p>
+          <legend className="mb-1 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase"><Tr>{"What you're into"}</Tr></legend>
+          <p className="mb-4 text-[13px] text-ink-400"><Tr>{"Optional — pick up to 12. You can reset personalisation any time."}</Tr></p>
           <div className="flex flex-wrap gap-2">
             {categories.filter((c) => !c.restricted).map((c) => {
               const on = v.interests.includes(c.slug);
@@ -130,7 +132,7 @@ export function SignupForm({ categories, countries, next }: { categories: Catego
                   )}
                 >
                   {on && <Check className="size-3.5" aria-hidden />}
-                  {c.name}
+                  <bdi>{c.name}</bdi>
                 </button>
               );
             })}
@@ -138,23 +140,23 @@ export function SignupForm({ categories, countries, next }: { categories: Catego
         </fieldset>
 
         <fieldset className="space-y-4">
-          <legend className="sr-only">Consents</legend>
+          <legend className="sr-only"><Tr>{"Consents"}</Tr></legend>
           <div id="f-acceptTerms">
             <Checkbox
               checked={v.acceptTerms}
               onChange={(e) => set("acceptTerms", e.target.checked)}
               error={errors.acceptTerms}
-              label={<>I agree to the VYBE Terms of Service and Privacy Policy <span className="text-ink-400">(draft documents — final versions need legal review before launch)</span>.</>}
+              label={<><Tr>{"I agree to the VYBE Terms of Service and Privacy Policy"}</Tr>{" "}<span className="text-ink-400"><Tr>{"(draft documents — final versions need legal review before launch)"}</Tr></span>.</>}
             />
           </div>
           <Checkbox
             checked={v.marketingOptIn}
             onChange={(e) => set("marketingOptIn", e.target.checked)}
-            label="Send me announcements from businesses I follow and VYBE news. You can opt out at any time."
+            label={tr("Send me announcements from businesses I follow and VYBE news. You can opt out at any time.")}
           />
         </fieldset>
 
-        <Button type="submit" size="lg" loading={loading} className="w-full">Create account</Button>
+        <Button type="submit" size="lg" loading={loading} className="w-full"><Tr>{"Create account"}</Tr></Button>
       </form>
     </div>
   );

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { EmptyState } from "@/components/ui/feedback";
 import { LocalTime } from "@/components/ui/local-time";
 import { serverApi } from "@/lib/server";
+import { Tr } from "@/components/i18n/tr";
+import { getTr } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Ad library" };
 
@@ -14,6 +16,7 @@ interface LibAd {
 }
 
 export default async function AdLibraryPage({ searchParams }: { searchParams: Promise<{ country?: string; q?: string }> }) {
+  const tr = await getTr();
   const sp = await searchParams;
   const country = COUNTRIES.some((c) => c.code === sp.country) ? sp.country : undefined;
   const q = (sp.q ?? "").trim().slice(0, 60);
@@ -23,26 +26,23 @@ export default async function AdLibraryPage({ searchParams }: { searchParams: Pr
   const { data } = await serverApi<{ data: LibAd[] }>(`/ads/library${qs.size ? `?${qs}` : ""}`);
   return (
     <div className="mx-auto max-w-5xl px-5 py-8">
-      <p className="flex items-center gap-2 text-sm font-semibold text-gold-400"><Megaphone className="size-4" aria-hidden />Transparency</p>
-      <h1 className="mt-2 font-display text-3xl font-bold">Ad library</h1>
-      <p className="mt-2 max-w-2xl text-ink-300">
-        Every ad shown on VYBE in the last year: who paid for it, where it ran and who it targeted. Ads are only shown to adults (18+), only by verified businesses, and always labelled “Sponsored”.
-        VYBE never targets ads using your messages or your exact location.
-      </p>
+      <p className="flex items-center gap-2 text-sm font-semibold text-gold-400"><Megaphone className="size-4" aria-hidden /><Tr>{"Transparency"}</Tr></p>
+      <h1 className="mt-2 font-display text-3xl font-bold"><Tr>{"Ad library"}</Tr></h1>
+      <p className="mt-2 max-w-2xl text-ink-300"><Tr>{"Every ad shown on VYBE in the last year: who paid for it, where it ran and who it targeted. Ads are only shown to adults (18+), only by verified businesses, and always labelled “Sponsored”. VYBE never targets ads using your messages or your exact location."}</Tr></p>
       <form className="mt-6 flex flex-wrap gap-2" action="/ads/library">
         <label className="relative min-w-[220px] flex-1">
-          <span className="sr-only">Advertiser</span>
+          <span className="sr-only"><Tr>{"Advertiser"}</Tr></span>
           <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-400" aria-hidden />
-          <input name="q" defaultValue={q} placeholder="Search advertisers" className="h-10 w-full rounded-full bg-white/[0.04] pe-4 ps-9 text-sm ring-1 ring-white/10" />
+          <input name="q" defaultValue={q} placeholder={tr("Search advertisers")} className="h-10 w-full rounded-full bg-white/[0.04] pe-4 ps-9 text-sm ring-1 ring-white/10" />
         </label>
-        <select name="country" defaultValue={country ?? ""} aria-label="Country" className="h-10 rounded-full bg-white/[0.04] px-4 text-sm ring-1 ring-white/10">
-          <option value="">All countries</option>
-          {COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+        <select name="country" defaultValue={country ?? ""} aria-label={tr("Country")} className="h-10 rounded-full bg-white/[0.04] px-4 text-sm ring-1 ring-white/10">
+          <option value="">{tr("All countries")}</option>
+          {COUNTRIES.map((c) => <option key={c.code} value={c.code}><bdi>{c.name}</bdi></option>)}
         </select>
-        <button className="h-10 rounded-full bg-white/10 px-5 text-sm font-semibold hover:bg-white/15">Filter</button>
+        <button className="h-10 rounded-full bg-white/10 px-5 text-sm font-semibold hover:bg-white/15"><Tr>{"Filter"}</Tr></button>
       </form>
       {data.length === 0 ? (
-        <EmptyState tone="dark" className="mt-8" icon={<Megaphone className="size-6" aria-hidden />} title="No ads match">Try another country or advertiser.</EmptyState>
+        <EmptyState tone="dark" className="mt-8" icon={<Megaphone className="size-6" aria-hidden />} title={tr("No ads match")}><Tr>{"Try another country or advertiser."}</Tr></EmptyState>
       ) : (
         <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {data.map((a) => (
@@ -52,13 +52,13 @@ export default async function AdLibraryPage({ searchParams }: { searchParams: Pr
                 {a.creative.posterUrl && <img src={a.creative.posterUrl} alt="" className="size-full object-cover" />}
               </Link>
               <div className="min-w-0 text-sm">
-                <Link href={`/b/${a.advertiser.slug}`} className="flex items-center gap-1 font-semibold hover:underline">{a.advertiser.name}{a.advertiser.verified && <BadgeCheck className="size-4 fill-volt-400 text-ink-950" aria-label="Verified business" />}</Link>
-                <p className="mt-1 line-clamp-2 text-ink-300">{a.creative.caption}</p>
+                <Link href={`/b/${a.advertiser.slug}`} className="flex items-center gap-1 font-semibold hover:underline"><bdi>{a.advertiser.name}</bdi>{a.advertiser.verified && <BadgeCheck className="size-4 fill-volt-400 text-ink-950" aria-label={tr("Verified business")} />}</Link>
+                <p className="mt-1 line-clamp-2 text-ink-300"><bdi>{a.creative.caption}</bdi></p>
                 <dl className="mt-2 space-y-0.5 text-xs text-ink-400">
-                  <div><dt className="inline">Ran: </dt><dd className="inline"><LocalTime iso={a.startAt} style="date" /> – <LocalTime iso={a.endAt} style="date" /> {a.status === "active" ? "(running)" : ""}</dd></div>
-                  <div><dt className="inline">Shown in: </dt><dd className="inline">{a.countries.map((c) => getCountry(c)?.name ?? c).join(", ")} · ages {a.minAge}+</dd></div>
-                  <div><dt className="inline">Goal: </dt><dd className="inline">{AD_OBJECTIVE_LABEL[a.objective]}</dd></div>
-                  <div><dt className="inline">Impressions: </dt><dd className="inline">{a.impressions}</dd></div>
+                  <div><dt className="inline"><Tr>{"Ran:"}</Tr>{" "}</dt><dd className="inline"><LocalTime iso={a.startAt} style="date" /> – <LocalTime iso={a.endAt} style="date" /> <Tr>{a.status === "active" ? "(running)" : ""}</Tr></dd></div>
+                  <div><dt className="inline"><Tr>{"Shown in:"}</Tr>{" "}</dt><dd className="inline">{a.countries.map((c) => getCountry(c)?.name ?? c).join(", ")}{" "}<Tr>{"· ages"}</Tr>{" "}{a.minAge}+</dd></div>
+                  <div><dt className="inline"><Tr>{"Goal:"}</Tr>{" "}</dt><dd className="inline"><Tr>{String(AD_OBJECTIVE_LABEL[a.objective] ?? "")}</Tr></dd></div>
+                  <div><dt className="inline"><Tr>{"Impressions:"}</Tr>{" "}</dt><dd className="inline">{a.impressions}</dd></div>
                 </dl>
               </div>
             </li>

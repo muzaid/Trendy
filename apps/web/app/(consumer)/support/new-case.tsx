@@ -10,6 +10,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { Alert } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
+import { Tr } from "@/components/i18n/tr";
 
 export interface Linkable { type: SupportLinkType; id: string; label: string }
 
@@ -76,15 +77,15 @@ export function NewCaseForm({ linkable, preset }: { linkable: { prizes: Linkable
             {(p) => (
               <Select {...p} value={linkId} onChange={(e) => setLinkId(e.target.value)}>
                 <option value="">{t("support.aboutNone")}</option>
-                {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                {options.map((o) => <option key={o.id} value={o.id}><Tr>{String(o.label ?? "")}</Tr></option>)}
               </Select>
             )}
           </Field>
         ) : linkRequired ? (
           <Alert kind="info">
-            {category === "prize" ? "You don't have any prizes yet."
+            <Tr>{category === "prize" ? "You don't have any prizes yet."
               : category === "competition" ? "You haven't entered any competitions yet."
-                : "Open this from the item's page: use \"Report a problem\" on the product, so we know which business to contact."}
+                : "Open this from the item's page: use \"Report a problem\" on the product, so we know which business to contact."}</Tr>
           </Alert>
         ) : null
       )}

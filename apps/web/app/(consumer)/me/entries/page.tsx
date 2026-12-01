@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui/feedback";
 import { STATUS_LABEL, type MyEntry } from "@/lib/competition-types";
 import { requireMe, serverApi } from "@/lib/server";
 import { DisqualificationBox } from "./appeal";
+import { Tr } from "@/components/i18n/tr";
+import { getTr } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "My entries" };
 
@@ -20,16 +22,15 @@ const ENTRY: Record<string, { label: string; icon: typeof Clock3; cls: string }>
 };
 
 export default async function MyEntriesPage() {
+  const tr = await getTr();
   await requireMe("/me/entries");
   const { data } = await serverApi<{ data: MyEntry[] }>("/me/entries");
   return (
     <div className="mx-auto max-w-4xl px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">My entries</h1>
-      <p className="mt-2 text-ink-300">Every competition you&apos;ve entered, its status and anything you&apos;ve won.</p>
+      <h1 className="font-display text-3xl font-bold"><Tr>{"My entries"}</Tr></h1>
+      <p className="mt-2 text-ink-300"><Tr>{"Every competition you've entered, its status and anything you've won."}</Tr></p>
       {data.length === 0 ? (
-        <EmptyState tone="dark" className="mt-8" icon={<Trophy className="size-6" aria-hidden />} title="No entries yet" action={<ButtonLink href="/competitions">Browse competitions</ButtonLink>}>
-          Find a competition open in your country and enter with a video.
-        </EmptyState>
+        <EmptyState tone="dark" className="mt-8" icon={<Trophy className="size-6" aria-hidden />} title={tr("No entries yet")} action={<ButtonLink href="/competitions"><Tr>{"Browse competitions"}</Tr></ButtonLink>}><Tr>{"Find a competition open in your country and enter with a video."}</Tr></EmptyState>
       ) : (
         <ul className="mt-8 space-y-4">
           {data.map((e) => {
@@ -42,20 +43,20 @@ export default async function MyEntriesPage() {
                   {e.video?.posterUrl && <img src={e.video.posterUrl} alt="" className="size-full object-cover" />}
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <Link href={`/c/${e.competition.id}`} className="font-display text-lg font-semibold hover:underline">{e.competition.title}</Link>
-                  <p className="text-sm text-ink-400">{e.competition.business.name} · {STATUS_LABEL[e.competition.status]}</p>
-                  <p className={clsx("mt-2 flex items-center gap-1.5 text-sm font-semibold", s.cls)}><Icon className="size-4" aria-hidden />{s.label}</p>
-                  {e.disqualification ? <DisqualificationBox entry={e} /> : e.rejectionReason && <p className="mt-1 text-sm text-ink-300">Reason: {e.rejectionReason}</p>}
-                  {e.objective && <p className="mt-1 text-sm text-ink-300">Your result: {e.objective.claimedValue} · {e.objective.status === "verified" ? `verified as ${e.objective.verifiedValue}` : e.objective.status === "rejected" ? `evidence not accepted${e.objective.note ? `: ${e.objective.note}` : ""}` : "waiting for the sponsor to verify"}</p>}
-                  {e.rank && <p className="mt-1 text-sm text-ink-300">Final position: {ordinal(e.rank)}</p>}
+                  <Link href={`/c/${e.competition.id}`} className="font-display text-lg font-semibold hover:underline"><bdi>{e.competition.title}</bdi></Link>
+                  <p className="text-sm text-ink-400"><bdi>{e.competition.business.name}</bdi> · <Tr>{String(STATUS_LABEL[e.competition.status] ?? "")}</Tr></p>
+                  <p className={clsx("mt-2 flex items-center gap-1.5 text-sm font-semibold", s.cls)}><Icon className="size-4" aria-hidden /><Tr>{String(s.label ?? "")}</Tr></p>
+                  {e.disqualification ? <DisqualificationBox entry={e} /> : e.rejectionReason && <p className="mt-1 text-sm text-ink-300"><Tr>{"Reason:"}</Tr>{" "}{e.rejectionReason}</p>}
+                  {e.objective && <p className="mt-1 text-sm text-ink-300"><Tr>{"Your result:"}</Tr>{" "}{e.objective.claimedValue} · <Tr>{e.objective.status === "verified" ? `verified as ${e.objective.verifiedValue}` : e.objective.status === "rejected" ? `evidence not accepted${e.objective.note ? `: ${e.objective.note}` : ""}` : "waiting for the sponsor to verify"}</Tr></p>}
+                  {e.rank && <p className="mt-1 text-sm text-ink-300"><Tr>{"Final position:"}</Tr>{" "}<Tr>{ordinal(e.rank)}</Tr></p>}
                   {e.awards.length > 0 && (
                     <ul className="mt-3 space-y-2">
                       {e.awards.map((a, i) => (
                         <li key={i} className={clsx("flex items-start gap-2 rounded-xl p-3 text-sm", a.kind === "prize" ? "bg-gold-400/10 ring-1 ring-gold-500/30" : "bg-volt-400/10 ring-1 ring-volt-400/30")}>
                           {a.kind === "prize" ? <Trophy className="mt-0.5 size-4 shrink-0 text-gold-400" aria-hidden /> : <Gift className="mt-0.5 size-4 shrink-0 text-volt-400" aria-hidden />}
                           <span>
-                            <span className="font-semibold">{a.prize ? `${a.prize.kind === "rank" ? `${ordinal(a.prize.rank ?? 0)} place` : a.prize.awardName}: ${a.prize.title}` : a.reward?.title}</span>
-                            <Link href="/me/rewards" className="block text-xs text-ink-300 underline hover:text-white">Claim and track it in your Prize Vault</Link>
+                            <span className="font-semibold">{a.prize ? <><Tr>{a.prize.kind === "rank" ? `${ordinal(a.prize.rank ?? 0)} place` : a.prize.awardName ?? ""}</Tr>{": "}<bdi>{a.prize.title}</bdi></> : <bdi>{a.reward?.title}</bdi>}</span>
+                            <Link href="/me/rewards" className="block text-xs text-ink-300 underline hover:text-white"><Tr>{"Claim and track it in your Prize Vault"}</Tr></Link>
                           </span>
                         </li>
                       ))}

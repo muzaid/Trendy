@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Gift, PackageCheck, Trophy } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { LanguagePicker } from "@/components/i18n/language-settings";
+import { Tr } from "@/components/i18n/tr";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -10,9 +11,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="bg-grid absolute inset-0 opacity-60" aria-hidden />
         <div className="absolute -top-32 -start-32 size-[520px] rounded-full bg-volt-400/15 blur-3xl" aria-hidden />
         <div className="relative flex h-full flex-col justify-between p-12">
-          <Link href="/"><Logo /><span className="sr-only"> — home</span></Link>
+          <Link href="/"><Logo /><span className="sr-only">{" "}<Tr>{"— home"}</Tr></span></Link>
           <div className="max-w-md">
-            <h2 className="font-display text-4xl leading-tight font-bold text-balance">Discover businesses you love. Compete. Get rewarded — for real.</h2>
+            <h2 className="font-display text-4xl leading-tight font-bold text-balance"><Tr>{"Discover businesses you love. Compete. Get rewarded — for real."}</Tr></h2>
             <ul className="mt-10 space-y-4">
               {[
                 [Trophy, "Ranked prizes for 1st, 2nd and 3rd place"],
@@ -29,11 +30,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               })}
             </ul>
           </div>
-          <p className="text-sm text-ink-500">Development preview · demo data is fictional</p>
+          <p className="text-sm text-ink-500"><Tr>{"Development preview · demo data is fictional"}</Tr></p>
         </div>
       </aside>
       <main id="main" className="flex flex-col px-5 py-8 sm:px-10">
-        <div className="flex items-center justify-between gap-4"><Link href="/" className="lg:invisible"><Logo /><span className="sr-only"> — home</span></Link><LanguagePicker /></div>
+        <div className="flex items-center justify-between gap-4"><Link href="/" className="lg:invisible"><Logo /><span className="sr-only">{" "}<Tr>{"— home"}</Tr></span></Link><LanguagePicker /></div>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">{children}</div>
       </main>
     </div>

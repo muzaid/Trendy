@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { recordingType } from "@/lib/branded-video";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 const MAX_SECONDS = 60;
 
@@ -16,6 +18,7 @@ export interface PickedSound { videoId: string; by: string; url: string }
  * (your voice can be mixed in). Front-camera preview is mirrored like a selfie; the recording isn't.
  */
 export function Recorder({ sound, onDone, onCancel }: { sound: PickedSound | null; onDone: (file: File) => void; onCancel: () => void }) {
+  const tr = useTr();
   const preview = useRef<HTMLVideoElement>(null);
   const soundEl = useRef<HTMLAudioElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -102,24 +105,24 @@ export function Recorder({ sound, onDone, onCancel }: { sound: PickedSound | nul
   }
 
   if (!type) {
-    return <Alert kind="warning">This browser can&apos;t record video. Upload a video you filmed with your camera app instead.</Alert>;
+    return <Alert kind="warning"><Tr>{"This browser can't record video. Upload a video you filmed with your camera app instead."}</Tr></Alert>;
   }
 
   return (
     <div className="relative mx-auto aspect-[9/16] w-full max-w-[380px] overflow-hidden rounded-3xl bg-black ring-1 ring-white/10">
-      <video ref={preview} muted playsInline className={clsx("size-full object-cover", facing === "user" && "-scale-x-100")} aria-label="Camera preview" />
+      <video ref={preview} muted playsInline className={clsx("size-full object-cover", facing === "user" && "-scale-x-100")} aria-label={tr("Camera preview")} />
       {sound && <audio ref={soundEl} src={sound.url} preload="auto" crossOrigin="anonymous" />}
       {error && <div className="absolute inset-0 grid place-items-center bg-ink-950/90 p-6 text-center text-sm text-ink-100">{error}</div>}
 
       <div className="absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/60 to-transparent p-3">
-        <button type="button" onClick={() => { stop(); onCancel(); }} aria-label="Close camera" className="rounded-full bg-black/40 p-2 text-white"><X className="size-5" aria-hidden /></button>
-        {sound && <span className="flex min-w-0 items-center gap-1.5 truncate rounded-full bg-black/40 px-3 py-1.5 text-xs text-white"><Music2 className="size-3.5 shrink-0" aria-hidden />Original sound · {sound.by}</span>}
+        <button type="button" onClick={() => { stop(); onCancel(); }} aria-label={tr("Close camera")} className="rounded-full bg-black/40 p-2 text-white"><X className="size-5" aria-hidden /></button>
+        {sound && <span className="flex min-w-0 items-center gap-1.5 truncate rounded-full bg-black/40 px-3 py-1.5 text-xs text-white"><Music2 className="size-3.5 shrink-0" aria-hidden /><Tr>{"Original sound ·"}</Tr>{" "}{sound.by}</span>}
         <span className="ms-auto flex gap-2">
           {sound && (
-            <button type="button" disabled={recording} onClick={() => setVoice((v) => !v)} aria-pressed={voice} aria-label={voice ? "Don't record my voice" : "Record my voice too"}
+            <button type="button" disabled={recording} onClick={() => setVoice((v) => !v)} aria-pressed={voice} aria-label={tr(voice ? "Don't record my voice" : "Record my voice too")}
               className="rounded-full bg-black/40 p-2 text-white disabled:opacity-50">{voice ? <Mic className="size-5" aria-hidden /> : <MicOff className="size-5" aria-hidden />}</button>
           )}
-          <button type="button" disabled={recording} onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} aria-label="Switch camera"
+          <button type="button" disabled={recording} onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} aria-label={tr("Switch camera")}
             className="rounded-full bg-black/40 p-2 text-white disabled:opacity-50"><RefreshCw className="size-5" aria-hidden /></button>
         </span>
       </div>
@@ -127,13 +130,13 @@ export function Recorder({ sound, onDone, onCancel }: { sound: PickedSound | nul
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 bg-gradient-to-t from-black/70 to-transparent p-5">
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20" aria-hidden><div className="h-full bg-volt-400" style={{ width: `${(elapsed / MAX_SECONDS) * 100}%` }} /></div>
         <p className="text-xs text-white/80" aria-live="polite">{recording ? `Recording… ${Math.floor(elapsed)}s of ${MAX_SECONDS}s` : `Tap to record, up to ${MAX_SECONDS} seconds`}</p>
-        <button type="button" disabled={!!error} onClick={() => (recording ? stop() : void record())} aria-label={recording ? "Stop recording" : "Start recording"}
+        <button type="button" disabled={!!error} onClick={() => (recording ? stop() : void record())} aria-label={tr(recording ? "Stop recording" : "Start recording")}
           className="grid size-[74px] place-items-center rounded-full ring-4 ring-white disabled:opacity-40">
           <span className={clsx("block bg-danger-600 transition-all", recording ? "size-7 rounded-lg" : "size-[58px] rounded-full")} />
         </button>
-        {recording && elapsed < 1 && <span className="sr-only">Recording started</span>}
+        {recording && elapsed < 1 && <span className="sr-only"><Tr>{"Recording started"}</Tr></span>}
       </div>
-      {!recording && !error && <Button size="sm" variant="secondary" className="absolute bottom-6 end-4" onClick={() => { stop(); onCancel(); }}>Upload instead</Button>}
+      {!recording && !error && <Button size="sm" variant="secondary" className="absolute bottom-6 end-4" onClick={() => { stop(); onCancel(); }}><Tr>{"Upload instead"}</Tr></Button>}
     </div>
   );
 }
