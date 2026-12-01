@@ -1,6 +1,6 @@
-import { assuranceEvidence, businessVerifications, businesses, businessMembers, supportCaseEvents, supportCases, competitions, fulfillmentCases, fulfillmentEvents, mediaAssets, productImages, products, videos, type MediaAsset } from "@vybe/db";
+import { assuranceEvidence, businessVerifications, businesses, businessMembers, supportCaseEvents, supportCases, competitions, fulfillmentCases, fulfillmentEvents, mediaAssets, productImages, products, stories, videos, type MediaAsset } from "@vybe/db";
 import { ALL_MEDIA_MIME, DomainError, ErrorCode, MEDIA_LIMITS, mimeCompatible, sniffMime, uploadSessionSchema } from "@vybe/domain";
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readFile, rm } from "node:fs/promises";
@@ -79,6 +79,15 @@ async function canRead(db: ModuleDeps["db"], asset: MediaAsset, viewer: SessionU
         if (m) return true;
       }
     }
+  }
+  // Media (and its poster) of a live story is public while the story is: active, not expired, business active.
+  {
+    const [live] = await db.select({ id: stories.id }).from(stories)
+      .innerJoin(businesses, eq(businesses.id, stories.businessId))
+      .innerJoin(mediaAssets, eq(mediaAssets.id, stories.mediaAssetId))
+      .where(and(or(eq(stories.mediaAssetId, asset.id), eq(mediaAssets.posterAssetId, asset.id)), eq(stories.status, "active"), gt(stories.expiresAt, new Date()), eq(businesses.status, "active")))
+      .limit(1);
+    if (live) return true;
   }
   // Covers of published competitions are public.
   if (asset.kind === "image") {

@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ChevronLeft, ChevronRight, Flag, ShoppingBag, Trophy, X, ExternalLink } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flag, ShoppingBag, Trophy, Volume2, VolumeX, X, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
@@ -53,7 +53,18 @@ function StoryViewer({ groups, start, signedIn, onClose, onSeen }: { groups: Sto
   const [progress, setProgress] = useState(0);
   const [paused, setPaused] = useState(false);
   const [report, setReport] = useState(false);
+  // Autoplay needs muted video; the viewer can turn sound on, and it stays on for the next stories.
+  const [muted, setMuted] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const toggleSound = () => {
+    const v = videoRef.current;
+    const next = !muted;
+    setMuted(next);
+    if (v) {
+      v.muted = next;
+      if (!next) void v.play().catch(() => {});
+    }
+  };
   const g = groups[gi]!;
   const s = g.stories[si]!;
 
@@ -101,7 +112,7 @@ function StoryViewer({ groups, start, signedIn, onClose, onSeen }: { groups: Sto
       <div className="relative h-full max-h-[880px] w-full max-w-[480px] overflow-hidden bg-ink-950 sm:h-[92dvh] sm:rounded-3xl"
         onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)}>
         {s.media.kind === "video" ? (
-          <video ref={videoRef} key={s.id} src={s.media.url} poster={s.media.posterUrl ?? undefined} autoPlay playsInline muted className="size-full object-cover"
+          <video ref={videoRef} key={s.id} src={s.media.url} poster={s.media.posterUrl ?? undefined} autoPlay playsInline muted={muted} className="size-full object-cover"
             onTimeUpdate={(e) => setProgress(e.currentTarget.currentTime / (e.currentTarget.duration || 1))} onEnded={next} />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
@@ -121,7 +132,13 @@ function StoryViewer({ groups, start, signedIn, onClose, onSeen }: { groups: Sto
               <span className="truncate text-sm font-semibold text-white">{g.business.name}</span>
             </Link>
             <span className="text-xs text-white/70">{relativeTime(s.createdAt)}</span>
-            <button onPointerDown={(e) => e.stopPropagation()} onClick={() => setReport(true)} className="ms-auto rounded-full p-1.5 text-white/80 hover:bg-white/10" aria-label="Report this story"><Flag className="size-4" /></button>
+            {s.media.kind === "video" && (
+              <button onPointerDown={(e) => e.stopPropagation()} onClick={toggleSound} className="ms-auto rounded-full p-1.5 text-white hover:bg-white/10"
+                aria-label={muted ? "Turn sound on" : "Turn sound off"} aria-pressed={!muted}>
+                {muted ? <VolumeX className="size-5" aria-hidden /> : <Volume2 className="size-5" aria-hidden />}
+              </button>
+            )}
+            <button onPointerDown={(e) => e.stopPropagation()} onClick={() => setReport(true)} className={clsx(s.media.kind !== "video" && "ms-auto", "rounded-full p-1.5 text-white/80 hover:bg-white/10")} aria-label="Report this story"><Flag className="size-4" /></button>
             <button onPointerDown={(e) => e.stopPropagation()} onClick={onClose} className="rounded-full p-1.5 text-white hover:bg-white/10" aria-label="Close stories"><X className="size-5" /></button>
           </div>
         </div>

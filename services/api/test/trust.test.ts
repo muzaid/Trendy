@@ -6,6 +6,8 @@ import {
   adCampaigns, auditLogs, businesses, comments, enforcementActions, liveEvents, mediaAssets, notifications, products, sessions, stories, userMfa, users, videos,
 } from "@vybe/db";
 import { and, desc, eq } from "drizzle-orm";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { currentStep, totpAt } from "../src/lib/totp";
 import { cookieFrom, login, setup, type TestCtx } from "./helpers";
@@ -208,6 +210,25 @@ describe("stories", () => {
     await db().update(stories).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(stories.id, id));
     expect(JSON.stringify((await req("GET", "/stories", c.ben)).json())).not.toContain(id);
     expect((await req("POST", `/businesses/${saffron}/stories`, c.omar, { mediaAssetId: img!.id })).statusCode).toBe(201); // content editor can post
+  });
+
+  it("serves a live story's media to everyone, and only while the story is live", async () => {
+    // A fresh upload used by nothing but the story, so no other public rule applies.
+    const jpg = readFileSync(resolve(__dirname, "../../../packages/db/seed-media/product-zaatar-blend.jpg"));
+    const up = (await req("POST", "/media/upload-sessions", c.layla, { kind: "image", mimeType: "image/jpeg", byteSize: jpg.length, businessId: saffron })).json();
+    await ctx.app.inject({ method: "PUT", url: `/api/v1/media/uploads/${up.asset.id}`, headers: { cookie: c.layla, "content-type": "image/jpeg" }, payload: jpg });
+    const file = (cookie?: string) => req("GET", `/media/${up.asset.id}/file`, cookie);
+    expect((await file()).statusCode).toBe(404); // not yet in a story
+    expect((await file(c.layla)).statusCode).toBe(200); // the business team always can
+
+    const id = (await req("POST", `/businesses/${saffron}/stories`, c.layla, { mediaAssetId: up.asset.id })).json().story.id;
+    expect((await file()).statusCode).toBe(200); // anonymous visitor
+    expect((await file(c.ben)).statusCode).toBe(200); // signed-in viewer
+
+    await db().update(stories).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(stories.id, id));
+    expect((await file(c.ben)).statusCode).toBe(404); // expired
+    await db().update(stories).set({ expiresAt: new Date(Date.now() + 3_600_000), status: "deleted" }).where(eq(stories.id, id));
+    expect((await file(c.ben)).statusCode).toBe(404); // deleted
   });
 });
 
