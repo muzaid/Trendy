@@ -96,7 +96,7 @@ export function ApplicationActions({ application: a, brief }: { application: App
   );
   return (
     <div className="mt-3 space-y-3 rounded-2xl bg-ink-50 p-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field tone="light" label={`Fee (${brief.currency})`}>{(p) => <Input {...p} tone="light" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />}</Field>
         <Field tone="light" label="Due">{(p) => <Input {...p} tone="light" type="date" value={due} onChange={(e) => setDue(e.target.value)} />}</Field>
       </div>

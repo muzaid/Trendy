@@ -87,7 +87,7 @@ export function TeamManager({ businessId, businessName, members, myRole, canMana
   const pending = members.filter((m) => m.status === "invited");
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-6">
         <Panel title={`Members (${active.length})`}>
           <ul className="divide-y divide-ink-100">

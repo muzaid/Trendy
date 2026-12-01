@@ -71,7 +71,7 @@ export function ContactTools({ businessId, detail: d, team }: { businessId: stri
             ))}
           </ul>
         )}
-        <form className="grid gap-3 sm:grid-cols-[1fr_180px_200px_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); void call("fu", "POST", `${base}/follow-ups`, { note: fu.note, assignedTo: fu.assignedTo, dueAt: new Date(fu.due).toISOString() }, "Follow-up added", () => setFu({ ...fu, note: "" })); }}>
+        <form className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_180px_200px_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); void call("fu", "POST", `${base}/follow-ups`, { note: fu.note, assignedTo: fu.assignedTo, dueAt: new Date(fu.due).toISOString() }, "Follow-up added", () => setFu({ ...fu, note: "" })); }}>
           <Field tone="light" label="Follow up on">{(p) => <Input {...p} tone="light" value={fu.note} onChange={(e) => setFu({ ...fu, note: e.target.value })} placeholder="Send the new menu" />}</Field>
           <Field tone="light" label="Who">{(p) => <Select {...p} tone="light" value={fu.assignedTo} onChange={(e) => setFu({ ...fu, assignedTo: e.target.value })}>{team.map((t) => <option key={t.id} value={t.id}>{t.name}{t.isYou ? " (you)" : ""}</option>)}</Select>}</Field>
           <Field tone="light" label="When">{(p) => <Input {...p} tone="light" type="datetime-local" value={fu.due} onChange={(e) => setFu({ ...fu, due: e.target.value })} />}</Field>

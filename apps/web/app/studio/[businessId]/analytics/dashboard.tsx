@@ -79,7 +79,7 @@ export function AnalyticsDashboard({ businessId, data }: { businessId: string; d
       </div>
 
       {/* KPI row */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {tiles.map((t) => (
           <div key={t.label} className="flex items-end justify-between gap-4 rounded-2xl bg-white p-5 shadow-card ring-1 ring-ink-100">
             <div>
@@ -137,7 +137,7 @@ export function AnalyticsDashboard({ businessId, data }: { businessId: string; d
         <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-400"><Info className="size-3.5" aria-hidden />{m.help}. {data.definitions.dataDelay}</p>
       </Panel>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel title="Top videos">
           {data.topVideos.length === 0 ? <p className="text-sm text-ink-500">No published videos yet.</p> : (
             <ol className="divide-y divide-ink-100">

@@ -125,7 +125,7 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
   const live = product?.status === "active";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <fieldset disabled={readOnly} className="min-w-0 space-y-6">
         {formError && <Alert kind="danger">{formError}</Alert>}
         {product?.policyStatus === "pending_review" && <Alert kind="warning" title="In policy review">{product.policyReason ?? "This product is being reviewed."} It won&apos;t appear publicly until approved.</Alert>}
@@ -147,7 +147,7 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
             </fieldset>
             <Field tone="light" label="Title" error={err("title")}>{(p) => <Input tone="light" {...p} value={v.title} onChange={(e) => set("title", e.target.value)} maxLength={120} invalid={!!err("title")} placeholder="Trail Shell 3L Jacket" />}</Field>
             <Field tone="light" label="Description" optional error={err("description")} hint={`${v.description.length}/5000`}>{(p) => <Textarea tone="light" {...p} value={v.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} className="min-h-32" />}</Field>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field tone="light" label="Category" hint={categories.find((c) => c.slug === v.categorySlug)?.restricted ? "Restricted category — products are reviewed before going live." : undefined}>
                 {(p) => (
                   <Select tone="light" {...p} value={v.categorySlug} onChange={(e) => set("categorySlug", e.target.value)}>
@@ -198,7 +198,7 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
           {err("variants") && <p className="mb-3 text-[13px] font-medium text-danger-500">{err("variants")}</p>}
           <div className="space-y-3">
             {variants.map((r, i) => (
-              <div key={r.id ?? `new-${i}`} className="grid gap-3 rounded-2xl bg-ink-50 p-4 sm:grid-cols-[1.2fr_1.3fr_0.8fr_0.8fr_0.6fr_auto] sm:items-start">
+              <div key={r.id ?? `new-${i}`} className="grid grid-cols-1 gap-3 rounded-2xl bg-ink-50 p-4 sm:grid-cols-[1.2fr_1.3fr_0.8fr_0.8fr_0.6fr_auto] sm:items-start">
                 {([
                   ["title", "Option name", "e.g. Medium"],
                   ["sku", "SKU", "NW-TS3-M"],
@@ -231,7 +231,7 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
         {isService ? (
         <Panel title="Service details">
           <div className="space-y-5">
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field tone="light" label="Duration (minutes)" error={err("durationMinutes")}>
                 {(p) => <Input tone="light" {...p} type="number" min={5} max={1440} step={5} value={v.durationMinutes} onChange={(e) => set("durationMinutes", e.target.value)} invalid={!!err("durationMinutes")} placeholder="60" />}
               </Field>
@@ -300,7 +300,7 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
                 {(p) => <Input tone="light" {...p} value={v.pickupNote} maxLength={200} onChange={(e) => set("pickupNote", e.target.value)} invalid={!!err("pickupNote")} placeholder="Our shop at 12 Market St, 10:00–18:00" />}
               </Field>
             )}
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field tone="light" label="Delivery estimate" optional>{(p) => <Input tone="light" {...p} value={v.deliveryEstimate} maxLength={80} onChange={(e) => set("deliveryEstimate", e.target.value)} placeholder="3–5 business days" />}</Field>
               <Field tone="light" label="Returns policy" optional>{(p) => <Input tone="light" {...p} value={v.returnsPolicy} maxLength={1000} onChange={(e) => set("returnsPolicy", e.target.value)} placeholder="Free returns within 30 days" />}</Field>
             </div>

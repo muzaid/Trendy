@@ -83,10 +83,10 @@ export function Broadcasts({ businessId, businessSlug, data, canSend }: { busine
   return (
     <div className="space-y-6">
       {!data.verified && <Alert kind="info" title="Unverified business">Each broadcast can reach up to {data.limits.unverifiedRecipientCap.toLocaleString("en")} people until your business is verified.</Alert>}
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
         <Panel title="New broadcast">
           <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field tone="light" label="Audience">
                 {(p) => (
                   <Select {...p} tone="light" value={audienceKind} onChange={(e) => setAudienceKind(e.target.value as typeof audienceKind)}>

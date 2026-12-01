@@ -62,7 +62,7 @@ export default async function MePage() {
 
       {invitations.length > 0 && <Invitations invitations={invitations} />}
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <section aria-labelledby="biz-h" className="rounded-3xl bg-white/[0.02] p-6 ring-1 ring-white/10">
           <div className="flex items-center justify-between">
             <h2 id="biz-h" className="font-display text-xl font-semibold">Your businesses</h2>

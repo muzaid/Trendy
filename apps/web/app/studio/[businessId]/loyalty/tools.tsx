@@ -55,7 +55,7 @@ export function Counter({ businessId, program }: { businessId: string; program: 
     <div className="space-y-6">
       <form onSubmit={issue} className="space-y-3">
         <p className="text-sm font-semibold text-ink-900">Give points</p>
-        <div className="grid gap-3 sm:grid-cols-[1fr_140px_110px]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_140px_110px]">
           <Field tone="light" label="Member code">{(p) => <Input {...p} tone="light" value={member} onChange={(e) => setMember(e.target.value.toUpperCase())} placeholder="M-…" autoComplete="off" />}</Field>
           <Field tone="light" label="For">{(p) => <Select {...p} tone="light" value={reason} onChange={(e) => setReason(e.target.value as typeof reason)}><option value="visit">Visit</option><option value="purchase">Purchase</option><option value="goodwill">Goodwill</option></Select>}</Field>
           <Field tone="light" label="Points">{(p) => <Input {...p} tone="light" type="number" min={1} max={program.maxPointsPerIssue} value={points} onChange={(e) => setPoints(e.target.value)} />}</Field>
@@ -106,7 +106,7 @@ export function ProgramForm({ businessId, program, canEdit }: { businessId: stri
   return (
     <form onSubmit={save} noValidate>
       <fieldset disabled={!canEdit} className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field tone="light" label="Program name" error={errors.name}>{(p) => <Input {...p} tone="light" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} placeholder="Saffron Circle" />}</Field>
           <Field tone="light" label="Status">{(p) => <Select {...p} tone="light" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as "active" | "paused" })}><option value="active">Active</option><option value="paused">Paused (no earning or redeeming)</option></Select>}</Field>
           <Field tone="light" label="Points per visit">{(p) => <Input {...p} tone="light" type="number" min={0} value={v.pointsPerVisit} onChange={num("pointsPerVisit")} />}</Field>
@@ -177,7 +177,7 @@ export function Rewards({ businessId, rewards, tiers, canEdit }: { businessId: s
         ))}
       </ul>
       {canEdit && (
-        <form onSubmit={add} noValidate className="grid gap-3 border-t border-ink-100 pt-4 sm:grid-cols-2">
+        <form onSubmit={add} noValidate className="grid grid-cols-1 gap-3 border-t border-ink-100 pt-4 sm:grid-cols-2">
           <Field tone="light" label="Reward" error={errors.title}>{(p) => <Input {...p} tone="light" value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} placeholder="Free dessert" />}</Field>
           <Field tone="light" label="Cost (points)" error={errors.costPoints}>{(p) => <Input {...p} tone="light" type="number" min={1} value={v.costPoints} onChange={(e) => setV({ ...v, costPoints: Number(e.target.value) || 0 })} />}</Field>
           <Field tone="light" label="Code valid for (days)">{(p) => <Input {...p} tone="light" type="number" min={1} value={v.validDays} onChange={(e) => setV({ ...v, validDays: Number(e.target.value) || 1 })} />}</Field>

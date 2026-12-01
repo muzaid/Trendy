@@ -23,7 +23,7 @@ export function ReplayPlayer({ replay: r }: { replay: LiveReplay }) {
   };
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-4 py-0 sm:px-5 sm:py-6 lg:grid-cols-[1fr_340px]">
+    <div className="mx-auto grid grid-cols-1 max-w-6xl gap-4 py-0 sm:px-5 sm:py-6 lg:grid-cols-[1fr_340px]">
       <section aria-label="Replay" className="overflow-hidden bg-black sm:rounded-3xl">
         <div className="relative aspect-video bg-ink-900">
           {r.playbackUrl ? (
@@ -44,7 +44,7 @@ export function ReplayPlayer({ replay: r }: { replay: LiveReplay }) {
             <div>
               <h2 className="text-sm font-semibold">Featured in this live</h2>
               <p className="text-xs text-ink-400">Prices are today&apos;s, sold by {r.business.name}. Check the product page before you buy.</p>
-              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+              <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {r.products.map((p) => {
                   const pins = r.pins.filter((x) => x.productId === p.id);
                   return (

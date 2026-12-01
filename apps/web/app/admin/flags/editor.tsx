@@ -48,7 +48,7 @@ function Row({ f, canEdit }: { f: FlagRow; canEdit: boolean }) {
 
   return (
     <Panel>
-      <form onSubmit={save} className="grid gap-4 lg:grid-cols-[1fr_auto]">
+      <form onSubmit={save} className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_auto]">
         <div>
           <p className="font-display text-lg font-semibold text-ink-950">{f.label} <span className="font-mono text-xs font-normal text-ink-500">{f.key}</span></p>
           <p className="text-sm text-ink-600">{f.description}</p>
@@ -59,7 +59,7 @@ function Row({ f, canEdit }: { f: FlagRow; canEdit: boolean }) {
           </p>
         </div>
         {canEdit && (
-          <div className="grid gap-3 sm:grid-cols-2 lg:w-[460px]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:w-[460px]">
             <Field tone="light" label="State">{(p) => <Select {...p} tone="light" value={state} onChange={(e) => setState(e.target.value as FlagState)}>{FLAG_STATES.map((s) => <option key={s} value={s}>{STATE_LABEL[s]}</option>)}</Select>}</Field>
             {state === "percentage"
               ? <Field tone="light" label="Percentage">{(p) => <Input {...p} tone="light" type="number" min={0} max={100} value={percentage} onChange={(e) => setPercentage(e.target.value)} />}</Field>

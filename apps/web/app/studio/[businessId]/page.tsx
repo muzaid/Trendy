@@ -47,7 +47,7 @@ export default async function Overview({ params }: { params: Promise<{ businessI
             <h2 id="wk" className="text-sm font-semibold text-ink-500">Last 7 days</h2>
             <Link href={`/studio/${businessId}/analytics`} className="text-sm font-semibold text-ink-600 hover:text-ink-900">Full analytics →</Link>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {([
               ["Video views", analytics.totals.views, analytics.deltas.views, analytics.series.map((d) => d.views)],
               ["Profile views", analytics.totals.profileViews, analytics.deltas.profileViews, analytics.series.map((d) => d.profileViews)],
@@ -69,12 +69,12 @@ export default async function Overview({ params }: { params: Promise<{ businessI
         </section>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Panel className="lg:col-span-2" title="Launch checklist" action={<span className="text-sm font-semibold text-ink-500">{doneCount}/{checklist.length} complete</span>}>
           <div className="h-2 overflow-hidden rounded-full bg-ink-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completeness">
             <div className="h-full rounded-full bg-ink-900 transition-all" style={{ width: `${pct}%` }} />
           </div>
-          <ul className="mt-5 grid gap-1 sm:grid-cols-2">
+          <ul className="mt-5 grid grid-cols-1 gap-1 sm:grid-cols-2">
             {checklist.map((c) => {
               const row = (
                 <>

@@ -49,7 +49,7 @@ export function StudioStories({ businessId, slug, data, canManage, products, com
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[380px_1fr]">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[380px_1fr]">
       <Panel title="New story">
         {!data.available ? <Alert kind="warning" title="Stories aren't available in your country yet">VYBE enables features per country after legal review.</Alert> : (
           <div className="space-y-4">

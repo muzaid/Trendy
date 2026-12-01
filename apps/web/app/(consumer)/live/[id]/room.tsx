@@ -93,7 +93,7 @@ export function LiveRoom({ id, initial, signedIn }: { id: string; initial: RoomD
   const captionFresh = latestCaption && Date.now() - new Date(latestCaption.at).getTime() < 12_000;
   const price = (p: ProductDto) => (p.price ? formatMoney(p.price.min, p.currency) : "");
   return (
-    <div className="mx-auto grid max-w-6xl gap-4 px-0 py-0 sm:px-5 sm:py-6 lg:grid-cols-[1fr_360px]">
+    <div className="mx-auto grid grid-cols-1 max-w-6xl gap-4 px-0 py-0 sm:px-5 sm:py-6 lg:grid-cols-[1fr_360px]">
       <section aria-label="Stream" className="overflow-hidden bg-black sm:rounded-3xl">
         <div className="relative aspect-video bg-ink-900">
           {live && e.playbackUrl ? (

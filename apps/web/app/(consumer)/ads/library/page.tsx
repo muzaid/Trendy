@@ -44,7 +44,7 @@ export default async function AdLibraryPage({ searchParams }: { searchParams: Pr
       {data.length === 0 ? (
         <EmptyState tone="dark" className="mt-8" icon={<Megaphone className="size-6" aria-hidden />} title="No ads match">Try another country or advertiser.</EmptyState>
       ) : (
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+        <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {data.map((a) => (
             <li key={a.id} className="flex gap-4 rounded-3xl bg-white/[0.03] p-4 ring-1 ring-white/10">
               <Link href={`/v/${a.creative.videoId}`} aria-label={`Watch the ad video from ${a.advertiser.name}`} className="h-36 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-800">

@@ -38,7 +38,7 @@ export function ChainActions({ detail, myVideos, signedIn }: { detail: ChainDeta
         myVideos.length === 0 ? (
           <p className="text-sm text-ink-300">Post a public video to answer. <Link href="/create" className="font-semibold underline">Create one</Link></p>
         ) : (
-          <form className="grid gap-3 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10 sm:grid-cols-2" onSubmit={async (e) => { e.preventDefault(); await run("respond", () => api(`/chains/${detail.chain.id}/respond`, { method: "POST", body: { videoId, parentVideoId: parent } }), "Your answer is in the chain"); }}>
+          <form className="grid grid-cols-1 gap-3 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10 sm:grid-cols-2" onSubmit={async (e) => { e.preventDefault(); await run("respond", () => api(`/chains/${detail.chain.id}/respond`, { method: "POST", body: { videoId, parentVideoId: parent } }), "Your answer is in the chain"); }}>
             <Field label="Your video">{(p) => <Select {...p} value={videoId} onChange={(e) => setVideoId(e.target.value)}>{myVideos.map((x) => <option key={x.id} value={x.id}>{(x.caption || "Untitled video").slice(0, 60)}</option>)}</Select>}</Field>
             <Field label="Answering">{(p) => <Select {...p} value={parent} onChange={(e) => setParent(e.target.value)}>{parents.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</Select>}</Field>
             <div className="sm:col-span-2"><Button type="submit" loading={busy === "respond"} disabled={!videoId} icon={<Reply className="size-4" aria-hidden />}>Add my answer</Button>

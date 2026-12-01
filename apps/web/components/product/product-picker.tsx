@@ -35,7 +35,7 @@ export function ProductPicker({ businessId, value, onChange, tone = "dark" }: { 
   }
   return (
     <div>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {items.map((p) => {
           const on = value.includes(p.id);
           const full = !on && value.length >= 5;

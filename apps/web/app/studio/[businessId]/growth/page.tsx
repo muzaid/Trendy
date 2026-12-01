@@ -23,7 +23,7 @@ export default async function GrowthPage({ params }: { params: Promise<{ busines
   return (
     <>
       {header}
-      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_1fr]">
         <Panel>
           <div className="text-center">
             <p className="text-sm font-semibold text-ink-600">Your score</p>

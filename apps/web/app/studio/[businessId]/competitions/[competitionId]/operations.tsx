@@ -105,7 +105,7 @@ export function Operations({ data }: { data: ManageData }) {
               </li>
             ))}
           </ol>
-          <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-4">
+          <dl className="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-4">
             <div><dt className="text-ink-500">Opens</dt><dd className="font-semibold">{d.startAt ? <LocalTime iso={d.startAt} /> : "—"}</dd></div>
             <div><dt className="text-ink-500">Closes</dt><dd className="font-semibold">{d.endAt ? <LocalTime iso={d.endAt} /> : "—"}</dd></div>
             <div><dt className="text-ink-500">Entries</dt><dd className="font-semibold">{data.entries?.total ?? 0} <span className="font-normal text-ink-500">({data.entries?.accepted ?? 0} accepted, {data.entries?.pending ?? 0} to review)</span></dd></div>

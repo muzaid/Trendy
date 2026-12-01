@@ -41,7 +41,7 @@ function Row({ a, reviewable }: { a: AdItem; reviewable: boolean }) {
   }
   return (
     <Panel>
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <div className="flex gap-4">
           <Link href={`/v/${a.video.id}`} target="_blank" aria-label={`Creative for ${a.name} (opens in a new tab)`} className="h-40 w-24 shrink-0 overflow-hidden rounded-xl bg-ink-100">
             {/* eslint-disable-next-line @next/next/no-img-element */}

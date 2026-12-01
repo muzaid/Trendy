@@ -156,7 +156,7 @@ export default async function BusinessProfile({ params, searchParams }: { params
               {b.viewer.isMember ? "Go live with cook-alongs, launches and Q&As." : `Tap “Get updates” to hear when ${b.name} goes live.`}
             </EmptyState>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">{[...lives.live, ...lives.upcoming, ...lives.past].map((e) => <LiveCard key={e.id} e={e} />)}</div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">{[...lives.live, ...lives.upcoming, ...lives.past].map((e) => <LiveCard key={e.id} e={e} />)}</div>
           )}
         </div>
       )}
@@ -169,7 +169,7 @@ export default async function BusinessProfile({ params, searchParams }: { params
               {b.viewer.isMember ? "Launch a challenge with ranked prizes and a reward for every eligible finisher." : `Follow ${b.name} to hear when they launch one.`}
             </EmptyState>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{comps.data.map((c) => <CompetitionCard key={c.id} c={c} />)}</div>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{comps.data.map((c) => <CompetitionCard key={c.id} c={c} />)}</div>
           )}
         </div>
       )}
@@ -185,7 +185,7 @@ export default async function BusinessProfile({ params, searchParams }: { params
       )}
 
       {tab === "about" && (
-        <div className="mt-8 grid gap-6 md:grid-cols-[1.6fr_1fr]">
+        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-[1.6fr_1fr]">
           <div className="space-y-6">
           <section className="rounded-3xl bg-white/[0.02] p-6 ring-1 ring-white/10">
             <h2 className="font-display text-lg font-semibold">About</h2>

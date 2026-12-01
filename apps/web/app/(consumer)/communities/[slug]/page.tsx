@@ -28,7 +28,7 @@ export default async function CommunityPage({ params, searchParams }: { params: 
   const postId = post && /^[0-9a-f-]{36}$/i.test(post) ? post : undefined;
   const posts = await serverApi<{ data: CommunityPost[]; nextBefore: string | null }>(`/communities/${d.community.id}/posts${postId ? `?postId=${postId}` : ""}`);
   return (
-    <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="mx-auto grid grid-cols-1 max-w-6xl gap-8 px-5 py-10 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div>
         <Link href={`/b/${d.business.slug}`} className="flex items-center gap-2 text-sm text-ink-300 hover:text-white"><Avatar name={d.business.name} src={d.business.logoUrl} size={26} square />{d.business.name}{d.business.verified && <BadgeCheck className="size-4 text-info-500" aria-label="Verified business" />}</Link>
         <h1 className="mt-3 font-display text-3xl font-bold">{d.community.name}</h1>

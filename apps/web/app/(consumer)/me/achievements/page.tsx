@@ -34,7 +34,7 @@ export default async function AchievementsPage() {
       <section aria-labelledby="earned" className="mt-8">
         <h2 id="earned" className="font-display text-xl font-semibold">Earned</h2>
         {a.achievements.length === 0 ? <p className="mt-2 text-ink-300">None yet — see what you can earn below.</p> : (
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {a.achievements.map((x) => (
               <li key={x.id} className={clsx("rounded-2xl p-4 ring-1", x.state === "active" ? "bg-volt-400/[0.06] ring-volt-400/25" : "bg-white/[0.02] ring-white/10")}>
                 <p className="flex items-center justify-between gap-2 font-semibold">{x.label}<span className="text-xs font-semibold text-ink-400">{x.points} pts</span></p>
@@ -53,7 +53,7 @@ export default async function AchievementsPage() {
 
       <section aria-labelledby="avail" className="mt-8">
         <h2 id="avail" className="font-display text-xl font-semibold">Still to earn</h2>
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {a.available.map((x) => (
             <li key={x.code} className="rounded-2xl bg-white/[0.02] p-4 ring-1 ring-white/10">
               <p className="flex items-center justify-between gap-2 font-semibold text-ink-200"><span className="flex items-center gap-2"><Lock className="size-4 text-ink-400" aria-hidden />{x.label}</span><span className="text-xs text-ink-400">{x.points} pts</span></p>

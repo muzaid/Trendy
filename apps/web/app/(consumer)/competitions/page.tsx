@@ -31,7 +31,7 @@ export default async function CompetitionsHub({ searchParams }: { searchParams: 
           <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">Compete. Win. Get rewarded either way.</h1>
           <p className="mt-2 max-w-2xl text-ink-300">Every competition shows its full rules, prizes and who&apos;s eligible before you enter. Many reward every eligible finisher — the cap is always shown up front.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <ButtonLink href="/winners" variant="gold" size="sm" icon={<Trophy className="size-4" aria-hidden />}>Winners Center</ButtonLink>
           <ButtonLink href="/champions" variant="secondary" size="sm" icon={<Crown className="size-4" aria-hidden />}>Champions</ButtonLink>
           {me && <ButtonLink href="/me/entries" variant="secondary" size="sm">My entries</ButtonLink>}
@@ -58,7 +58,7 @@ export default async function CompetitionsHub({ searchParams }: { searchParams: 
           Follow businesses you like to hear when they launch one.
         </EmptyState>
       ) : (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{data.map((c) => <CompetitionCard key={c.id} c={c} />)}</div>
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">{data.map((c) => <CompetitionCard key={c.id} c={c} />)}</div>
       )}
     </div>
   );

@@ -61,7 +61,7 @@ export default async function CreatorHub({ searchParams }: { searchParams: Promi
               <p className="text-sm text-ink-300"><Link href={`/b/${b.business!.slug}`} className="underline-offset-2 hover:underline">{b.business!.name}</Link>{b.business!.verified && " · verified"} · apply by {new Date(b.applyBy).toLocaleDateString("en", { day: "numeric", month: "short" })}</p>
               <h2 id={`b-${b.id}`} className="mt-1 font-display text-xl font-semibold">{b.title}</h2>
               <p className="mt-2 text-sm text-ink-200">{b.description}</p>
-              <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+              <dl className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
                 <div><dt className="text-ink-400">Fee</dt><dd>{formatMoney(b.feeMinMinor, b.currency)} – {formatMoney(b.feeMaxMinor, b.currency)}</dd></div>
                 <div><dt className="text-ink-400">Deliverables</dt><dd>{b.deliverables}</dd></div>
                 <div><dt className="text-ink-400">Usage rights</dt><dd>{b.usageRights}</dd></div>

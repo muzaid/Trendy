@@ -5,7 +5,7 @@ import { LanguagePicker } from "@/components/i18n/language-settings";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="grid grid-cols-1 min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <aside className="relative hidden overflow-hidden bg-ink-900 lg:sticky lg:top-0 lg:block lg:h-dvh">
         <div className="bg-grid absolute inset-0 opacity-60" aria-hidden />
         <div className="absolute -top-32 -start-32 size-[520px] rounded-full bg-volt-400/15 blur-3xl" aria-hidden />

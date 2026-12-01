@@ -137,14 +137,14 @@ export function CampaignBuilder({ businessId, businessName, data, videos }: { bu
         </ol>
       </nav>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_320px]">
         <Panel title={STEPS[step]}>
           {step === 0 && (
             <div className="space-y-4">
               <Field tone="light" label="Campaign name" error={err("name")} hint="Only your team sees this.">{(p) => <Input {...p} tone="light" value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-ink-800">What do you want from this campaign? {err("objective") && <span className="text-danger-600">— {err("objective")}</span>}</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {data.goals.map((g) => (
                     <label key={g.key} className={clsx("flex gap-3 rounded-2xl p-3 ring-1", !g.available ? "cursor-not-allowed bg-ink-50 ring-ink-100" : f.objective === g.key ? "cursor-pointer bg-ink-950 text-white ring-ink-950" : "cursor-pointer bg-white ring-ink-200 hover:bg-ink-50")}>
                       <input type="radio" name="goal" className="mt-1" checked={f.objective === g.key} disabled={!g.available}
@@ -175,7 +175,7 @@ export function CampaignBuilder({ businessId, businessName, data, videos }: { bu
                   ))}
                 </div>
               </fieldset>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field tone="light" label="Format" error={err("format")}>{(p) => (
                   <Select {...p} tone="light" value={f.format} onChange={(e) => setF({ ...f, format: e.target.value as AdFormat })}>
                     {(["video", "product_video"] as const).map((x) => <option key={x} value={x} disabled={x === "product_video" && !data.products.length}>{AD_FORMAT_LABEL[x]}</option>)}
@@ -229,7 +229,7 @@ export function CampaignBuilder({ businessId, businessName, data, videos }: { bu
                 <Field tone="light" label="Currency" error={err("currency")}>{(p) => <Select {...p} tone="light" value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>{Object.keys(data.cpm).map((c) => <option key={c}>{c}</option>)}</Select>}</Field>
               </div>
               <p className="text-sm text-ink-600">Price in this version: a fixed {formatMoney(cpm, f.currency)} per 1,000 impressions. The budget is spread evenly over the days the campaign can run.</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field tone="light" label="Starts" error={err("startAt")}>{(p) => <Input {...p} tone="light" type="datetime-local" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} />}</Field>
                 <Field tone="light" label="Ends" error={err("endAt")}>{(p) => <Input {...p} tone="light" type="datetime-local" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} />}</Field>
               </div>
@@ -246,7 +246,7 @@ export function CampaignBuilder({ businessId, businessName, data, videos }: { bu
                       })}
                     </div>
                   </fieldset>
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <Field tone="light" label="From">{(p) => <Select {...p} tone="light" value={String(f.startHour)} onChange={(e) => setF({ ...f, startHour: Number(e.target.value) })}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hourLabel(h)}</option>)}</Select>}</Field>
                     <Field tone="light" label="Until" error={err("schedule.endHour")}>{(p) => <Select {...p} tone="light" value={String(f.endHour)} onChange={(e) => setF({ ...f, endHour: Number(e.target.value) })}>{Array.from({ length: 24 }, (_, h) => h + 1).map((h) => <option key={h} value={h}>{h === 24 ? "24:00" : hourLabel(h)}</option>)}</Select>}</Field>
                     <Field tone="light" label="Time zone">{(p) => <Select {...p} tone="light" value={f.timeZone} onChange={(e) => setF({ ...f, timeZone: e.target.value })}>{zones().map((z) => <option key={z}>{z}</option>)}</Select>}</Field>
@@ -263,7 +263,7 @@ export function CampaignBuilder({ businessId, businessName, data, videos }: { bu
 
           {step === 4 && (
             <div className="space-y-5">
-              <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                 {[
                   ["Name", f.name], ["Goal", goal.label], ["Format", AD_FORMAT_LABEL[f.format]], ["Button", ctaLabel],
                   ["Leads to", goal.destination === "product" ? product?.title ?? "—" : goal.destination === "competition" ? competition?.title ?? "—" : `${businessName} on VYBE`],
@@ -283,7 +283,7 @@ export function CampaignBuilder({ businessId, businessName, data, videos }: { bu
                 </div>
                 {estimate ? (
                   <div className="mt-3 space-y-2 text-sm">
-                    <dl className="grid gap-3 sm:grid-cols-3">
+                    <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                       <div><dt className="text-ink-500">Impressions your budget buys</dt><dd className="font-semibold text-ink-900 tabular-nums">up to {estimate.impressionsMax.toLocaleString("en")}</dd></div>
                       <div><dt className="text-ink-500">People who match today</dt><dd className="font-semibold text-ink-900">{estimate.audience}</dd></div>
                       <div><dt className="text-ink-500">Days it can run</dt><dd className="font-semibold text-ink-900 tabular-nums">{estimate.activeDays}</dd></div>

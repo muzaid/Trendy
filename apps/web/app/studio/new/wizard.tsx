@@ -72,7 +72,7 @@ export function OnboardingWizard({ categories, countries, defaultCountry }: { ca
   const country = countries.find((c) => c.code === v.country);
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div>
         <p className="text-sm font-semibold text-ink-500">Business onboarding</p>
         <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Set up your business on VYBE</h1>
@@ -105,7 +105,7 @@ export function OnboardingWizard({ categories, countries, defaultCountry }: { ca
                   </div>
                 )}
               </Field>
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Field tone="light" label="Category" error={errors.categorySlug} hint={category?.restricted ? "Restricted category — requires verification before promotion." : undefined}>
                   {(p) => (
                     <Select tone="light" {...p} value={v.categorySlug} onChange={(e) => set("categorySlug", e.target.value)} invalid={!!errors.categorySlug}>
@@ -134,7 +134,7 @@ export function OnboardingWizard({ categories, countries, defaultCountry }: { ca
               <Field tone="light" label="About your business" optional error={errors.description}>
                 {(p) => <Textarea tone="light" {...p} maxLength={2000} value={v.description} onChange={(e) => set("description", e.target.value)} placeholder="What you make, who it's for, and what followers can expect." />}
               </Field>
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Field tone="light" label="Website" optional error={errors.websiteUrl}>
                   {(p) => <Input tone="light" {...p} type="url" value={v.websiteUrl} onChange={(e) => set("websiteUrl", e.target.value)} invalid={!!errors.websiteUrl} placeholder="https://" />}
                 </Field>

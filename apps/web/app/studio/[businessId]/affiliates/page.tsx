@@ -28,7 +28,7 @@ export default async function AffiliatesPage({ params }: { params: Promise<{ bus
     <>
       {header}
       <Alert kind="info" className="mb-6">Commission is recorded when your site reports a sale, held for your returns window, then confirmed. Payouts don&apos;t run through VYBE yet — you pay creators directly.</Alert>
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Panel title="Offers">
           {r.offers.length === 0 ? <p className="text-sm text-ink-600">No offers yet.</p> : (
             <ul className="divide-y divide-ink-100 text-sm">
@@ -60,7 +60,7 @@ export default async function AffiliatesPage({ params }: { params: Promise<{ bus
             <PostbackKey businessId={businessId} current={r.postbackKey} canManage={r.canManageKey} />
             <div className="mt-4 space-y-2 text-sm text-ink-700">
               <p>When someone buys through a creator&apos;s link, your checkout URL receives <code className="rounded bg-ink-100 px-1">vybe_aff</code> (the code) and <code className="rounded bg-ink-100 px-1">vybe_click</code> (click time). Save them with the order, then send:</p>
-              <pre className="overflow-x-auto rounded-2xl bg-ink-950 p-4 text-xs text-ink-100">{`POST /api/v1/affiliate/postback
+              <pre tabIndex={0} aria-label="Example postback request" className="overflow-x-auto rounded-2xl bg-ink-950 p-4 text-xs text-ink-100">{`POST /api/v1/affiliate/postback
 Content-Type: application/json
 X-Vybe-Business: ${businessId}
 X-Vybe-Signature: hex(HMAC-SHA256(secret, raw body))

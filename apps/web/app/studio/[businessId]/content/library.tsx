@@ -102,7 +102,7 @@ export function ContentLibrary({ businessId, items, canManage }: { businessId: s
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["Views · 28 days", compact(totals.views), "Qualified views (≥2s watched)"],
           ["Avg. watch time", `${(avgWatch / 1000).toFixed(1)}s`, "Per qualified view, 28 days"],

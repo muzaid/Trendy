@@ -53,7 +53,7 @@ function Item({ i, closed }: { i: QueueItem; closed: boolean }) {
   const urgent = i.priority >= 70;
   return (
     <Panel>
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge tone={urgent ? "danger" : "warning"}>Priority {i.priority}</Badge>

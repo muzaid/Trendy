@@ -38,7 +38,7 @@ export default async function ContactPage({ params }: { params: Promise<{ busine
     <>
       <Link href={`/studio/${businessId}/customers`} className="mb-4 inline-flex items-center gap-1.5 text-sm text-ink-600 hover:text-ink-950"><ArrowLeft className="size-4" aria-hidden />All customers</Link>
       <PageHeader title={c.name} description={c.vybeUser ? `@${c.handle} on VYBE · contact details stay private to them` : [c.email, c.phone].filter(Boolean).join(" · ")} />
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <Panel title="Activity with your business">
             {d.activity.length === 0 ? <p className="text-sm text-ink-600">{c.vybeUser ? "No messages, bookings or cases yet." : "Manual lead — no VYBE activity."}</p> : (

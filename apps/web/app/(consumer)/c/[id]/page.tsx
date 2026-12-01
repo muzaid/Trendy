@@ -62,7 +62,7 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
           )}
           <div className="absolute inset-0 bg-gradient-to-b from-ink-950/30 via-ink-950/70 to-ink-950" />
         </div>
-        <div className="relative mx-auto grid max-w-6xl gap-8 px-5 pt-10 pb-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-end">
+        <div className="relative mx-auto grid grid-cols-1 max-w-6xl gap-8 px-5 pt-10 pb-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-end">
           <div>
             {detail.preview && <Alert kind="warning" title="Team preview" className="mb-5">This competition isn&apos;t public yet ({STATUS_LABEL[c.status]}).</Alert>}
             <Link href={`/b/${c.business.slug}`} className="inline-flex items-center gap-2 text-sm text-ink-200 hover:text-white">
@@ -81,14 +81,14 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-12">
           {c.status === "cancelled" && <Alert kind="danger" title="This competition was cancelled">{c.cancelReason}</Alert>}
 
           {results?.finalized && (
             <section aria-labelledby="res">
               <h2 id="res" className="mb-4 flex items-center gap-2 font-display text-2xl font-bold"><Trophy className="size-6 text-gold-400" aria-hidden />Winners</h2>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 {results.winners.map((w) => (
                   <div key={w.prize.id} className="overflow-hidden rounded-2xl bg-white/[0.03] ring-1 ring-white/10">
                     {w.video ? <VideoTile video={w.video} showAuthor={false} className="rounded-none ring-0" /> : <div className="grid aspect-[9/16] place-items-center bg-gradient-to-b from-gold-400/20 to-transparent"><Trophy className="size-10 text-gold-400" aria-hidden /></div>}

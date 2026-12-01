@@ -61,7 +61,7 @@ export function StudioInbox({ businessId, view, list, thread, savedReplies, meId
 
   return (
     <div className="space-y-6">
-      <section aria-label="Inbox health" className="grid gap-4 sm:grid-cols-3">
+      <section aria-label="Inbox health" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Stat icon={<MessageSquareReply className="size-4" aria-hidden />} label="Waiting for a first reply" value={String(list.metrics.awaitingReply)} warn={list.metrics.awaitingReply > 0} />
         <Stat icon={<Timer className="size-4" aria-hidden />} label="Median first response (30 days)" value={fmtMinutes(list.metrics.medianFirstResponseMinutes)} hint={list.metrics.medianFirstResponseMinutes == null ? "Shown after 3 answered conversations" : `${list.metrics.answered30d} answered`} />
         <Stat icon={<AlertOctagon className="size-4" aria-hidden />} label="Escalated" value={String(list.counts.escalated ?? 0)} />
@@ -80,7 +80,7 @@ export function StudioInbox({ businessId, view, list, thread, savedReplies, meId
         <Button size="sm" variant="outline-light" className="ms-auto" onClick={() => setManageReplies(true)}>Saved replies ({replies.length})</Button>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[320px_1fr]">
         <Panel className="!p-0 overflow-hidden">
           {list.data.length === 0 ? (
             <EmptyState className="m-4" icon={<CheckCircle2 className="size-6" aria-hidden />} title="Nothing here">{view === "requests" ? "No new conversations." : "No conversations in this view."}</EmptyState>

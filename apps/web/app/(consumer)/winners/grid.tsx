@@ -36,7 +36,7 @@ export function WinnerGrid({ initial, nextCursor, query }: { initial: WinnerCard
   }
   return (
     <>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((w) => <Card key={w.id} w={w} />)}
       </ul>
       {cursor && <div className="mt-6 flex justify-center"><Button variant="secondary" loading={busy} onClick={more}>Show more winners</Button></div>}

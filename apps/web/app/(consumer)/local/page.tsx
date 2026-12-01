@@ -57,7 +57,7 @@ export default async function LocalPage({ searchParams }: { searchParams: Promis
         <>
           <section aria-labelledby="loc-biz" className="mt-8">
             <h2 id="loc-biz" className="mb-3 font-display text-xl font-semibold">Businesses</h2>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {d.businesses.map((b) => (
                 <li key={b.id}>
                   <Link href={`/b/${b.slug}`} className="flex items-center gap-3 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10 hover:bg-white/[0.06]">
@@ -74,7 +74,7 @@ export default async function LocalPage({ searchParams }: { searchParams: Promis
           {(d.events.length > 0 || d.competitions.length > 0) && (
             <section aria-labelledby="loc-events" className="mt-10">
               <h2 id="loc-events" className="mb-3 font-display text-xl font-semibold">Happening nearby</h2>
-              <ul className="grid gap-3 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {d.events.map((e) => <li key={e.id}><Link href={`/live/${e.id}`} className="flex items-center gap-3 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10 hover:bg-white/[0.06]"><Radio className="size-5 text-danger-500" aria-hidden /><span><span className="block font-semibold">{e.title}</span><span className="text-xs text-ink-300">{e.business} · {e.status === "live" ? "Live now" : new Date(e.scheduledAt).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" })}</span></span></Link></li>)}
                 {d.competitions.map((c) => <li key={c.id}><Link href={`/c/${c.id}`} className="flex items-center gap-3 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10 hover:bg-white/[0.06]"><Trophy className="size-5 text-gold-400" aria-hidden /><span><span className="block font-semibold">{c.title}</span><span className="text-xs text-ink-300">{c.business} · open now</span></span></Link></li>)}
               </ul>

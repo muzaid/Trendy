@@ -18,14 +18,14 @@ export default async function LivePage() {
       ) : (
         <>
           <h2 className="mt-8 font-display text-xl font-semibold">Live now</h2>
-          {r.live.length ? <div className="mt-3 grid gap-4 sm:grid-cols-2">{r.live.map((e) => <LiveCard key={e.id} e={e} />)}</div> : <p className="mt-2 text-sm text-ink-400">Nobody&apos;s live right now.</p>}
+          {r.live.length ? <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">{r.live.map((e) => <LiveCard key={e.id} e={e} />)}</div> : <p className="mt-2 text-sm text-ink-400">Nobody&apos;s live right now.</p>}
           <h2 className="mt-10 font-display text-xl font-semibold">Coming up</h2>
-          {r.upcoming.length ? <div className="mt-3 grid gap-4 sm:grid-cols-2">{r.upcoming.map((e) => <LiveCard key={e.id} e={e} />)}</div> : <p className="mt-2 text-sm text-ink-400">No events scheduled yet.</p>}
+          {r.upcoming.length ? <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">{r.upcoming.map((e) => <LiveCard key={e.id} e={e} />)}</div> : <p className="mt-2 text-sm text-ink-400">No events scheduled yet.</p>}
           {(r.replays?.length ?? 0) > 0 && (
             <>
               <h2 className="mt-10 font-display text-xl font-semibold">Replays</h2>
               <p className="mt-1 text-sm text-ink-400">Recent lives, kept for 30 days when the business allows it.</p>
-              <div className="mt-3 grid gap-4 sm:grid-cols-2">{r.replays!.map((e) => <LiveCard key={e.id} e={e} replay />)}</div>
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">{r.replays!.map((e) => <LiveCard key={e.id} e={e} replay />)}</div>
             </>
           )}
         </>

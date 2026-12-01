@@ -95,7 +95,7 @@ export function SignupForm({ categories, countries, next }: { categories: Catego
 
         <fieldset className="space-y-5">
           <legend className="mb-4 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase">Where you are</legend>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div id="f-country"><Field label="Country" error={errors.country}>
               {(p) => (
                 <Select {...p} value={v.country} onChange={(e) => set("country", e.target.value)} invalid={!!errors.country}>

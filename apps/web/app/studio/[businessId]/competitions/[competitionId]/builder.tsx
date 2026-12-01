@@ -172,7 +172,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
   );
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[200px_minmax(0,1fr)_300px]">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[200px_minmax(0,1fr)_300px]">
       {/* steps */}
       <nav aria-label="Builder steps" className="xl:sticky xl:top-8 xl:self-start">
         <ol className="flex gap-1 overflow-x-auto xl:flex-col">
@@ -203,11 +203,11 @@ export function Builder({ businessId, businessName, data }: { businessId: string
               <Field tone="light" label="Title" error={err("title")}>{(p) => <Input tone="light" {...p} value={d.title} maxLength={100} onChange={(e) => update({ title: e.target.value })} />}</Field>
               <Field tone="light" label="Tagline" optional hint={`${d.tagline.length}/140 · shown on cards`}>{(p) => <Input tone="light" {...p} value={d.tagline} maxLength={140} onChange={(e) => update({ tagline: e.target.value })} />}</Field>
               <Field tone="light" label="Description" error={err("description")} hint="What should entrants do, and why should they care?">{(p) => <Textarea tone="light" {...p} value={d.description} maxLength={5000} onChange={(e) => update({ description: e.target.value })} className="min-h-32" />}</Field>
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Field tone="light" label="Format">{(p) => <Select tone="light" {...p} value={d.format} onChange={(e) => update({ format: e.target.value as CompetitionDraft["format"] })}>{Object.entries(FORMAT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>}</Field>
                 <Field tone="light" label="Currency for prize values">{(p) => <Select tone="light" {...p} value={d.currency} onChange={(e) => update({ currency: e.target.value as CompetitionDraft["currency"] })}>{SUPPORTED_CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field>
               </div>
-              <div className="grid gap-5 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                 <Field tone="light" label="Entries open" error={err("startAt")}>{(p) => <Input tone="light" {...p} type="datetime-local" className="px-3 text-sm" value={toLocal(d.startAt)} onChange={(e) => update({ startAt: fromLocal(e.target.value) })} />}</Field>
                 <Field tone="light" label="Entries close" error={err("endAt")}>{(p) => <Input tone="light" {...p} type="datetime-local" className="px-3 text-sm" value={toLocal(d.endAt)} onChange={(e) => update({ endAt: fromLocal(e.target.value) })} />}</Field>
                 <Field tone="light" label="Results by" error={err("resultsBy")}>{(p) => <Input tone="light" {...p} type="datetime-local" className="px-3 text-sm" value={toLocal(d.resultsBy)} onChange={(e) => update({ resultsBy: fromLocal(e.target.value) })} />}</Field>
@@ -245,7 +245,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
                 </div>
                 {issuesFor("eligibility.countries").map((i) => <p key={i.message} className="mt-2 text-[13px] text-danger-500">{i.message}</p>)}
               </fieldset>
-              <div className="grid gap-5 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                 <Field tone="light" label="Minimum age" error={err("eligibility.minAge")}>{(p) => <Input tone="light" {...p} type="number" min={13} max={99} value={d.eligibility.minAge} onChange={(e) => upElig({ minAge: Number(e.target.value) })} />}</Field>
                 <Field tone="light" label="Maximum age" optional error={err("eligibility.maxAge")}>{(p) => <Input tone="light" {...p} type="number" min={13} max={120} value={d.eligibility.maxAge ?? ""} onChange={(e) => upElig({ maxAge: e.target.value ? Number(e.target.value) : null })} />}</Field>
                 <Field tone="light" label="Account at least (days old)" hint="Discourages throwaway accounts">{(p) => <Input tone="light" {...p} type="number" min={0} max={365} value={d.eligibility.minAccountAgeDays} onChange={(e) => upElig({ minAccountAgeDays: Number(e.target.value) })} />}</Field>
@@ -262,7 +262,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
           <Panel title="How to enter">
             <div className="space-y-5">
               <Field tone="light" label="Instructions for entrants" error={err("entryRules.instructions")}>{(p) => <Textarea tone="light" {...p} value={d.entryRules.instructions} maxLength={2000} onChange={(e) => upEntry({ instructions: e.target.value })} />}</Field>
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <Field tone="light" label="Required hashtag" optional error={err("entryRules.requiredHashtag")} hint="Without the #">
                   {(p) => <Input tone="light" {...p} value={d.entryRules.requiredHashtag ?? ""} onChange={(e) => upEntry({ requiredHashtag: e.target.value.replace(/^#/, "").toLowerCase() || null })} placeholder="spicechallenge" />}
                 </Field>
@@ -285,7 +285,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
         {step === 3 && (
           <Panel title="Judging">
             <div className="space-y-5">
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {JUDGING_METHODS.map((k) => (
                   <button key={k} type="button" aria-pressed={d.judgingMethod === k} onClick={() => update({ judgingMethod: k, engagementMetric: k === "engagement" ? d.engagementMetric ?? "likes" : null })}
                     className={clsx("rounded-2xl p-4 text-start ring-1", d.judgingMethod === k ? "bg-ink-50 ring-ink-900" : "ring-ink-200 hover:ring-ink-400")}>
@@ -320,7 +320,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
               {d.judgingMethod === "hybrid" && (
                 <fieldset className="rounded-2xl p-4 ring-1 ring-ink-200">
                   <legend className="px-1 text-sm font-semibold text-ink-900">Weights</legend>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Field tone="light" label="Jury %">{(p) => <Input tone="light" {...p} type="number" min={50} max={100} value={d.judgingConfig.weights.jury} onChange={(e) => setCfg({ weights: { jury: Number(e.target.value), votes: 100 - Number(e.target.value) } })} />}</Field>
                     <Field tone="light" label="Public vote %">{(p) => <Input tone="light" {...p} type="number" min={0} max={50} value={d.judgingConfig.weights.votes} onChange={(e) => setCfg({ weights: { votes: Number(e.target.value), jury: 100 - Number(e.target.value) } })} />}</Field>
                   </div>
@@ -331,7 +331,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
               {VOTE_METHODS.includes(d.judgingMethod) && (
                 <fieldset className="rounded-2xl p-4 ring-1 ring-ink-200">
                   <legend className="px-1 text-sm font-semibold text-ink-900">Voting rules</legend>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Field tone="light" label="Votes per person per day">{(p) => <Input tone="light" {...p} type="number" min={1} max={50} value={d.judgingConfig.voting.dailyCap} onChange={(e) => setCfg({ voting: { ...d.judgingConfig.voting, dailyCap: Number(e.target.value) } })} />}</Field>
                     <Field tone="light" label="Minimum account age (days)">{(p) => <Input tone="light" {...p} type="number" min={1} max={365} value={d.judgingConfig.voting.minAccountAgeDays} onChange={(e) => setCfg({ voting: { ...d.judgingConfig.voting, minAccountAgeDays: Number(e.target.value) } })} />}</Field>
                   </div>
@@ -341,7 +341,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
               {d.judgingMethod === "objective" && (
                 <fieldset className="space-y-3 rounded-2xl p-4 ring-1 ring-ink-200">
                   <legend className="px-1 text-sm font-semibold text-ink-900">Measured result</legend>
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <Field tone="light" label="What's measured" error={issuesFor("judgingConfig.objective.metricLabel")[0]?.message}>{(p) => <Input tone="light" {...p} value={d.judgingConfig.objective.metricLabel} maxLength={60} placeholder="Fastest 5 km" onChange={(e) => setCfg({ objective: { ...d.judgingConfig.objective, metricLabel: e.target.value } })} />}</Field>
                     <Field tone="light" label="Unit" optional>{(p) => <Input tone="light" {...p} value={d.judgingConfig.objective.unit} maxLength={20} placeholder="minutes" onChange={(e) => setCfg({ objective: { ...d.judgingConfig.objective, unit: e.target.value } })} />}</Field>
                     <Field tone="light" label="Winner">{(p) => <Select tone="light" {...p} value={d.judgingConfig.objective.direction} onChange={(e) => setCfg({ objective: { ...d.judgingConfig.objective, direction: e.target.value as "higher" | "lower" } })}><option value="higher">Highest value</option><option value="lower">Lowest value</option></Select>}</Field>
@@ -371,7 +371,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
                       {p.kind === "award" && <input aria-label="Award name" value={p.awardName ?? ""} onChange={(e) => upPrize(i, { awardName: e.target.value })} placeholder="Best storytelling" className={controlClass("light", !!err(`prizes.${i}.awardName`), "h-10 flex-1 text-sm")} />}
                       <button onClick={() => update({ prizes: d.prizes.filter((_, j) => j !== i) })} className="ms-auto grid size-10 place-items-center rounded-full text-ink-500 hover:bg-white hover:text-danger-500" aria-label="Remove prize"><Trash2 className="size-4" /></button>
                     </div>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Field tone="light" label="Prize" error={err(`prizes.${i}.title`)}>{(f) => <Input tone="light" {...f} value={p.title} onChange={(e) => upPrize(i, { title: e.target.value })} placeholder="Chef's table for four" />}</Field>
                       <Field tone="light" label="Type">{(f) => <Select tone="light" {...f} value={p.prizeType} onChange={(e) => upPrize(i, { prizeType: e.target.value as PrizeInput["prizeType"], fulfillmentMethod: e.target.value === "cash" ? "payout" : e.target.value === "physical" ? "shipping" : p.fulfillmentMethod })}>{PRIZE_TYPES.map((t) => <option key={t} value={t}>{PRIZE_TYPE_LABELS[t]}</option>)}</Select>}</Field>
                       <Field tone="light" label="What exactly do they get?" error={err(`prizes.${i}.description`)} className="sm:col-span-2">{(f) => <Input tone="light" {...f} value={p.description} onChange={(e) => upPrize(i, { description: e.target.value })} />}</Field>
@@ -403,7 +403,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
               const r = d.participantReward;
               const set = (patch: Partial<typeof r>) => update({ participantReward: { ...r, ...patch } });
               return (
-                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field tone="light" label="Reward" error={err("participantReward.title")}>{(f) => <Input tone="light" {...f} value={r.title} onChange={(e) => set({ title: e.target.value })} placeholder="Dessert voucher" />}</Field>
                   <Field tone="light" label="Type">{(f) => <Select tone="light" {...f} value={r.rewardType} onChange={(e) => set({ rewardType: e.target.value as typeof r.rewardType })}><option value="voucher">Voucher / discount</option><option value="digital">Digital item</option><option value="physical">Physical item</option><option value="store_credit">Store credit</option></Select>}</Field>
                   <Field tone="light" label="Exactly how to qualify" className="sm:col-span-2" error={err("participantReward.completionCriteria")}>{(f) => <Input tone="light" {...f} value={r.completionCriteria} onChange={(e) => set({ completionCriteria: e.target.value })} />}</Field>

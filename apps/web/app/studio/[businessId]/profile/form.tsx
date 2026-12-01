@@ -55,12 +55,12 @@ export function BusinessProfileForm({ ws, categories }: { ws: Workspace; categor
   }
 
   return (
-    <form onSubmit={save} noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <form onSubmit={save} noValidate className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-6">
         <Panel title="Identity">
           <div className="space-y-5">
             <Field tone="light" label="Business name" error={errors.name}>{(p) => <Input tone="light" {...p} value={v.name} onChange={set("name")} invalid={!!errors.name} />}</Field>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field tone="light" label="Category" error={errors.categorySlug}>
                 {(p) => (
                   <Select tone="light" {...p} value={v.categorySlug} onChange={set("categorySlug")}>
@@ -75,7 +75,7 @@ export function BusinessProfileForm({ ws, categories }: { ws: Workspace; categor
           </div>
         </Panel>
         <Panel title="Contact & links">
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field tone="light" label="Website" optional error={errors.websiteUrl}>{(p) => <Input tone="light" {...p} type="url" value={v.websiteUrl} onChange={set("websiteUrl")} invalid={!!errors.websiteUrl} placeholder="https://" />}</Field>
             <Field tone="light" label="Customer contact email" optional error={errors.contactEmail} hint="Private to your team.">{(p) => <Input tone="light" {...p} type="email" value={v.contactEmail} onChange={set("contactEmail")} invalid={!!errors.contactEmail} />}</Field>
             <Field tone="light" label="City" optional error={errors.city} hint="Shown on your profile and used for local discovery. Your exact address isn't needed.">{(p) => <Select tone="light" {...p} value={v.city} onChange={set("city")}><option value="">Not shown</option>{CITIES.filter((c) => c.country === b.country).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>}</Field>
@@ -83,7 +83,7 @@ export function BusinessProfileForm({ ws, categories }: { ws: Workspace; categor
         </Panel>
         <Panel title="Brand images">
           <p className="mb-5 text-sm text-ink-500">Paste hosted image URLs for now — direct uploads with resizing arrive with the media service in Milestone 2.</p>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field tone="light" label="Logo URL" optional error={errors.logoUrl}>{(p) => <Input tone="light" {...p} type="url" value={v.logoUrl} onChange={set("logoUrl")} invalid={!!errors.logoUrl} placeholder="https://" />}</Field>
             <Field tone="light" label="Cover image URL" optional error={errors.coverUrl}>{(p) => <Input tone="light" {...p} type="url" value={v.coverUrl} onChange={set("coverUrl")} invalid={!!errors.coverUrl} placeholder="https://" />}</Field>
           </div>

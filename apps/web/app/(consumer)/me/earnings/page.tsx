@@ -19,7 +19,7 @@ export default async function EarningsPage() {
     <div className="mx-auto max-w-4xl px-5 py-10">
       <h1 className="flex items-center gap-2 font-display text-3xl font-bold"><Wallet className="size-7 text-volt-400" aria-hidden />Earnings</h1>
       <Alert kind="info" className="mt-4" title="Payouts aren't available yet">{e.payouts.note}</Alert>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {e.categories.map((c) => (
           <section key={c.key} aria-labelledby={`cat-${c.key}`} className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
             <h2 id={`cat-${c.key}`} className="font-semibold">{c.label}</h2>

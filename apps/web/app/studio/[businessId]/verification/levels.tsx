@@ -35,7 +35,7 @@ const STATUS: Record<LevelState["status"], { label: string; cls: string }> = {
 
 export function VerificationLevels({ businessId, levels, contactEmail, canManage }: { businessId: string; levels: LevelState[]; contactEmail: string | null; canManage: boolean }) {
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       {levels.map((l) => <LevelCard key={l.level} businessId={businessId} l={l} contactEmail={contactEmail} canManage={canManage} />)}
     </div>
   );
@@ -146,7 +146,7 @@ function RequestForm({ businessId, l, contactEmail, renew }: { businessId: strin
       {l.level === "registration" && (
         <>
           <Field tone="light" label="Registered legal name" error={errors.legalName}>{(p) => <Input {...p} tone="light" value={f.legalName} onChange={set("legalName")} />}</Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field tone="light" label="Registration number" error={errors.registrationNumber}>{(p) => <Input {...p} tone="light" value={f.registrationNumber} onChange={set("registrationNumber")} />}</Field>
             <Field tone="light" label="Country of registration" error={errors.registrationCountry}>{(p) => (
               <Select {...p} tone="light" value={f.registrationCountry} onChange={set("registrationCountry")}>

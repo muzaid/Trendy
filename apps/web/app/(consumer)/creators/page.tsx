@@ -37,7 +37,7 @@ export default async function CreatorsPage({ searchParams }: { searchParams: Pro
         <button type="submit" className="h-10 rounded-full bg-white/10 px-4 text-sm font-semibold hover:bg-white/15">Search</button>
       </form>
       {r.data.length === 0 ? <EmptyState tone="dark" className="mt-8" title="No creators found">Try another category.</EmptyState> : (
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {r.data.map((c) => (
             <li key={c.handle}>
               <Link href={`/creators/${c.handle}`} className="block h-full rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10 hover:bg-white/[0.06]">

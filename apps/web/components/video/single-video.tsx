@@ -15,7 +15,7 @@ export function SingleVideo({ video }: { video: VideoDto }) {
   const v = { ...video, viewer: { ...video.viewer, followingBusiness: following }, counts: { ...video.counts, comments: video.counts.comments + commentDelta } };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
       <div className="h-[calc(100dvh-4rem-4.5rem)] md:h-[calc(100dvh-7rem)]">
         <VideoSlide
           video={v}

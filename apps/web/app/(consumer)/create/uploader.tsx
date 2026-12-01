@@ -146,7 +146,7 @@ export function Uploader({ identities, initialIdentity, competition = null }: { 
   const locked = phase.kind !== "idle" && phase.kind !== "error";
 
   return (
-    <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
       {competition && (
         <div className="rounded-2xl bg-gold-400/10 p-4 text-sm text-ink-100 ring-1 ring-gold-500/30 lg:col-span-2">
           Posting an entry for <strong>{competition.title}</strong>. After it&apos;s posted you&apos;ll confirm your entry.
@@ -225,7 +225,7 @@ export function Uploader({ identities, initialIdentity, competition = null }: { 
           <Field label="Accessibility description" optional hint="Describes the video for people using screen readers.">
             {(p) => <Input {...p} maxLength={500} value={altText} onChange={(e) => setAltText(e.target.value)} placeholder="e.g. Chef pulls a flatbread from a wood oven" />}
           </Field>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field label="Who can watch">
               {(p) => (
                 <Select {...p} value={visibility} onChange={(e) => setVisibility(e.target.value as typeof visibility)}>

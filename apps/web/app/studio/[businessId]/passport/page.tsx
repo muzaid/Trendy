@@ -30,7 +30,7 @@ export default async function PassportPage({ params }: { params: Promise<{ busin
         description="Your Business Passport is the trust page customers see on your profile: verification, reviews, competitions, milestones and your loyalty program. Choose what's shown."
         actions={<Link href={`/b/${ws.business.slug}?tab=about`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-700 underline-offset-2 hover:underline">View public page <ExternalLink className="size-4" aria-hidden /></Link>}
       />
-      <div className="grid gap-6 xl:grid-cols-[380px_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[380px_1fr]">
         <div className="space-y-6">
           <Panel title="Sections">
             <SectionToggles businessId={businessId} hidden={passport.hidden ?? []} canEdit={canEdit}

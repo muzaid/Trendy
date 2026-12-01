@@ -125,6 +125,9 @@ The audit is now **automated and runs in CI**, so new pages can't regress silent
 | Studio → Inbox: the view switcher used `role="tablist"` with links and a button inside (invalid ARIA) | Navigation with `aria-current="page"`, since each view is its own URL; the Saved replies button sits outside it |
 | Discover on a phone: business cards were 19 px too wide (long names didn't truncate in a grid with auto-sized columns) | `grid-cols-1` with `min-w-0` items |
 | Studio → Products on a phone: the page scrolled 218 px sideways. The table's visually hidden "Actions" header escaped its scroll container. | Table scroll containers are `relative`, so hidden labels stay inside them (5 tables) |
+| Found on CI (Linux Chromium draws text slightly wider): the example request blocks in Studio → Affiliates and Conversions scroll sideways but couldn't be reached by keyboard | The blocks take keyboard focus and have a label |
+| Found on CI: the Studio overview was 3 px too wide on a phone. The page header's action buttons couldn't wrap. | The header actions wrap. A check at 396 px and 360 px then found three more near-misses (Competitions, Studio Team, Studio Analytics) with the same cause as Discover. |
+| Same cause in many places: grids that set column counts only at larger widths let long content widen the single phone column | `grid-cols-1` (columns that can shrink) added to 126 such grids in 74 files. All 36 checked pages have no sideways scrolling at 360 px. |
 
 New in X6: Settings → Your data. It uses labelled fields, and the delete button stays disabled until the password is entered and DELETE is typed. Blockers are listed in a warning alert with links.
 

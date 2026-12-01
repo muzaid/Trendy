@@ -25,7 +25,7 @@ export default async function StudioIndex() {
       <main id="main" className="mx-auto max-w-4xl px-5 py-12">
         <h1 className="font-display text-3xl font-bold">Choose a workspace</h1>
         <p className="mt-2 text-ink-500">You&apos;re a member of {me.memberships.length} businesses.</p>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {me.memberships.map((m) => (
             <li key={m.memberId}>
               <Link href={`/studio/${m.business.id}`} className="group flex items-center gap-4 rounded-2xl bg-white p-5 shadow-card ring-1 ring-ink-100 transition hover:ring-ink-300">

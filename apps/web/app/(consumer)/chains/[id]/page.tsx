@@ -31,7 +31,7 @@ export default async function ChainPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="mx-auto max-w-5xl px-5 py-10">
       <Link href="/chains" className="text-sm text-ink-400 hover:text-white">← Challenge Chains</Link>
-      <div className="mt-4 grid gap-8 md:grid-cols-[240px_1fr]">
+      <div className="mt-4 grid grid-cols-1 gap-8 md:grid-cols-[240px_1fr]">
         <VideoTile video={d.root} showAuthor={false} />
         <div>
           <p className="inline-flex items-center gap-1.5 rounded-full bg-volt-400/10 px-3 py-1 text-xs font-bold text-volt-400 ring-1 ring-volt-400/30"><Link2 className="size-3.5" aria-hidden />Challenge chain{c.status === "closed" ? " · closed" : ""}</p>

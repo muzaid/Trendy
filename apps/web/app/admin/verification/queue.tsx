@@ -47,7 +47,7 @@ function Row({ v, mode }: { v: VerificationRequest; mode: "pending" | "verified"
 
   return (
     <Panel>
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <div className="text-sm">
           <p className="text-xs font-bold tracking-wide text-ink-600 uppercase">{v.label}</p>
           <p className="font-display text-lg font-semibold text-ink-950">{b.name}</p>
@@ -56,7 +56,7 @@ function Row({ v, mode }: { v: VerificationRequest; mode: "pending" | "verified"
             {b.status !== "active" && <strong className="text-danger-500"> · business {b.status}</strong>}
           </p>
           <p className="mt-1 text-xs text-ink-600">Current checks: {v.activeLevels.length ? v.activeLevels.join(", ") : "none"} · requested <LocalTime iso={v.createdAt} /></p>
-          <dl className="mt-3 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+          <dl className="mt-3 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
             {Object.entries(v.details).map(([k, val]) => (
               <div key={k}><dt className="text-xs text-ink-600">{DETAIL_LABEL[k] ?? k}</dt><dd className="text-ink-900">{k === "registrationCountry" ? getCountry(val)?.name ?? val : val}</dd></div>
             ))}

@@ -36,7 +36,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
                     : undefined;
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-5 py-10 lg:grid-cols-[1fr_420px]">
+    <div className="mx-auto grid grid-cols-1 max-w-6xl gap-10 px-5 py-10 lg:grid-cols-[1fr_420px]">
       <section aria-labelledby="new-case">
         <h1 className="font-display text-3xl font-bold">{t("support.title")}</h1>
         <p className="mt-2 text-ink-300">{t("support.subtitle")}</p>

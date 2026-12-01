@@ -73,7 +73,7 @@ export function StudioLive({ businessId, data, products, competitions, shopping 
           </dl>
         </Panel>
       )}
-      <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[400px_1fr]">
         <Panel title="Schedule an event">
           {!data.available ? <Alert kind="warning" title="Live isn't available in your country yet" /> : (
             <div className="space-y-4">

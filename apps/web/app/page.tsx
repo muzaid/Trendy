@@ -37,7 +37,7 @@ export default async function Landing() {
 
       <main id="main" className="relative z-10">
         {/* Hero */}
-        <section className="mx-auto grid max-w-7xl items-center gap-16 px-5 pt-10 pb-24 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:pt-16">
+        <section className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-16 px-5 pt-10 pb-24 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:pt-16">
           <div className="animate-rise">
             <p className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-xs font-semibold text-ink-200 ring-1 ring-white/10">
               <Sparkles className="size-3.5 text-volt-400" aria-hidden /> Video commerce · Competitions · Business Studio
@@ -83,7 +83,7 @@ export default async function Landing() {
         {/* Pillars */}
         <section id="businesses" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-20 sm:px-8">
           <SectionHeading eyebrow="One platform" title="Everything a business needs to be discovered — and remembered." />
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
+          <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
             <Pillar icon={<Clapperboard />} title="Video-first commerce" body="Vertical videos, stories and live events with product cards, offers and campaign badges built in. Sponsored content is always clearly labelled." />
             <Pillar icon={<BarChart3 />} title="Business Studio" body="Content, catalog, campaigns, audience, inbox, analytics and team roles in one professional workspace — with every privileged action audited." />
             <Pillar icon={<Trophy />} accent title="Competitions that reward everyone" body="Ranked prizes plus a guaranteed participant reward with exact criteria, caps and inventory — validated before a campaign can launch." />
@@ -92,7 +92,7 @@ export default async function Landing() {
 
         {/* Competitions */}
         <section id="competitions" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-20 sm:px-8">
-          <div className="grid gap-12 rounded-[2rem] bg-gradient-to-br from-ink-800 to-ink-900 p-8 ring-1 ring-white/10 sm:p-12 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-12 rounded-[2rem] bg-gradient-to-br from-ink-800 to-ink-900 p-8 ring-1 ring-white/10 sm:p-12 lg:grid-cols-2">
             <div>
               <SectionHeading eyebrow="The VYBE difference" title="No vague promises. Rules, prizes and rewards you can see before you enter." align="left" />
               <ul className="mt-8 space-y-4 text-ink-200">
@@ -129,7 +129,7 @@ export default async function Landing() {
         {/* Trust */}
         <section id="trust" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-20 sm:px-8">
           <SectionHeading eyebrow="Prize assurance" title="Every prize has a traceable life — from reservation to delivery." />
-          <ol className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <ol className="mt-12 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
             {[
               ["Proposed", "Business declares prize terms and value"],
               ["Verified", "Inventory, funding or deposit checked by risk tier"],
@@ -145,7 +145,7 @@ export default async function Landing() {
               </li>
             ))}
           </ol>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
             <TrustNote icon={<ShieldCheck />} title="Evidence, not claims" body="Public statuses distinguish self-reported, provider-confirmed and platform-reviewed evidence." />
             <TrustNote icon={<Users />} title="Winners stay in control" body="Winners opt in to public listings. Addresses, legal names and payment details are never shown." />
             <TrustNote icon={<Radio />} title="Disputes stay open" body="A business can't close a disputed prize by itself — overdue cases escalate automatically." />

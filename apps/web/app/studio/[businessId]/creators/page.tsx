@@ -44,7 +44,7 @@ export default async function StudioCreators({ params, searchParams }: { params:
       </nav>
 
       {view === "briefs" && (
-        <div className="grid gap-6 xl:grid-cols-[1fr_420px]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_420px]">
           <Panel title="Your briefs">
             {briefs.data.length === 0 ? <EmptyState title="No briefs yet">Publish one and creators in your chosen countries can apply.</EmptyState> : (
               <ul className="divide-y divide-ink-100">

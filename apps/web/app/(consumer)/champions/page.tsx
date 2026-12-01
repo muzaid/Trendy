@@ -43,7 +43,7 @@ export default async function ChampionsPage({ searchParams }: { searchParams: Pr
       <section aria-labelledby="people" className="mt-10">
         <h2 id="people" className="font-display text-2xl font-bold">Champions</h2>
         {d.champions.length === 0 ? <EmptyState tone="dark" className="mt-4" icon={<Crown className="size-6" aria-hidden />} title="No champions here yet">Winners appear once their prize is delivered and they&apos;ve agreed to be named.</EmptyState> : (
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {d.champions.map((c, i) => (
               <li key={`${c.displayName}-${i}`} className="rounded-3xl bg-gradient-to-br from-gold-400/[0.08] to-transparent p-5 ring-1 ring-gold-500/25">
                 <div className="flex items-center gap-3">
@@ -71,7 +71,7 @@ export default async function ChampionsPage({ searchParams }: { searchParams: Pr
         <h2 id="biz" className="font-display text-2xl font-bold">Recognised sponsors</h2>
         <p className="mt-1 text-sm text-ink-400">Verified businesses holding the Reliable sponsor achievement: 3 or more prizes delivered in the last year, none late.</p>
         {d.businesses.length === 0 ? <p className="mt-3 text-ink-300">No businesses have earned this yet.</p> : (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {d.businesses.map((b) => (
               <li key={b.slug} className="flex items-center gap-3 rounded-2xl bg-white/[0.03] p-4 ring-1 ring-white/10">
                 <Avatar name={b.name} src={b.logoUrl} size={40} square />

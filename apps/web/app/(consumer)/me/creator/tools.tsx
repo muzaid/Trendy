@@ -45,7 +45,7 @@ export function ProfileForm({ profile, categories, videos, country }: { profile:
         </div>
         {errors.categories && <p className="mt-1 text-[13px] font-medium text-danger-500" role="alert">{errors.categories}</p>}
       </fieldset>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="City" optional error={errors.city}>{(p) => <Select {...p} value={v.city} onChange={(e) => setV({ ...v, city: e.target.value })}><option value="">Not shown</option>{CITIES.filter((c) => c.country === country).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>}</Field>
         <Field label="Availability">{(p) => <Select {...p} value={v.availability} onChange={(e) => setV({ ...v, availability: e.target.value as typeof v.availability })}><option value="open">Open to work</option><option value="limited">Limited</option><option value="closed">Not taking work</option></Select>}</Field>
       </div>

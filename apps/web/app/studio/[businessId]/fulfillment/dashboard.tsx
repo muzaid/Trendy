@@ -59,7 +59,7 @@ export function FulfillmentDashboard({ businessId, data, initialView }: { busine
         </Alert>
       )}
 
-      <section aria-label="Fulfilment health" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <section aria-label="Fulfilment health" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Kpi label="Open prizes" value={open} />
         <Kpi label="Needs action" value={counts.action ?? 0} tone={counts.action ? "warning" : undefined} />
         <Kpi label="Overdue" value={counts.overdue ?? 0} tone={counts.overdue ? "danger" : undefined} />

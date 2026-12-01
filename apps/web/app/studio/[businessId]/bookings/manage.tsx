@@ -171,7 +171,7 @@ export function ServiceSettings({ service, canEdit, hasHours }: { service: Produ
       <legend className="px-1 font-semibold text-ink-950">{service.title} <span className="font-normal text-ink-600">· {service.durationMinutes} min</span></legend>
       <Checkbox tone="light" label="Customers can book online" checked={v.bookable} disabled={!hasHours && !v.bookable} onChange={(e) => setV({ ...v, bookable: e.target.checked })} />
       {!hasHours && <p className="mt-1 text-xs text-ink-600">Set opening hours first.</p>}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field tone="light" label="Minimum notice (hours)">{(p) => <Input {...p} tone="light" type="number" min={0} value={v.minNoticeHours} onChange={num("minNoticeHours")} />}</Field>
         <Field tone="light" label="Book up to (days ahead)">{(p) => <Input {...p} tone="light" type="number" min={1} value={v.maxAdvanceDays} onChange={num("maxAdvanceDays")} />}</Field>
         <Field tone="light" label="Break after each (minutes)">{(p) => <Input {...p} tone="light" type="number" min={0} value={v.bufferMinutes} onChange={num("bufferMinutes")} />}</Field>

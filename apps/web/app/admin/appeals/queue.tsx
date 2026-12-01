@@ -37,7 +37,7 @@ function Row({ a }: { a: AppealItem }) {
   }
   return (
     <Panel>
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <div>
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge tone="warning">{ACTION_LABEL[a.enforcement.action] ?? a.enforcement.action}</Badge>

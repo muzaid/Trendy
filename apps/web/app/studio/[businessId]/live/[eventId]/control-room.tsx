@@ -89,7 +89,7 @@ export function ControlRoom({ businessId, eventId, initial, summary }: { busines
         <Link href={`/studio/${businessId}/live`} className="text-sm font-semibold text-ink-700 underline">All events</Link>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {(live || e.status === "scheduled") && (
           <Panel title="Stream health">
             {!health ? <p className="text-sm text-ink-600">Checking…</p> : (

@@ -32,7 +32,7 @@ export function StartChain({ videos }: { videos: VideoDto[] }) {
     <details className="mt-6 rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
       <summary className="flex cursor-pointer list-none items-center gap-2 font-display text-lg font-semibold"><Link2 className="size-5 text-volt-400" aria-hidden />Start a chain</summary>
       {videos.length === 0 ? <p className="mt-3 text-sm text-ink-300">Post a public video first. <Link href="/create" className="font-semibold underline">Create one</Link></p> : (
-        <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+        <form className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <Field label="Your video">{(p) => <Select {...p} value={videoId} onChange={(e) => setVideoId(e.target.value)}>{videos.map((v) => <option key={v.id} value={v.id}>{label(v)}</option>)}</Select>}</Field>
           <Field label="Challenge title">{(p) => <Input {...p} value={title} maxLength={80} placeholder="One-minute plate-up" onChange={(e) => setTitle(e.target.value)} />}</Field>
           <div className="sm:col-span-2"><Field label="What should people do?" optional>{(p) => <Textarea {...p} value={description} maxLength={500} onChange={(e) => setDescription(e.target.value)} />}</Field></div>

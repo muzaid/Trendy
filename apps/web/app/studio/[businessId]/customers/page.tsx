@@ -41,7 +41,7 @@ export default async function CustomersPage({ params, searchParams }: { params: 
         </form>
       </div>
       {r.counts.followUpsDue > 0 && <p className="mb-4 rounded-2xl bg-warning-500/10 px-4 py-3 text-sm text-ink-900 ring-1 ring-warning-500/30">{r.counts.followUpsDue} follow-up{r.counts.followUpsDue > 1 ? "s are" : " is"} due.</p>}
-      <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_360px]">
         <Panel>
           {r.data.length === 0 ? (
             <EmptyState icon={<Contact className="size-6" aria-hidden />} title="No customers yet">People appear here when they message you, book, join your loyalty program or open a support case.</EmptyState>

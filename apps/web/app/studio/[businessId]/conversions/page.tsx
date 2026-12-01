@@ -113,7 +113,7 @@ export default async function ConversionsPage({ params, searchParams }: { params
         <Panel title="How your store reports a purchase">
           <div className="space-y-2 text-sm text-ink-700">
             <p>When someone taps a purchase ad and then opens your checkout from VYBE, the checkout URL gets <code className="rounded bg-ink-100 px-1">vybe_adclick</code>. Save it with the order. After the order is paid, send:</p>
-            <pre className="overflow-x-auto rounded-2xl bg-ink-950 p-4 text-xs text-ink-100">{`POST /api/v1/ads/conversions
+            <pre tabIndex={0} aria-label="Example conversion postback request" className="overflow-x-auto rounded-2xl bg-ink-950 p-4 text-xs text-ink-100">{`POST /api/v1/ads/conversions
 Content-Type: application/json
 X-Vybe-Business: ${businessId}
 X-Vybe-Signature: hex(HMAC-SHA256(secret, raw body))

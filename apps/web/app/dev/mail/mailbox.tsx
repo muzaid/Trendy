@@ -52,7 +52,7 @@ export function Mailbox() {
           </div>
         )}
         {data && data.length > 0 && (
-          <div className="mt-6 grid gap-4 lg:grid-cols-[340px_1fr]">
+          <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[340px_1fr]">
             <ul className="max-h-[75dvh] overflow-y-auto rounded-3xl bg-white ring-1 ring-ink-100">
               {data.map((m) => (
                 <li key={m.id}>

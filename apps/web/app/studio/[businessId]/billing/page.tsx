@@ -27,7 +27,7 @@ export default async function BillingPage({ params }: { params: Promise<{ busine
       {header}
       <div className="space-y-6">
         <Alert kind="info" title="Nothing is charged yet">{b.paymentProvider.note} When billing goes live you&apos;ll be asked to add a payment method and accept terms before any charge.</Alert>
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <Panel title="Plan">
             <p className="font-display text-2xl font-bold text-ink-950">{b.plan.name}</p>
             <p className="mt-1 text-sm text-ink-600">{b.plan.description}</p>

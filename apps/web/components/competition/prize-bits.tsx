@@ -52,7 +52,7 @@ export function RewardCard({ r, currency }: { r: PublicReward; currency: string 
           {r.description && <p className="mt-0.5 text-sm text-ink-800">{r.description}</p>}
         </div>
       </div>
-      <dl className="mt-4 grid gap-2 border-t border-ink-950/15 pt-4 text-sm sm:grid-cols-2">
+      <dl className="mt-4 grid grid-cols-1 gap-2 border-t border-ink-950/15 pt-4 text-sm sm:grid-cols-2">
         <div className="sm:col-span-2"><dt className="font-semibold">How to qualify</dt><dd className="text-ink-800">{r.completionCriteria}</dd></div>
         <div><dt className="font-semibold">Limited to</dt><dd className="text-ink-800">First {r.cap.toLocaleString("en")} qualifying entrants, one per person</dd></div>
         <div><dt className="font-semibold">Delivery</dt><dd className="text-ink-800">{FULFILLMENT_LABELS[r.fulfillmentMethod as keyof typeof FULFILLMENT_LABELS] ?? r.fulfillmentMethod} within {r.deliveryDays} days · redeem within {r.redeemWithinDays} days</dd></div>

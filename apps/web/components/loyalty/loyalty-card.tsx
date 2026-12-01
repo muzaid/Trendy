@@ -55,7 +55,7 @@ export function LoyaltyCard({ businessId, data, signedIn, isTeam }: { businessId
         {p.inactivityExpiryDays ? ` Points expire after ${p.inactivityExpiryDays} days without activity.` : ""} Points have no cash value.
       </p>
       {v ? (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="rounded-2xl bg-ink-950/60 p-4 ring-1 ring-white/10">
             <p className="text-xs text-ink-300">Your points</p>
             <p className="font-display text-4xl font-bold text-white">{v.points}</p>

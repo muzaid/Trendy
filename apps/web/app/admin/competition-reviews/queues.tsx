@@ -95,7 +95,7 @@ function Appeal({ item }: { item: AppealItem }) {
         <Link href={`/c/${item.competition.id}`} className="font-semibold text-ink-950 hover:underline">{item.competition.title}</Link> · @{item.entrant} · appealed <LocalTime iso={item.appealedAt} style="relative" />
         {item.caseId && <> · <Link href={`/admin/support/${item.caseId}`} className="underline">Support case</Link></>}
       </p>
-      <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+      <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
         <div className="rounded-xl bg-ink-50 p-3"><dt className="text-xs font-semibold text-ink-500 uppercase">Business: {item.rule}</dt><dd className="mt-1 text-ink-800">{item.reason}</dd></div>
         <div className="rounded-xl bg-ink-50 p-3"><dt className="text-xs font-semibold text-ink-500 uppercase">Entrant&apos;s appeal</dt><dd className="mt-1 text-ink-800">{item.statement}</dd></div>
       </dl>

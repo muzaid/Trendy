@@ -137,7 +137,7 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
         <section aria-labelledby="result" className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
           <h2 id="result" className="mb-2 font-display text-xl font-semibold">Your result</h2>
           <p className="mb-4 text-sm text-ink-300">{objective.metricLabel}: {objective.direction === "lower" ? "lowest" : "highest"} verified value wins. Evidence needed: {objective.evidenceHelp}</p>
-          <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[200px_1fr]">
             <Field label={`Your result${objective.unit ? ` (${objective.unit})` : ""}`}>{(p) => <Input {...p} type="number" min={0} step="any" value={claimed} onChange={(e) => setClaimed(e.target.value)} />}</Field>
             <Field label="Describe your evidence" hint="Where in your video the sponsor can check it">{(p) => <Textarea {...p} value={evidence} maxLength={1000} onChange={(e) => setEvidence(e.target.value)} />}</Field>
           </div>

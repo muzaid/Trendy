@@ -38,7 +38,7 @@ export default async function WinnersPage({ searchParams }: { searchParams: Prom
         Every listing comes from a finalised competition. &ldquo;Verified&rdquo; means a carrier or the winner confirmed delivery — a sponsor&apos;s own report is labelled as such. Winners appear only if they chose to.
       </p>
 
-      <section aria-label="Totals" className="mt-8 grid gap-4 md:grid-cols-[repeat(3,minmax(0,1fr))_1.4fr]">
+      <section aria-label="Totals" className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-[repeat(3,minmax(0,1fr))_1.4fr]">
         <Stat icon={<Trophy className="size-5 text-gold-400" aria-hidden />} label="Winners listed" value={stats.winners} />
         <Stat icon={<BadgeCheck className="size-5 text-success-500" aria-hidden />} label="Verified deliveries" value={stats.verifiedDeliveries} />
         <Stat icon={<Globe2 className="size-5 text-info-500" aria-hidden />} label="Countries" value={stats.countries.length} />

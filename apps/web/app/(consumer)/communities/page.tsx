@@ -36,7 +36,7 @@ export default async function CommunitiesPage({ searchParams }: { searchParams: 
       {data.length === 0 ? (
         <EmptyState tone="dark" className="mt-8" icon={<UsersRound className="size-6" aria-hidden />} title={mine ? "You haven't joined any yet" : "No communities found"}>Businesses can start a community from VYBE Studio.</EmptyState>
       ) : (
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+        <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {data.map((c) => (
             <li key={c.id} className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
               <p className="flex items-center gap-2 text-sm text-ink-300"><Avatar name={c.business.name} src={c.business.logoUrl} size={24} square />{c.business.name}{c.business.verified && <BadgeCheck className="size-4 text-info-500" aria-label="Verified business" />}</p>

@@ -48,7 +48,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         <Link href={`/b/${p.business.slug}?tab=shop`} className="hover:text-white">Shop</Link>
       </nav>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <Gallery images={p.images} title={p.title} />
         <div>
           <Link href={`/b/${p.business.slug}`} className="inline-flex items-center gap-2 text-sm text-ink-300 hover:text-white">
@@ -64,7 +64,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
               <TranslateToggle sourceType="product_description" sourceId={p.id} className="mt-2" />
             </section>
           )}
-          <dl className="mt-6 grid gap-4 border-t border-white/10 pt-6 text-sm sm:grid-cols-2">
+          <dl className="mt-6 grid grid-cols-1 gap-4 border-t border-white/10 pt-6 text-sm sm:grid-cols-2">
             {p.kind !== "service" && <><div><dt className="text-ink-400">Delivery</dt><dd className="mt-0.5 text-ink-100">{p.deliveryEstimate ?? "See merchant site"}</dd></div>
             <div><dt className="text-ink-400">Returns</dt><dd className="mt-0.5 text-ink-100">{p.returnsPolicy ?? "See merchant site"}</dd></div></>}
             <div className="sm:col-span-2"><dt className="text-ink-400">Sold by</dt><dd className="mt-0.5 text-ink-100">{p.business.name}. {p.kind === "service" ? "You arrange and pay for this service directly with the business" : "You'll complete your purchase on their website"}; VYBE doesn&apos;t process payment for this item.</dd></div>

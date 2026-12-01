@@ -57,7 +57,7 @@ function CaseRow({ c, resolvable }: { c: OpsCase; resolvable: boolean }) {
   }
   return (
     <Panel>
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             {c.dispute ? <Badge tone="danger">Disputed</Badge> : <Badge tone="warning">Overdue since <LocalTime iso={c.overdueSince!} style="date" /></Badge>}
