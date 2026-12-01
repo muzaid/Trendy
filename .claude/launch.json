@@ -6,7 +6,7 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev:api"],
       "port": 4000,
-      "env": { "WEB_ORIGIN": "http://localhost:3000,http://localhost:3100", "PUBLIC_WEB_URL": "http://localhost:3100" }
+      "env": { "WEB_ORIGIN": "http://localhost:3000,http://localhost:3100,http://10.0.0.25:3100", "PUBLIC_WEB_URL": "http://localhost:3100" }
     },
     {
       "name": "web",

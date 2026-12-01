@@ -27,3 +27,6 @@ Thumbs.db
 # Playwright output
 test-results
 playwright-report
+
+# Local HyperFrames video projects and renders
+/videos/

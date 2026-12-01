@@ -1,9 +1,22 @@
+import { networkInterfaces } from "node:os";
 import type { NextConfig } from "next";
 
 const API_ORIGIN = process.env.API_ORIGIN ?? "http://127.0.0.1:4000";
 
+/**
+ * Development only: let a phone on the same network load the dev server's scripts (Next.js blocks
+ * other hosts by default). This machine's private IPv4 addresses, so nothing is hard-coded.
+ */
+function lanAddresses(): string[] {
+  return Object.values(networkInterfaces())
+    .flat()
+    .filter((i) => i && i.family === "IPv4" && !i.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address))
+    .map((i) => i!.address);
+}
+
 const nextConfig: NextConfig = {
   transpilePackages: ["@vybe/domain"],
+  allowedDevOrigins: process.env.NODE_ENV === "production" ? [] : lanAddresses(),
   poweredByHeader: false,
   experimental: {
     // Video uploads are streamed through the /api proxy in development (production uploads go direct to object storage).
