@@ -17,6 +17,8 @@ import { api, ApiError } from "@/lib/api";
 export interface AdItem {
   id: string; name: string; objective: keyof typeof AD_OBJECTIVE_LABEL; currency: string; budgetMinor: number; spentMinor: number; startAt: string; endAt: string;
   countries: string[]; minAge: number; status: string; impressions: number; clicks: number;
+  formatLabel?: string; ctaLabel?: string; productId?: string | null; competitionId?: string | null; interests?: string[];
+  schedule?: { days: number[]; startHour: number; endHour: number; timeZone: string } | null; smart?: boolean;
   business: { id: string; name: string; slug: string; verificationStatus: "unverified" | "pending" | "verified" | "rejected" };
   video: { id: string; caption: string; posterUrl: string | null; moderationStatus: string };
 }
@@ -41,7 +43,7 @@ function Row({ a, reviewable }: { a: AdItem; reviewable: boolean }) {
     <Panel>
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="flex gap-4">
-          <Link href={`/v/${a.video.id}`} target="_blank" className="h-40 w-24 shrink-0 overflow-hidden rounded-xl bg-ink-100">
+          <Link href={`/v/${a.video.id}`} target="_blank" aria-label={`Creative for ${a.name} (opens in a new tab)`} className="h-40 w-24 shrink-0 overflow-hidden rounded-xl bg-ink-100">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {a.video.posterUrl && <img src={a.video.posterUrl} alt="" className="size-full object-cover" />}
           </Link>
@@ -53,7 +55,13 @@ function Row({ a, reviewable }: { a: AdItem; reviewable: boolean }) {
               <Badge>{formatMoney(a.budgetMinor, a.currency)} budget</Badge>
               <Badge>{a.minAge}+</Badge>
               <Badge>{a.countries.map((c) => getCountry(c)?.name ?? c).join(", ")}</Badge>
+              {a.smart && <Badge>{a.formatLabel} · “{a.ctaLabel}”</Badge>}
+              {(a.interests?.length ?? 0) > 0 && <Badge>Interests: {a.interests!.join(", ")}</Badge>}
+              {a.schedule && <Badge>Schedule: {a.schedule.days.length} days/week, {a.schedule.startHour}:00–{a.schedule.endHour}:00 {a.schedule.timeZone}</Badge>}
             </div>
+            {(a.productId || a.competitionId) && (
+              <Link href={a.productId ? `/p/${a.productId}` : `/c/${a.competitionId}`} target="_blank" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold underline">Check where the button leads <ExternalLink className="size-3" aria-hidden /></Link>
+            )}
             <p className="mt-2 text-ink-600"><LocalTime iso={a.startAt} style="date" /> → <LocalTime iso={a.endAt} style="date" /></p>
             <p className="mt-2 text-ink-700">&ldquo;{a.video.caption}&rdquo; <span className="text-xs text-ink-500">(video: {a.video.moderationStatus})</span></p>
             {!reviewable && <p className="mt-2 text-ink-600">{a.impressions.toLocaleString("en")} impressions · {a.clicks} clicks · {formatMoney(a.spentMinor, a.currency)} spent</p>}

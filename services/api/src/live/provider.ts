@@ -11,6 +11,19 @@ export interface LiveProvider {
   /** HLS/DASH playback URL for a running stream, or null. */
   playbackUrl(streamId: string, fallbackMediaUrl: string | null): string | null;
   stopStream(streamId: string): Promise<void>;
+  /** X5: ingest health as measured by the provider. A mock provider measures nothing and says so. */
+  health(streamId: string): Promise<StreamHealth>;
+  /** X5: playback URL of the recording after the stream ends, or null if there is none. */
+  recordingUrl(streamId: string, fallbackMediaUrl: string | null): string | null;
+}
+
+export interface StreamHealth {
+  /** healthy | degraded | offline come from a real provider; simulated means nothing was measured. */
+  state: "healthy" | "degraded" | "offline" | "simulated";
+  bitrateKbps: number | null;
+  framerate: number | null;
+  issues: string[];
+  measuredAt: string | null;
 }
 
 /**
@@ -25,4 +38,8 @@ export class MockLiveProvider implements LiveProvider {
   }
   playbackUrl(_streamId: string, fallbackMediaUrl: string | null) { return fallbackMediaUrl; }
   async stopStream() { /* nothing to stop */ }
+  /** No video reaches the mock, so there is nothing to measure: every value is null and the state says "simulated". */
+  async health(): Promise<StreamHealth> { return { state: "simulated", bitrateKbps: null, framerate: null, issues: [], measuredAt: null }; }
+  /** The mock records nothing; a replay loops the same business video the live room played (labelled "Simulated replay"). */
+  recordingUrl(_streamId: string, fallbackMediaUrl: string | null) { return fallbackMediaUrl; }
 }

@@ -2,7 +2,12 @@ import {
   businessMembers, businessSubscriptions, businesses, competitions, liveEvents, liveMessages, livePresence, liveTimeouts, mediaAssets, moderationCases, products,
   userProfiles, users, videos, type LiveEvent,
 } from "@vybe/db";
-import { ageOn, canTransitionLive, chatBlocked, liveChatSchema, liveEventSchema, liveSettingsSchema, type LiveStatus } from "@vybe/domain";
+import {
+  ageOn, LIVE_BROADCAST_LABEL, canTransitionLive, chatBlocked, disclosureLines, formatMoney, liveChatSchema, liveEventV2Schema, liveSettingsSchema, pinDisclosure,
+  replayAvailable, type LiveBroadcastType, type LiveStatus,
+} from "@vybe/domain";
+import { livePinEvents } from "@vybe/db";
+import { liveAccess } from "../lib/live-access";
 import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { audit } from "../lib/audit";
@@ -19,52 +24,20 @@ const PRESENCE_WINDOW_MS = 30_000;
 
 /** Live events (provider adapter; mock locally), moderated chat and safety controls. */
 export const liveRoutes: ModulePlugin = async (app, { db, services }) => {
-  async function loadEvent(id: string) {
-    const [e] = await db.select().from(liveEvents).where(eq(liveEvents.id, id)).limit(1);
-    if (!e) throw notFound("Live event");
-    return e;
-  }
-  /** Team members with campaign or content rights moderate their business's events; staff can too. */
-  async function isModerator(req: AnyRequest, e: LiveEvent) {
-    const u = req.user;
-    if (!u) return false;
-    if (u.platformRole === "moderator" || u.platformRole === "admin") return true;
-    const [m] = await db.select({ role: businessMembers.role }).from(businessMembers)
-      .where(and(eq(businessMembers.businessId, e.businessId), eq(businessMembers.userId, u.id), eq(businessMembers.status, "active"))).limit(1);
-    return !!m && ["owner", "admin", "manager", "content_editor"].includes(m.role);
-  }
-  /** Viewing rules: business active, country policy, 18+ events need an adult viewer. */
-  async function viewGate(req: AnyRequest, e: LiveEvent) {
-    const [b] = await db.select().from(businesses).where(eq(businesses.id, e.businessId));
-    if (!b || b.status !== "active") throw notFound("Live event");
-    const u = req.user;
-    if (u) {
-      const p = await featurePolicy(db, "live", u.country, u.birthDate);
-      if (!p.allowed) throw new DomainError(p.reason === "under_age" ? ErrorCode.AGE_RESTRICTED : ErrorCode.REGION_UNAVAILABLE, p.reason === "under_age" ? `Live events are for ${p.minAge}+ in your country.` : "Live events aren't available in your country yet.");
-    }
-    if (e.ageRestricted && (!u || ageOn(new Date(u.birthDate)) < 18)) {
-      throw new DomainError(u ? ErrorCode.AGE_RESTRICTED : ErrorCode.UNAUTHENTICATED, u ? "This live event is 18+." : "Log in to watch this 18+ live event.");
-    }
-    return b;
-  }
-  async function fallbackPlayback(businessId: string) {
-    const [v] = await db.select({ asset: videos.mediaAssetId }).from(videos)
-      .where(and(eq(videos.businessId, businessId), eq(videos.status, "published"), eq(videos.moderationStatus, "approved"), eq(videos.visibility, "public")))
-      .orderBy(desc(videos.publishedAt)).limit(1);
-    return v ? mediaUrl(v.asset) : null;
-  }
+  const { loadEvent, isModerator, viewGate, fallbackPlayback, setPins, closePins } = liveAccess(db);
   async function viewers(eventId: string) {
     const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(livePresence).where(and(eq(livePresence.eventId, eventId), gt(livePresence.seenAt, new Date(Date.now() - PRESENCE_WINDOW_MS))));
     return r?.n ?? 0;
   }
   const card = (e: LiveEvent, b: { name: string; slug: string; logoUrl: string | null; verificationStatus: string }) => ({
     id: e.id, title: e.title, status: e.status, scheduledAt: e.scheduledAt, startedAt: e.startedAt, ageRestricted: e.ageRestricted,
+    broadcastType: e.broadcastType, broadcastLabel: LIVE_BROADCAST_LABEL[e.broadcastType as LiveBroadcastType] ?? "Live", replay: replayAvailable(e, new Date()),
     business: { name: b.name, slug: b.slug, logoUrl: b.logoUrl, verified: b.verificationStatus === "verified" },
   });
 
   // ───────────── Business side ─────────────
 
-  app.post("/businesses/:id/live", { config: { rateLimit: { max: 10, timeWindow: "1 hour" } }, schema: { tags: ["live"], params: idParam, body: liveEventSchema } }, async (req, reply) => {
+  app.post("/businesses/:id/live", { config: { rateLimit: { max: 10, timeWindow: "1 hour" } }, schema: { tags: ["live"], params: idParam, body: liveEventV2Schema } }, async (req, reply) => {
     const access = await requireBusinessAccess(db, req, req.params.id, "campaigns.manage");
     if (access.business.status !== "active") throw forbidden("Your business can't schedule live events right now.");
     await requireFeature(db, "live", access.business.country);
@@ -83,7 +56,8 @@ export const liveRoutes: ModulePlugin = async (app, { db, services }) => {
     }
     const [e] = await db.insert(liveEvents).values({
       businessId: access.businessId, createdBy: req.user!.id, title: req.body.title, description: req.body.description, scheduledAt: at,
-      ageRestricted: req.body.ageRestricted, productIds, pinnedProductId: productIds[0] ?? null, competitionId: req.body.competitionId, provider: services.live.name,
+      ageRestricted: req.body.ageRestricted, productIds, pinnedProductId: productIds[0] ?? null, pinnedProductIds: productIds.slice(0, 1), competitionId: req.body.competitionId, provider: services.live.name,
+      broadcastType: req.body.broadcastType, disclosures: req.body.disclosures, replayEnabled: req.body.replayEnabled,
     }).returning();
     await audit(db, req, { action: "live.scheduled", targetType: "live_event", targetId: e!.id, businessId: access.businessId });
     return reply.status(201).send({ event: e });
@@ -114,6 +88,7 @@ export const liveRoutes: ModulePlugin = async (app, { db, services }) => {
     await requireFeature(db, "live", b!.country);
     const stream = await services.live.createStream(e.id);
     const u = await transition(req, e.id, "live", { startedAt: new Date(), providerStreamId: stream.streamId });
+    if (u.pinnedProductIds.length) await setPins(u, u.pinnedProductIds, req.user!.id);
     // "Followed business is live" — only to people who opted in to this business's updates.
     const subs = await db.select({ userId: businessSubscriptions.userId }).from(businessSubscriptions).where(and(eq(businessSubscriptions.businessId, e.businessId), eq(businessSubscriptions.status, "subscribed")));
     await notify(db, subs.map((s) => s.userId), { type: "live.started", title: `${b!.name} is live: ${e.title}`, link: `/live/${e.id}`, dedupeKey: `live:${e.id}` });
@@ -124,7 +99,10 @@ export const liveRoutes: ModulePlugin = async (app, { db, services }) => {
     const e = await loadEvent(req.params.id);
     await requireBusinessAccess(db, req, e.businessId, "campaigns.manage");
     if (e.providerStreamId) await services.live.stopStream(e.providerStreamId);
-    return { event: await transition(req, e.id, "ended", { endedAt: new Date() }) };
+    const endedAt = new Date();
+    const u = await transition(req, e.id, "ended", { endedAt });
+    await closePins(e.id, endedAt);
+    return { event: u };
   });
 
   app.post("/live/:id/cancel", { schema: { tags: ["live"], params: idParam } }, async (req) => {
@@ -140,6 +118,7 @@ export const liveRoutes: ModulePlugin = async (app, { db, services }) => {
     if (!(await isModerator(req, e))) throw notFound("Live event");
     if (e.providerStreamId) await services.live.stopStream(e.providerStreamId);
     const u = await transition(req, e.id, "stopped", { endedAt: new Date(), stopReason: req.body.reason, stoppedBy: req.user!.id });
+    await closePins(e.id, u.endedAt ?? new Date());
     return { event: u };
   });
 
@@ -150,8 +129,11 @@ export const liveRoutes: ModulePlugin = async (app, { db, services }) => {
     const [u] = await db.update(liveEvents).set({
       ...(req.body.slowModeSeconds !== undefined ? { slowModeSeconds: req.body.slowModeSeconds } : {}),
       ...(req.body.blockedKeywords ? { blockedKeywords: [...new Set(req.body.blockedKeywords.map((k) => k.toLowerCase()))] } : {}),
-      ...(req.body.pinnedProductId !== undefined ? { pinnedProductId: req.body.pinnedProductId } : {}),
     }).where(eq(liveEvents.id, e.id)).returning();
+    if (req.body.pinnedProductId !== undefined) {
+      await setPins(u!, req.body.pinnedProductId ? [req.body.pinnedProductId] : [], req.user!.id);
+      return { event: (await loadEvent(e.id)) };
+    }
     return { event: u };
   });
 
@@ -159,7 +141,7 @@ export const liveRoutes: ModulePlugin = async (app, { db, services }) => {
 
   app.get("/live", { schema: { tags: ["live"], querystring: z.object({ business: z.string().uuid().optional() }) } }, async (req) => {
     const u = req.user;
-    if (u && !(await featurePolicy(db, "live", u.country, u.birthDate)).allowed) return { live: [], upcoming: [], past: [], available: false };
+    if (u && !(await featurePolicy(db, "live", u.country, u.birthDate)).allowed) return { live: [], upcoming: [], past: [], replays: [], available: false };
     const adult = !!u && ageOn(new Date(u.birthDate)) >= 18;
     const rows = await db.select({ e: liveEvents, b: businesses }).from(liveEvents).innerJoin(businesses, eq(businesses.id, liveEvents.businessId))
       .where(and(
@@ -170,7 +152,12 @@ export const liveRoutes: ModulePlugin = async (app, { db, services }) => {
     const visible = rows.filter((r) => !r.e.ageRestricted || adult);
     const live = [];
     for (const r of visible.filter((x) => x.e.status === "live")) live.push({ ...card(r.e, r.b), viewers: await viewers(r.e.id) });
-    return { live, upcoming: visible.filter((x) => x.e.status === "scheduled").map((r) => card(r.e, r.b)), past: visible.filter((x) => x.e.status === "ended").reverse().map((r) => ({ ...card(r.e, r.b), peakViewers: r.e.peakViewers })), available: true };
+    // X5: replays from the last 30 days that their business chose to keep available.
+    const replayRows = req.query.business ? [] : await db.select({ e: liveEvents, b: businesses }).from(liveEvents).innerJoin(businesses, eq(businesses.id, liveEvents.businessId))
+      .where(and(eq(liveEvents.status, "ended"), eq(liveEvents.replayEnabled, true), gt(liveEvents.endedAt, new Date(Date.now() - 30 * 86_400_000)), eq(businesses.status, "active")))
+      .orderBy(desc(liveEvents.endedAt)).limit(12);
+    const replays = replayRows.filter((r) => !r.e.ageRestricted || adult).map((r) => ({ ...card(r.e, r.b), endedAt: r.e.endedAt }));
+    return { live, upcoming: visible.filter((x) => x.e.status === "scheduled").map((r) => card(r.e, r.b)), past: visible.filter((x) => x.e.status === "ended").reverse().map((r) => ({ ...card(r.e, r.b), peakViewers: r.e.peakViewers })), replays, available: true };
   });
 
   app.get("/live/:id", { schema: { tags: ["live"], params: idParam } }, async (req) => {
@@ -181,12 +168,24 @@ export const liveRoutes: ModulePlugin = async (app, { db, services }) => {
     const prods = e.productIds.length ? (await loadProducts(db, e.productIds, req.user?.country ?? null)).filter((p) => p.status === "active" && p.policyStatus === "approved").map(publicProduct) : [];
     const [comp] = e.competitionId ? await db.select({ id: competitions.id, title: competitions.title }).from(competitions).where(eq(competitions.id, e.competitionId)) : [];
     const timeout = req.user ? (await db.select().from(liveTimeouts).where(and(eq(liveTimeouts.eventId, e.id), eq(liveTimeouts.userId, req.user.id))))[0] : undefined;
+    // X5: each pin carries a price and availability disclosure (price when pinned vs now).
+    const pinRows = e.status === "live" && e.pinnedProductIds.length
+      ? await db.select().from(livePinEvents).where(and(eq(livePinEvents.eventId, e.id), inArray(livePinEvents.productId, e.pinnedProductIds), sql`${livePinEvents.unpinnedAt} is null`)) : [];
+    const pins = e.pinnedProductIds.map((pid) => {
+      const prod = prods.find((x) => x.id === pid);
+      if (!prod) return null;
+      const at = pinRows.find((r) => r.productId === pid);
+      const now = prod.price ? formatMoney(prod.price.min, prod.currency) : null;
+      const then = at?.priceMinor != null && at.currency ? formatMoney(at.priceMinor, at.currency) : now;
+      return { productId: pid, pinnedAt: at?.pinnedAt ?? null, available: prod.availability.available, disclosure: pinDisclosure({ businessName: b.name, priceAtPin: then, priceNow: now, available: prod.availability.available }) };
+    }).filter((x): x is NonNullable<typeof x> => !!x);
     return {
       event: {
         ...card(e, b), description: e.description, endedAt: e.endedAt, stopReason: e.status === "stopped" ? "This stream was stopped for safety." : null,
         playbackUrl: e.status === "live" && e.providerStreamId ? services.live.playbackUrl(e.providerStreamId, fallback) : null,
         simulated: services.live.mock, slowModeSeconds: e.slowModeSeconds, pinnedProductId: e.pinnedProductId,
         products: prods, competition: comp ?? null, viewers: e.status === "live" ? await viewers(e.id) : 0, peakViewers: e.peakViewers,
+        pinnedProductIds: e.pinnedProductIds, pins, disclosures: disclosureLines(e.disclosures), replayEnabled: e.replayEnabled,
       },
       viewer: {
         canChat: !!req.user && req.user.status === "active" && e.status === "live" && !(timeout && timeout.until > new Date()),

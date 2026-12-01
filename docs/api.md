@@ -350,6 +350,30 @@ Support cases accept `link.type: "collaboration"` (category campaign) from eithe
 
 Support cases accept `link.type: "achievement"` (category account) and `"community"` (category other); both go to VYBE.
 
+## Implemented (Expansion X5)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/businesses/:id/campaign-builder` | `campaigns.manage` | Goals with availability and the reason when unavailable, own published products/services, open competitions, targetable interests (restricted categories excluded), CPM, own past results |
+| POST | `/businesses/:id/campaign-estimate` | `campaigns.manage` | Runs every server check on the draft and returns labelled estimates: impressions the budget buys (exact), audience as a range (never below 100 exactly), days it can run, taps and purchases only from the business's own history (else `null` with the reason) |
+| POST | `/businesses/:id/campaigns` | `campaigns.manage` + step-up | `{ draft, confirm: { budget, currency, accepted: true }, requestId }`. The confirmed amount must match the draft; a repeated `requestId` returns the same campaign (`duplicate: true`). Stores the estimate shown. Goes to review |
+| POST | `/businesses/:id/ads` | `campaigns.manage` | Unchanged; refuses `objective: "conversions"` (use the builder) |
+| GET | `/businesses/:id/ads` · `/admin/ads` | team · staff | Campaigns add format, call to action, product/competition, interests, schedule, attribution window, estimate, reported purchases and value, and `metrics` (rates only above minimum volumes) |
+| POST | `/ads/:id/click` | — | Returns `destination`; a viewer who was served the ad today also gets a `clickId` (`vc_…`, one per viewer, campaign and day) |
+| POST | `/products/:id/outbound` | — | Accepts `adClickId`; a valid click for this business adds `vybe_adclick` to the checkout URL |
+| POST | `/ads/conversions` | signed | Merchant postback, same key and HMAC-SHA256 scheme as `/affiliate/postback` (`X-Vybe-Business`, `X-Vybe-Signature`). `{ clickId, orderRef, event: purchase \| refund, amountMinor, currency, occurredAt }`. Must be in the campaign currency, after the click and within 1/7/28 days. Duplicates ignored; refunds capped at the purchase |
+| GET | `/businesses/:id/conversions?days=7\|30\|90` | `analytics.view` | Reported purchases from ads and creator codes per currency, per day, and per campaign |
+| POST | `/businesses/:id/live` | `campaigns.manage` | Adds `broadcastType` (general, shopping, launch, q_and_a, tutorial, behind_the_scenes, competition), `disclosures` (paid partnership + partner name, gifted products, affiliate links) and `replayEnabled`; up to 12 products. Shopping/launch need a product; competition lives need a competition |
+| GET | `/live/:id` · `/live` | — | Room adds `broadcastLabel`, `pinnedProductIds`, `pins` (with price/availability disclosure), `disclosures`, `replay`; listing adds `replays` (last 30 days) |
+| PUT | `/live/:id/pins` | event moderator | Up to 3 of the event's published products, in order. Pins while live are recorded with the price at that moment |
+| POST · GET | `/live/:id/captions` | moderator · viewer | Host-typed captions while live (moderated, 30 a minute) |
+| POST | `/live/captions/:id/remove` | moderator | |
+| GET | `/live/:id/captions.vtt` | viewer | WebVTT track timed from the start of the live |
+| GET | `/live/:id/health` | moderator | Provider health (the mock reports `state: "simulated"` and `null` values) plus room signals VYBE measures |
+| POST | `/live/:id/products/:productId/tap` | — | Unique taps per person and product, live or replay |
+| GET · PATCH | `/live/:id/replay` | viewer · `campaigns.manage` | Recording URL (mock: a business video, `simulated: true`), caption track, chat with offsets, pin timeline, disclosures; available 30 days after an ended (not stopped) event the business keeps |
+| GET | `/live/:id/summary` | `analytics.view` | Duration, peak and unique viewers, chat and removed messages, captions, taps and pinned minutes per product |
+
 ## Planned
 
 Payouts and charging through a payment provider; push notification registration for the mobile app.

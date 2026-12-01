@@ -1,5 +1,5 @@
-import { affiliateLinks, affiliateOffers, businesses, categories, productVariants, products, videoProducts, videos } from "@vybe/db";
-import { catalogKindIssues, createProductSchema, tagProductsSchema, updateProductSchema } from "@vybe/domain";
+import { affiliateLinks, affiliateOffers, businesses, categories, productVariants, products, videoProducts, videos, adClicks } from "@vybe/db";
+import { catalogKindIssues, createProductSchema, tagProductsSchema, updateProductSchema, AD_CLICK_ID } from "@vybe/domain";
 import { and, desc, eq, ilike, inArray, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { audit } from "../../lib/audit";
@@ -199,7 +199,7 @@ export const catalogRoutes: ModulePlugin = async (app, { db, config }) => {
   });
 
   // ── Outbound checkout click: records the click and returns the merchant URL with attribution parameters ──
-  app.post("/products/:id/outbound", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } }, schema: { tags: ["catalog"], params: idParam, body: z.object({ variantId: z.string().uuid().optional(), affCode: z.string().trim().toUpperCase().max(24).optional() }) } }, async (req) => {
+  app.post("/products/:id/outbound", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } }, schema: { tags: ["catalog"], params: idParam, body: z.object({ variantId: z.string().uuid().optional(), affCode: z.string().trim().toUpperCase().max(24).optional(), adClickId: z.string().trim().regex(AD_CLICK_ID).optional() }) } }, async (req) => {
     const [dto] = await loadProducts(db, [req.params.id], req.user?.country ?? null);
     if (!dto || !dto.checkoutUrl) throw notFound("Product");
     const [b] = await db.select({ status: businesses.status }).from(businesses).where(eq(businesses.id, dto.business.id));
@@ -222,6 +222,11 @@ export const catalogRoutes: ModulePlugin = async (app, { db, config }) => {
         url.searchParams.set("vybe_aff", aff.l.code);
         url.searchParams.set("vybe_click", new Date().toISOString());
       }
+    }
+    // X5: a click id from this business's sponsored placement goes to the merchant, so a purchase can be reported back.
+    if (req.body.adClickId) {
+      const [click] = await db.select({ id: adClicks.clickId }).from(adClicks).where(and(eq(adClicks.clickId, req.body.adClickId), eq(adClicks.businessId, dto.business.id)));
+      if (click) url.searchParams.set("vybe_adclick", click.id);
     }
     await bumpProduct(db, dto.id, { outboundClicks: 1 });
     return { url: url.toString() };

@@ -32,6 +32,6 @@ Assessment and plan: [m0-assessment.md](m0-assessment.md).
 | 9 | VYBE Global Champions | X4 | Complete and tested | Consented + delivered + verified business only; recognised sponsors; corrections via Support |
 | 11 | Prize Vault | X4 | Complete and tested | Issuer contact, rules link, help link; cash prizes claimable and recorded in Earnings. Payouts blocked (provider) |
 | 14 | Business Communities | X4 | Complete and tested | Rules on join, team + member moderators, mute/ban, hide/remove/restore, reports, anti-spam limits |
-| 18 | Smart Campaign Builder | X5 | Not started | Extends Ads v1 |
-| 15 | Live Shopping and Broadcasts | X5 | Not started | Real video blocked by provider |
+| 18 | Smart Campaign Builder | X5 | Complete and tested | Goals, call to action, product card, interests (self-chosen only), schedule with time zone, labelled estimates, confirmed launch, idempotent. Purchase goal via signed postbacks; Studio Conversions report. Charging needs a payment provider |
+| 15 | Live Shopping and Broadcasts | X5 | Complete and tested (video simulated) | Broadcast types, disclosures, 3 pins with price/availability disclosure, host captions → WebVTT, control room with health, taps, summary, 30-day replays. Real ingest, health numbers, recordings and auto-captions blocked on a video provider |
 | — | Launch readiness | X6 | Not started | |

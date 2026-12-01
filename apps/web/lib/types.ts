@@ -86,7 +86,7 @@ export interface Invitation {
 export interface VideoDto {
   id: string;
   /** Ads v1: present when this item is a paid placement. */
-  sponsored?: { campaignId: string; label: string };
+  sponsored?: { campaignId: string; label: string; cta?: string; destination?: string };
   /** X3: For You only — plain-language reasons for the recommendation. */
   reasons?: string[];
   caption: string;

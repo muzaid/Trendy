@@ -10,7 +10,8 @@ All vendors sit behind adapter interfaces so domain logic never depends on a spe
 | Content moderation | `ModerationProvider` | **MOCK** text keyword check (captions, comments, messages, chat, stories, ads); flagged items held for the M7 review queue | Hive, AWS Rekognition, OpenAI moderation | ✅ M2 adapter + M7 queue; provider TBD |
 | Jobs / queues | `JobQueue` | In-process | Redis + BullMQ | M5/M6 |
 | Email | `EmailProvider` (`services/api/src/email/provider.ts`) | **Mock:** `MemoryEmailProvider` + dev mailbox `/dev/mail`; production logs a warning | Postmark, SES, Resend | ✅ M6 (adapter + templates + List-Unsubscribe); provider TBD |
-| Live video | `LiveProvider` (`services/api/src/live/provider.ts`) | **Mock:** `MockLiveProvider` loops a business video ("Simulated stream") | Mux, Amazon IVS, Cloudflare Stream | ✅ M7 (adapter); provider TBD |
+| Live video | `LiveProvider` (`services/api/src/live/provider.ts`) | **Mock:** `MockLiveProvider` loops a business video ("Simulated stream"). X5 adds `health()` (mock: "simulated", no numbers) and `recordingUrl()` (mock: the same business video, "Simulated replay") | Mux, Amazon IVS, Cloudflare Stream (ingest health, recordings, auto captions) | ✅ M7 + X5 adapter; provider TBD |
+| Live captions | Host-typed captions → WebVTT for replays | **Working** (manual) | Provider auto-captions or a captioning service (e.g. Verbit, AI-Media) | ✅ X5 manual; automatic needs a provider |
 | Ads billing | `GET /businesses/:id/billing` | Monthly statements computed from delivered impressions; **not charged** (no provider) | Stripe Billing / invoicing | ✅ M8 statements; charging needs the provider |
 | Business verification (KYB) | Staff review queue | Manual review | Stripe Identity, Persona, Onfido | ✅ M7 (manual); provider later |
 | Machine translation | `TranslationProvider` (`services/api/src/translation/provider.ts`) | **Mock in development** (returns the original text marked with the target language, labelled "not a real translation"); production default is **unavailable** | DeepL, Google Cloud Translation | ✅ X1 adapter; provider TBD (`TRANSLATION_PROVIDER`) |
@@ -29,4 +30,5 @@ All vendors sit behind adapter interfaces so domain logic never depends on a spe
 | Digital vouchers | Sponsor-issued codes (encrypted, winner-only) | Sponsor enters the code in the Studio | Tango, Tremendous | ✅ M5 (manual); provider later |
 | Age assurance | `AgeAssuranceProvider` | Self-declared DOB (current) | Yoti, Persona | Later (per-market requirement) |
 | Analytics warehouse | `AnalyticsSink` | Postgres daily roll-ups written in-request (**working**) | BigQuery, ClickHouse (+ queue) | M3+ |
-| Merchant checkout attribution | — | UTM parameters on outbound links (**working**) | Merchant pixel / server postback | Later |
+| Merchant checkout attribution | UTM parameters + `vybe_aff` / `vybe_adclick` on outbound links; signed postbacks | **Working** (needs the business to integrate its checkout) | Shopify / WooCommerce apps sending postbacks | ✅ X3 affiliates, X5 ads |
+| Ad conversions | Signed postback `POST /ads/conversions` (same key as affiliates) | **Working**; only reported, signed purchases count | Same as above | ✅ X5 |

@@ -1248,6 +1248,13 @@ export const liveEvents = pgTable(
     stopReason: text("stop_reason"),
     stoppedBy: uuid("stopped_by").references(() => users.id),
     peakViewers: integer("peak_viewers").notNull().default(0),
+    /** X5: general | shopping | launch | q_and_a | tutorial | behind_the_scenes | competition. */
+    broadcastType: text("broadcast_type").notNull().default("general"),
+    /** X5: up to 3 products pinned at once, in display order (pinnedProductId mirrors the first). */
+    pinnedProductIds: uuid("pinned_product_ids").array().notNull().default(sql`'{}'::uuid[]`),
+    /** X5: { paidPartnership, partnerName, giftedProducts, affiliateLinks }. */
+    disclosures: jsonb("disclosures").$type<{ paidPartnership: boolean; partnerName: string | null; giftedProducts: boolean; affiliateLinks: boolean }>(),
+    replayEnabled: boolean("replay_enabled").notNull().default(true),
     ...timestamps,
   },
   (t) => [index("live_events_business_idx").on(t.businessId, t.scheduledAt), index("live_events_status_idx").on(t.status, t.scheduledAt)],
@@ -1302,9 +1309,29 @@ export const adCampaigns = pgTable(
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     impressions: integer("impressions").notNull().default(0),
     clicks: integer("clicks").notNull().default(0),
+    // ── X5 Smart Campaign Builder ──
+    format: text("format").notNull().default("video"), // video | product_video
+    cta: text("cta").notNull().default("learn_more"),
+    productId: uuid("product_id").references(() => products.id),
+    competitionId: uuid("competition_id").references(() => competitions.id),
+    /** Category slugs from people's own chosen interests. Empty = no interest targeting. */
+    interests: text("interests").array().notNull().default(sql`'{}'::text[]`),
+    /** { days, startHour, endHour, timeZone } or null (any time). */
+    schedule: jsonb("schedule").$type<{ days: number[]; startHour: number; endHour: number; timeZone: string }>(),
+    attributionDays: integer("attribution_days").notNull().default(7),
+    /** Snapshot of the labelled estimate the advertiser saw when launching. */
+    estimate: jsonb("estimate").$type<Record<string, unknown>>(),
+    launchConfirmedAt: timestamp("launch_confirmed_at", { withTimezone: true }),
+    clientRequestId: uuid("client_request_id"),
+    conversions: integer("conversions").notNull().default(0),
+    /** Reported purchase value, net of reported refunds, in the campaign currency's minor units. */
+    conversionValueMinor: bigint("conversion_value_minor", { mode: "number" }).notNull().default(0),
     ...timestamps,
   },
-  (t) => [index("ad_campaigns_business_idx").on(t.businessId, t.createdAt), index("ad_campaigns_status_idx").on(t.status, t.endAt)],
+  (t) => [
+    index("ad_campaigns_business_idx").on(t.businessId, t.createdAt), index("ad_campaigns_status_idx").on(t.status, t.endAt),
+    uniqueIndex("ad_campaigns_request_uq").on(t.businessId, t.clientRequestId),
+  ],
 );
 
 /** Daily per-viewer impression counter: frequency caps + dedupe. */
@@ -1322,7 +1349,68 @@ export const adDaily = pgTable("ad_daily", {
   impressions: integer("impressions").notNull().default(0),
   clicks: integer("clicks").notNull().default(0),
   spentMilli: bigint("spent_milli", { mode: "number" }).notNull().default(0),
+  conversions: integer("conversions").notNull().default(0),
+  conversionValueMinor: bigint("conversion_value_minor", { mode: "number" }).notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.campaignId, t.day] })]);
+
+/** X5: one click id per viewer, campaign and day. It travels to the merchant so purchases can be reported back. */
+export const adClicks = pgTable("ad_clicks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  clickId: text("click_id").notNull(),
+  campaignId: uuid("campaign_id").notNull().references(() => adCampaigns.id, { onDelete: "cascade" }),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  viewerKey: text("viewer_key").notNull(),
+  day: date("day", { mode: "string" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("ad_clicks_click_uq").on(t.clickId), uniqueIndex("ad_clicks_viewer_uq").on(t.campaignId, t.viewerKey, t.day)]);
+
+/** X5: purchases and refunds reported by the merchant's signed postback. Duplicates are ignored. */
+export const adConversions = pgTable("ad_conversions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  campaignId: uuid("campaign_id").notNull().references(() => adCampaigns.id, { onDelete: "cascade" }),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  clickId: text("click_id").notNull(),
+  orderRef: text("order_ref").notNull(),
+  event: text("event").notNull(), // purchase | refund
+  amountMinor: integer("amount_minor").notNull(),
+  currency: text("currency").notNull(),
+  /** Value counted toward the campaign (refunds are negative and never exceed the purchase). */
+  countedMinor: integer("counted_minor").notNull(),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("ad_conversions_order_uq").on(t.businessId, t.orderRef, t.event), index("ad_conversions_campaign_idx").on(t.campaignId, t.occurredAt)]);
+
+/** X5: when each product was pinned in a live event, with the price at that moment (for disclosures and replays). */
+export const livePinEvents = pgTable("live_pin_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: uuid("event_id").notNull().references(() => liveEvents.id, { onDelete: "cascade" }),
+  productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  priceMinor: integer("price_minor"),
+  currency: text("currency"),
+  available: boolean("available").notNull(),
+  pinnedBy: uuid("pinned_by").notNull().references(() => users.id),
+  pinnedAt: timestamp("pinned_at", { withTimezone: true }).notNull().defaultNow(),
+  unpinnedAt: timestamp("unpinned_at", { withTimezone: true }),
+}, (t) => [index("live_pin_events_event_idx").on(t.eventId, t.pinnedAt)]);
+
+/** X5: captions typed by the host or a captioner during the live; they become the replay's WebVTT track. */
+export const liveCaptions = pgTable("live_captions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: uuid("event_id").notNull().references(() => liveEvents.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id").notNull().references(() => users.id),
+  text: text("text").notNull(),
+  status: text("status").notNull().default("visible"), // visible | removed
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("live_captions_event_idx").on(t.eventId, t.at)]);
+
+/** X5: unique viewers who opened a product from a live event (live or replay). */
+export const liveProductTaps = pgTable("live_product_taps", {
+  eventId: uuid("event_id").notNull().references(() => liveEvents.id, { onDelete: "cascade" }),
+  productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  viewerKey: text("viewer_key").notNull(),
+  replay: boolean("replay").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.eventId, t.productId, t.viewerKey] })]);
 
 export type EnforcementAction = typeof enforcementActions.$inferSelect;
 export type LiveEvent = typeof liveEvents.$inferSelect;

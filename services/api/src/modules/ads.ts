@@ -1,9 +1,11 @@
 import {
-  adCampaigns, adDaily, adImpressions, businessMembers, businesses, categories, countryPolicies, mediaAssets, users, videos, type AdCampaign, type Db,
+  adCampaigns, adClicks, adDaily, adImpressions, businessMembers, businesses, categories, countryPolicies, mediaAssets, userProfiles, users, videos, type AdCampaign, type Db,
 } from "@vybe/db";
 import {
-  AD_CPM_MINOR, AD_LIMITS, ageOn, adCampaignSchema, canServe, dailyBudget, evaluatePolicy, toMinor,
+  AD_CPM_MINOR, AD_CTA_LABEL, AD_FORMAT_LABEL, AD_GOAL_INFO, AD_LIMITS, ageOn, adCampaignSchema, campaignMetrics, dailyBudget, evaluatePolicy, inSchedule,
+  scheduledDailyBudget, toMinor, type AdCta, type AdFormat, type AdGoal,
 } from "@vybe/domain";
+import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { audit } from "../lib/audit";
@@ -18,6 +20,26 @@ import type { ModulePlugin } from "./types";
 const idParam = z.object({ id: z.string().uuid() });
 const today = (d = new Date()) => d.toISOString().slice(0, 10);
 const spentMinor = (c: { spentMilli: number }) => Math.floor(c.spentMilli / 1000);
+
+/** Daily cap per campaign, cached (a scheduled campaign spreads its budget over the days it can deliver). */
+const capCache = new Map<string, { key: string; cap: number }>();
+function dailyCap(c: AdCampaign) {
+  if (!c.schedule) return dailyBudget(c.budgetMinor, c.startAt, c.endAt);
+  const key = `${c.budgetMinor}:${c.startAt.getTime()}:${c.endAt.getTime()}:${JSON.stringify(c.schedule)}`;
+  const hit = capCache.get(c.id);
+  if (hit?.key === key) return hit.cap;
+  const cap = scheduledDailyBudget(c.budgetMinor, c.schedule, c.startAt, c.endAt);
+  capCache.set(c.id, { key, cap });
+  return cap;
+}
+
+/** Where a sponsored placement's call to action leads, on VYBE. */
+export function adDestination(c: Pick<AdCampaign, "objective" | "productId" | "competitionId">, businessSlug: string) {
+  const goal = AD_GOAL_INFO[c.objective as AdGoal];
+  if (goal?.destination === "product" && c.productId) return `/p/${c.productId}`;
+  if (goal?.destination === "competition" && c.competitionId) return `/c/${c.competitionId}`;
+  return `/b/${businessSlug}`;
+}
 
 /** Mark finished campaigns completed (end date passed or budget spent). Cheap; runs before serving and listing. */
 async function settle(db: Db, now = new Date()) {
@@ -36,6 +58,8 @@ export async function serveAd(db: Db, viewer: SessionUser | null, excludeVideoId
   if (age < AD_LIMITS.minAge) return null;
   const policies = await db.select().from(countryPolicies).where(eq(countryPolicies.featureKey, "ads"));
   if (!evaluatePolicy(policies, viewer.country, "ads", age, now).allowed) return null;
+  const [profile] = await db.select({ interests: userProfiles.interests }).from(userProfiles).where(eq(userProfiles.userId, viewer.id));
+  const interests = new Set(profile?.interests ?? []);
   // No blanket write per feed request: exhausted campaigns are completed lazily below (and by settle() on listings).
   const day = today(now);
   const candidates = await db.select({ c: adCampaigns, spentToday: sql<number>`coalesce(${adDaily.spentMilli}, 0)` })
@@ -49,9 +73,12 @@ export async function serveAd(db: Db, viewer: SessionUser | null, excludeVideoId
     : [];
   for (const { c, spentToday } of candidates) {
     if (excludeVideoIds.includes(c.videoId)) continue;
+    // X5: interest targeting uses only interests people chose themselves; schedules use the campaign's time zone.
+    if (c.interests.length && !c.interests.some((i) => interests.has(i))) continue;
+    if (!inSchedule(c.schedule, now)) continue;
     if ((seen.find((s) => s.campaignId === c.id)?.count ?? 0) >= AD_LIMITS.frequencyPerUserPerDay) continue;
     if (spentMinor(c) >= c.budgetMinor) { await db.update(adCampaigns).set({ status: "completed" }).where(and(eq(adCampaigns.id, c.id), eq(adCampaigns.status, "active"))); continue; }
-    if (!canServe({ status: c.status, startAt: c.startAt, endAt: c.endAt, budgetMinor: c.budgetMinor, spentMinor: spentMinor(c), spentTodayMinor: Math.floor(Number(spentToday) / 1000) }, now)) continue;
+    if (c.status !== "active" || now < c.startAt || now > c.endAt || Math.floor(Number(spentToday) / 1000) >= dailyCap(c)) continue;
     // Own team's ads aren't shown to them (they'd inflate their own numbers).
     const [member] = await db.select({ id: businessMembers.id }).from(businessMembers)
       .where(and(eq(businessMembers.businessId, c.businessId), eq(businessMembers.userId, viewer.id), eq(businessMembers.status, "active"))).limit(1);
@@ -68,11 +95,16 @@ export async function serveAd(db: Db, viewer: SessionUser | null, excludeVideoId
 }
 
 function view(c: AdCampaign) {
+  const metrics = campaignMetrics({ impressions: c.impressions, clicks: c.clicks, conversions: c.conversions, conversionValueMinor: c.conversionValueMinor, spentMinor: spentMinor(c) });
   return {
     id: c.id, name: c.name, objective: c.objective, videoId: c.videoId, currency: c.currency, budgetMinor: c.budgetMinor, spentMinor: spentMinor(c),
     startAt: c.startAt, endAt: c.endAt, countries: c.countries, minAge: c.minAge, status: c.status, reviewNote: c.reviewNote,
-    impressions: c.impressions, clicks: c.clicks, ctr: c.impressions >= 100 ? Math.round((c.clicks / c.impressions) * 1000) / 10 : null,
-    dailyBudgetMinor: dailyBudget(c.budgetMinor, c.startAt, c.endAt), cpmMinor: AD_CPM_MINOR[c.currency] ?? 500,
+    impressions: c.impressions, clicks: c.clicks, ctr: metrics.ctr,
+    dailyBudgetMinor: dailyCap(c), cpmMinor: AD_CPM_MINOR[c.currency] ?? 500,
+    // X5
+    format: c.format, formatLabel: AD_FORMAT_LABEL[c.format as AdFormat] ?? c.format, cta: c.cta, ctaLabel: AD_CTA_LABEL[c.cta as AdCta] ?? c.cta,
+    productId: c.productId, competitionId: c.competitionId, interests: c.interests, schedule: c.schedule, attributionDays: c.attributionDays,
+    smart: !!c.launchConfirmedAt, estimate: c.estimate, conversions: c.conversions, conversionValueMinor: c.conversionValueMinor, metrics,
   };
 }
 
@@ -104,6 +136,7 @@ export const adRoutes: ModulePlugin = async (app, { db }) => {
   app.post("/businesses/:id/ads", { config: { rateLimit: { max: 10, timeWindow: "1 hour" } }, schema: { tags: ["ads"], params: idParam, body: adCampaignSchema } }, async (req, reply) => {
     const access = await requireBusinessAccess(db, req, req.params.id, "campaigns.manage");
     requireStepUp(req);
+    if (req.body.objective === "conversions") throw invalid("Use the campaign builder for purchase campaigns.", [{ path: "objective", message: "Use the builder" }]);
     if (access.business.status !== "active") throw forbidden("Your business can't advertise right now.");
     if (access.business.verificationStatus !== "verified") throw forbidden("Only verified businesses can advertise. Request verification from your business profile.");
     const [cat] = access.business.categoryId ? await db.select().from(categories).where(eq(categories.id, access.business.categoryId)) : [];
@@ -138,18 +171,27 @@ export const adRoutes: ModulePlugin = async (app, { db }) => {
     });
   }
 
-  /** Click-through from a sponsored placement (counted once per viewer per day). */
+  /**
+   * Click-through from a sponsored placement (counted once per viewer per day). Only a viewer who was actually
+   * served the ad today gets a click id; it goes to the merchant so a purchase can be reported back (X5).
+   */
   app.post("/ads/:id/click", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } }, schema: { tags: ["ads"], params: idParam } }, async (req, reply) => {
     const u = req.user;
-    if (!u) return reply.status(202).send({ ok: true });
+    const [row] = await db.select({ c: adCampaigns, slug: businesses.slug }).from(adCampaigns).innerJoin(businesses, eq(businesses.id, adCampaigns.businessId)).where(eq(adCampaigns.id, req.params.id));
+    const destination = row ? adDestination(row.c, row.slug) : null;
+    if (!u || !row) return reply.status(202).send({ ok: true, destination, clickId: null });
     const day = today();
+    const [served] = await db.select().from(adImpressions).where(and(eq(adImpressions.campaignId, row.c.id), eq(adImpressions.viewerKey, u.id), eq(adImpressions.day, day)));
+    if (!served) return reply.status(202).send({ ok: true, destination, clickId: null });
     const res = await db.update(adImpressions).set({ clicked: true })
-      .where(and(eq(adImpressions.campaignId, req.params.id), eq(adImpressions.viewerKey, u.id), eq(adImpressions.day, day), eq(adImpressions.clicked, false))).returning();
+      .where(and(eq(adImpressions.campaignId, row.c.id), eq(adImpressions.viewerKey, u.id), eq(adImpressions.day, day), eq(adImpressions.clicked, false))).returning();
     if (res.length) {
-      await db.update(adCampaigns).set({ clicks: sql`${adCampaigns.clicks} + 1` }).where(eq(adCampaigns.id, req.params.id));
-      await db.update(adDaily).set({ clicks: sql`${adDaily.clicks} + 1` }).where(and(eq(adDaily.campaignId, req.params.id), eq(adDaily.day, day)));
+      await db.update(adCampaigns).set({ clicks: sql`${adCampaigns.clicks} + 1` }).where(eq(adCampaigns.id, row.c.id));
+      await db.update(adDaily).set({ clicks: sql`${adDaily.clicks} + 1` }).where(and(eq(adDaily.campaignId, row.c.id), eq(adDaily.day, day)));
     }
-    return reply.status(202).send({ ok: true });
+    await db.insert(adClicks).values({ clickId: `vc_${randomBytes(12).toString("hex")}`, campaignId: row.c.id, businessId: row.c.businessId, viewerKey: u.id, day }).onConflictDoNothing();
+    const [click] = await db.select({ clickId: adClicks.clickId }).from(adClicks).where(and(eq(adClicks.campaignId, row.c.id), eq(adClicks.viewerKey, u.id), eq(adClicks.day, day)));
+    return reply.status(202).send({ ok: true, destination, clickId: click?.clickId ?? null, businessId: row.c.businessId });
   });
 
   // ───────────── Review (staff) ─────────────

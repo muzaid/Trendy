@@ -24,6 +24,7 @@ import { seedX1 } from "./seed-x1";
 import { seedX2 } from "./seed-x2";
 import { seedX3 } from "./seed-x3";
 import { seedX4 } from "./seed-x4";
+import { seedX5 } from "./seed-x5";
 
 export const DEMO_PASSWORD = "VybeDemo2026!";
 
@@ -205,6 +206,7 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
     await seedX2(db, userIds, log);
     await seedX3(db, userIds, log);
     await seedX4(db, userIds, log);
+    await seedX5(db, userIds, log);
   }
 }
 

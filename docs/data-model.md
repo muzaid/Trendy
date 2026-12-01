@@ -112,3 +112,19 @@ Additive only. Rollback: [expansion/rollback-0010.sql](expansion/rollback-0010.s
 | `communities`, `community_members`, `community_posts` | Business communities, roles/mutes/bans, posts and replies with moderation state |
 
 Cash prizes post to `ledger_entries` (ledger `creator_earnings`, kind `competition_prize`): pending when awarded, available when the winner confirms receipt, reversed if it expires or is cancelled.
+
+## Expansion X5 (migration `0011_x5_commerce_live`)
+
+Additive. Existing live events get `replay_enabled = false` (they never offered the choice). Rollback: [expansion/rollback-0011.sql](expansion/rollback-0011.sql).
+
+| Table / column | Purpose |
+|---|---|
+| `ad_campaigns.format, cta, product_id, competition_id, interests, schedule, attribution_days` | Builder settings |
+| `ad_campaigns.estimate, launch_confirmed_at, client_request_id` | The labelled estimate shown at launch, the explicit confirmation, and idempotency (unique per business) |
+| `ad_campaigns.conversions, conversion_value_minor`, `ad_daily.conversions, conversion_value_minor` | Reported purchases and value, net of refunds |
+| `ad_clicks` | One click id per viewer, campaign and day (only for viewers who were served the ad) |
+| `ad_conversions` | Signed purchase and refund reports; unique per business, order and event |
+| `live_events.broadcast_type, pinned_product_ids, disclosures, replay_enabled` | Live shopping settings |
+| `live_pin_events` | When each product was pinned and unpinned, with the price and availability then |
+| `live_captions` | Host-typed captions (visible or removed) |
+| `live_product_taps` | Unique people per product, live or replay |

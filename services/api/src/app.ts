@@ -48,6 +48,8 @@ import { affiliateRoutes } from "./modules/affiliates";
 import { competitionFormatRoutes } from "./modules/competitions/formats";
 import { communityRoutes } from "./modules/community";
 import { achievementRoutes } from "./modules/achievements";
+import { campaignRoutes } from "./modules/campaigns";
+import { liveShoppingRoutes } from "./modules/live-shopping";
 import { broadcastRoutes } from "./modules/messaging/broadcasts";
 import { inboxRoutes } from "./modules/messaging/inbox";
 
@@ -151,6 +153,8 @@ export async function buildApp({ db, config, services }: AppDeps, opts: FastifyS
       await v1.register(competitionFormatRoutes, deps);
       await v1.register(communityRoutes, deps);
       await v1.register(achievementRoutes, deps);
+      await v1.register(campaignRoutes, deps);
+      await v1.register(liveShoppingRoutes, deps);
       await v1.register(broadcastRoutes, deps);
       await v1.register(inboxRoutes, deps);
     },

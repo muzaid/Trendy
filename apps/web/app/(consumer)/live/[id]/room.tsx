@@ -2,7 +2,7 @@
 
 import { formatMoney } from "@vybe/domain";
 import clsx from "clsx";
-import { Ban, FlaskConical, Flag, Octagon, Radio, Send, Shield, Trash2, Trophy, Users } from "lucide-react";
+import { Ban, Captions, FlaskConical, Flag, Info, Octagon, PlayCircle, Radio, Send, Shield, Trash2, Trophy, Users } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { ReportDialog } from "@/components/video/report-dialog";
 import { api, ApiError } from "@/lib/api";
 import type { ProductDto } from "@/lib/types";
+import type { LivePin } from "@/lib/x5-types";
 
 export interface RoomData {
   event: {
@@ -20,6 +21,8 @@ export interface RoomData {
     business: { name: string; slug: string; logoUrl: string | null; verified: boolean };
     stopReason: string | null; playbackUrl: string | null; simulated: boolean; slowModeSeconds: number; pinnedProductId: string | null;
     products: ProductDto[]; competition: { id: string; title: string } | null; viewers: number; peakViewers: number;
+    // X5 (absent when live shopping is switched off)
+    broadcastLabel?: string; replay?: boolean; pinnedProductIds?: string[]; pins?: LivePin[]; disclosures?: string[]; replayEnabled?: boolean;
   };
   viewer: { canChat: boolean; timedOutUntil: string | null; isModerator: boolean; blockedKeywords?: string[] };
 }
@@ -35,14 +38,25 @@ export function LiveRoom({ id, initial, signedIn }: { id: string; initial: RoomD
   const [stop, setStop] = useState(false);
   const [stopReason, setStopReason] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const [captions, setCaptions] = useState<{ id: string; text: string; at: string }[]>([]);
+  const [showCaptions, setShowCaptions] = useState(true);
   const e = data.event;
   const live = e.status === "live";
 
   const refresh = useCallback(async () => {
-    const [room, msgs] = await Promise.all([api<RoomData>(`/live/${id}`), api<{ data: ChatMsg[] }>(`/live/${id}/chat`)]);
+    const [room, msgs, caps] = await Promise.all([
+      api<RoomData>(`/live/${id}`), api<{ data: ChatMsg[] }>(`/live/${id}/chat`),
+      api<{ data: { id: string; text: string; at: string }[] }>(`/live/${id}/captions`).catch(() => ({ data: [] })),
+    ]);
     setData(room);
     setChat(msgs.data);
+    setCaptions(caps.data);
   }, [id]);
+  /** X5: unique product taps from the live (counted once per person per product). */
+  const tap = (productId: string) => {
+    const key = sessionStorage.getItem("vybe-viewer") ?? undefined;
+    void fetch(`/api/v1/live/${id}/products/${productId}/tap`, { method: "POST", credentials: "same-origin", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify(key ? { viewerKey: key } : {}) }).catch(() => {});
+  };
 
   // Chat refreshes every 3 s and presence every 15 s while the tab is visible (real-time transport is a later upgrade).
   useEffect(() => {
@@ -73,7 +87,10 @@ export function LiveRoom({ id, initial, signedIn }: { id: string; initial: RoomD
     catch (err) { toast("error", err instanceof ApiError ? err.message : "Couldn't update"); }
   }
 
-  const pinned = e.products.find((p) => p.id === e.pinnedProductId) ?? null;
+  const pinIds = e.pinnedProductIds ?? (e.pinnedProductId ? [e.pinnedProductId] : []);
+  const pinned = pinIds.map((pid) => e.products.find((p) => p.id === pid)).filter((p): p is ProductDto => !!p);
+  const latestCaption = captions.at(-1);
+  const captionFresh = latestCaption && Date.now() - new Date(latestCaption.at).getTime() < 12_000;
   const price = (p: ProductDto) => (p.price ? formatMoney(p.price.min, p.currency) : "");
   return (
     <div className="mx-auto grid max-w-6xl gap-4 px-0 py-0 sm:px-5 sm:py-6 lg:grid-cols-[1fr_360px]">
@@ -94,7 +111,15 @@ export function LiveRoom({ id, initial, signedIn }: { id: string; initial: RoomD
             {live && <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white"><Users className="size-3" aria-hidden />{e.viewers}</span>}
             {e.ageRestricted && <span className="rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white">18+</span>}
             {e.simulated && live && <span className="inline-flex items-center gap-1 rounded-full bg-warning-500 px-2.5 py-1 text-xs font-bold text-ink-950"><FlaskConical className="size-3" aria-hidden />Simulated stream (mock provider)</span>}
+            {e.broadcastLabel && e.broadcastLabel !== "Live" && <span className="rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white">{e.broadcastLabel}</span>}
           </div>
+          {live && captions.length > 0 && (
+            <button type="button" onClick={() => setShowCaptions(!showCaptions)} aria-pressed={showCaptions}
+              className={clsx("absolute top-3 end-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", showCaptions ? "bg-white text-ink-950" : "bg-black/60 text-white")}><Captions className="size-3.5" aria-hidden />CC<span className="sr-only"> captions</span></button>
+          )}
+          {live && showCaptions && captionFresh && (
+            <p className="pointer-events-none absolute inset-x-4 bottom-14 mx-auto w-fit max-w-[90%] rounded-lg bg-black/80 px-3 py-1.5 text-center text-sm font-medium text-white" aria-live="polite">{latestCaption!.text}</p>
+          )}
         </div>
         <div className="space-y-3 p-4">
           <div className="flex flex-wrap items-start gap-3">
@@ -105,18 +130,32 @@ export function LiveRoom({ id, initial, signedIn }: { id: string; initial: RoomD
             {signedIn && <Button size="sm" variant="ghost" className="text-ink-300" icon={<Flag className="size-4" aria-hidden />} onClick={() => setReport({ type: "live_event", id })}>Report</Button>}
           </div>
           {e.description && <p className="text-sm text-ink-300">{e.description}</p>}
-          {pinned && (
-            <Link href={`/p/${pinned.id}`} className="flex items-center gap-3 rounded-2xl bg-white/95 p-2.5 text-ink-950">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {pinned.images[0] && <img src={pinned.images[0].url} alt="" className="size-12 rounded-xl object-cover" />}
-              <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-ink-600">Pinned</span><span className="block truncate font-semibold">{pinned.title}</span></span>
-              <span className="font-semibold">{price(pinned)}</span>
-            </Link>
+          {(e.disclosures?.length ?? 0) > 0 && (
+            <p className="flex flex-wrap items-center gap-2 text-xs"><Info className="size-3.5 text-ink-300" aria-hidden />{e.disclosures!.map((d) => <span key={d} className="rounded-full bg-white/10 px-2 py-0.5 font-semibold text-ink-100">{d}</span>)}</p>
+          )}
+          {!live && e.replay && <ButtonLink href={`/live/${id}/replay`} size="sm" variant="secondary" icon={<PlayCircle className="size-4" aria-hidden />}>Watch the replay</ButtonLink>}
+          {pinned.length > 0 && (
+            <ul className="space-y-2" aria-label="Pinned products">
+              {pinned.map((p) => {
+                const pin = e.pins?.find((x) => x.productId === p.id);
+                return (
+                  <li key={p.id}>
+                    <Link href={`/p/${p.id}`} onClick={() => tap(p.id)} className="flex items-center gap-3 rounded-2xl bg-white/95 p-2.5 text-ink-950">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {p.images[0] && <img src={p.images[0].url} alt="" className="size-12 rounded-xl object-cover" />}
+                      <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-ink-600">Pinned</span><span className="block truncate font-semibold">{p.title}</span></span>
+                      <span className="font-semibold">{price(p)}</span>
+                    </Link>
+                    {pin && <p className="mt-1 px-1 text-xs text-ink-300">{pin.disclosure}</p>}
+                  </li>
+                );
+              })}
+            </ul>
           )}
           {e.competition && <ButtonLink href={`/c/${e.competition.id}`} size="sm" variant="gold" icon={<Trophy className="size-4" aria-hidden />}>{e.competition.title}</ButtonLink>}
           {e.products.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto">{e.products.filter((p) => p.id !== e.pinnedProductId).map((p) => (
-              <Link key={p.id} href={`/p/${p.id}`} className="shrink-0 rounded-xl bg-white/[0.04] px-3 py-2 text-sm ring-1 ring-white/10 hover:bg-white/10">{p.title} · {price(p)}</Link>
+            <div className="flex gap-2 overflow-x-auto">{e.products.filter((p) => !pinIds.includes(p.id)).map((p) => (
+              <Link key={p.id} href={`/p/${p.id}`} onClick={() => tap(p.id)} className="shrink-0 rounded-xl bg-white/[0.04] px-3 py-2 text-sm ring-1 ring-white/10 hover:bg-white/10">{p.title} · {price(p)}</Link>
             ))}</div>
           )}
         </div>
@@ -134,7 +173,8 @@ export function LiveRoom({ id, initial, signedIn }: { id: string; initial: RoomD
               <Select aria-label="Slow mode" className="!h-8 w-36 text-xs" value={String(e.slowModeSeconds)} onChange={(x) => void mod(`/live/${id}/settings`, { slowModeSeconds: Number(x.target.value) }, "Slow mode updated")}>
                 {[0, 5, 15, 30, 60].map((n) => <option key={n} value={n}>{n ? `Slow mode ${n}s` : "Slow mode off"}</option>)}
               </Select>
-              {e.products.length > 0 && (
+              {e.products.length > 0 && e.pins !== undefined && <span className="text-xs text-ink-300">Pin up to 3 products from the Studio control room.</span>}
+              {e.products.length > 0 && e.pins === undefined && (
                 <Select aria-label="Pinned product" className="!h-8 w-40 text-xs" value={e.pinnedProductId ?? ""} onChange={(x) => void mod(`/live/${id}/settings`, { pinnedProductId: x.target.value || null }, "Pinned product updated")}>
                   <option value="">No pinned product</option>
                   {e.products.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}

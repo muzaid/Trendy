@@ -2,7 +2,7 @@
 
 A global video-commerce, social and **competition** platform. Businesses publish short videos, showcase products and run competitions with ranked prizes **plus a guaranteed reward for every eligible participant** — with every prize tracked from reservation to delivery.
 
-> **Status: Milestones 1–8 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads; hardening, CI, staging artifacts, billing statements & mobile kickoff). **Expansion X1–X4 complete** (foundations, business tools, discovery & creators, competitions & community); X5–X6 planned. See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
+> **Status: Milestones 1–8 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads; hardening, CI, staging artifacts, billing statements & mobile kickoff). **Expansion X1–X5 complete** (foundations, business tools, discovery & creators, competitions & community, commerce, ads & live); X6 planned. See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
 
 ## Quick start
 
@@ -227,6 +227,12 @@ Full design: [docs/trust-and-safety.md](docs/trust-and-safety.md).
 ## Expansion (25 approved additions)
 
 Planning: [docs/expansion/m0-assessment.md](docs/expansion/m0-assessment.md) · progress: [docs/expansion/checklist.md](docs/expansion/checklist.md).
+
+**X5 — commerce, ads & live (done):**
+
+- **Smart Campaign Builder** (Studio → Ads → Create a campaign): goal, video and button, countries, ages and people's own chosen interests, budget, dates and optional days/hours in a time zone, a live preview, labelled estimates (exact impressions the budget buys; audience as a range; taps and purchases only from your own past results), and an explicit confirmation of the amount before review.
+- **Purchase campaigns and conversions** (Studio → Conversions): a tap on the ad gives a click id that travels to your checkout; your store reports purchases and refunds with a signed postback. Only reported, signed purchases count; rates appear only above minimum volumes.
+- **Live shopping:** broadcast types, disclosures (paid partnership, gifted products, commission links), up to three pinned products with "sold by", price-when-pinned and availability notes, host-typed captions, a control room with stream health (labelled "not measured" on the mock provider), product taps, an after-event summary, and 30-day replays with captions, chat and the pin timeline.
 
 **X4 — competitions & community (done):**
 

@@ -87,3 +87,19 @@ Audited with axe (WCAG 2.1 A/AA), 0 violations after fixes:
 - **Admin:** Votes & appeals, Achievements.
 
 Fixed during the audit: an entry thumbnail link without a name (My entries), the competition status badge contrast in Studio, and the "Under review" pill contrast in the Prize Vault. Vote buttons' accessible names start with their visible text.
+
+## Expansion X5
+
+Audited with axe (WCAG 2.1 A/AA), 0 violations after fixes:
+
+- **Studio:** Ads, the campaign builder (first step and the review step with estimates), Conversions, Live events, and the live control room (live and after the event).
+- **Consumer:** the For You feed with a sponsored video, a live room (viewer, with captions), an ended room, a replay, and the Live listing.
+- **Admin:** Ads review.
+
+Fixed during the audit:
+- the live status badge's contrast in the control room;
+- the live room's CC button name didn't include its visible text;
+- the feed's Share button name didn't include its visible count, and the Like, Comments and Save names used the full number instead of the shortened one shown (older);
+- the Ads review thumbnail link had no name (older).
+
+The replay offers the caption file as a WebVTT download. On the mock provider the replay can't be timed to the live, so captions aren't overlaid on the simulated video.

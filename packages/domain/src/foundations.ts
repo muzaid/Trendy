@@ -34,6 +34,9 @@ export const FEATURE_FLAGS = {
   champions: { label: "VYBE Global Champions", description: "Hall of fame of consented, delivered winners and recognized businesses.", default: "on" },
   prize_vault: { label: "Prize Vault", description: "Rewards wallet with issuer contact, rules, support links; cash prizes recorded in Earnings.", default: "on" },
   communities: { label: "Business Communities", description: "Business-run communities with rules, moderators and anti-spam limits.", default: "on" },
+  smart_campaigns: { label: "Smart Campaign Builder", description: "Goal-based ad wizard with call to action, interests, schedule, labelled estimates and launch confirmation.", default: "on" },
+  conversion_tracking: { label: "Conversion tracking", description: "Signed purchase postbacks for ads and the Studio conversions report.", default: "on" },
+  live_shopping: { label: "Live shopping upgrades", description: "Broadcast types, disclosures, multiple pins, host captions, stream health and replays.", default: "on" },
 } as const satisfies Record<string, { label: string; description: string; default: FlagState }>;
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;
 export const FEATURE_FLAG_KEYS = Object.keys(FEATURE_FLAGS) as FeatureFlagKey[];

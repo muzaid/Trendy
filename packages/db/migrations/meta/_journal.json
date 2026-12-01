@@ -78,6 +78,13 @@
       "when": 1796079073177,
       "tag": "0010_x4_competitions_community",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796100577292,
+      "tag": "0011_x5_commerce_live",
+      "breakpoints": true
     }
   ]
 }

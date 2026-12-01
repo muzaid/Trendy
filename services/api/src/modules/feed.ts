@@ -1,7 +1,7 @@
 import { businessFollows, businesses, categories, competitionEntries, competitions, feedFeedback, products, userProfiles, videoLikes, videoProducts, videoSaves, videos } from "@vybe/db";
-import { AD_LIMITS, COUNTRY_CODES, diversify, FEED_TABS, feedReasons, getCountry, rankScore, searchSchema, trendingScore } from "@vybe/domain";
+import { AD_LIMITS, COUNTRY_CODES, diversify, FEED_TABS, feedReasons, getCountry, rankScore, searchSchema, trendingScore, AD_CTA_LABEL, type AdCta } from "@vybe/domain";
 import { isEnabled } from "../lib/flags";
-import { serveAd } from "./ads";
+import { adDestination, serveAd } from "./ads";
 import { and, desc, eq, gte, ilike, inArray, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { unauthenticated } from "../lib/errors";
@@ -111,7 +111,7 @@ export const feedRoutes: ModulePlugin = async (app, { db }) => {
     const offset = decodeCursor<{ o: number }>(req.query.cursor)?.o ?? 0;
     const pageScored = scored.slice(offset, offset + limit);
     const page = pageScored.map((x) => x.r);
-    const data: (Awaited<ReturnType<typeof hydrate>>[number] & { sponsored?: { campaignId: string; label: string }; reasons?: string[] })[] = await hydrate(db, viewer, page);
+    const data: (Awaited<ReturnType<typeof hydrate>>[number] & { sponsored?: { campaignId: string; label: string; cta: string; destination: string }; reasons?: string[] })[] = await hydrate(db, viewer, page);
     if (tab === "for_you") {
       data.forEach((d, i) => {
         const x = pageScored[i]!;
@@ -129,7 +129,7 @@ export const feedRoutes: ModulePlugin = async (app, { db }) => {
         const [row] = await videoSelect(db).where(and(eligible, eq(videos.id, ad.videoId))).limit(1);
         if (row) {
           const [dto] = await hydrate(db, viewer, [row]);
-          data.splice(AD_LIMITS.insertEvery - 1, 0, { ...dto!, sponsored: { campaignId: ad.id, label: "Sponsored" } });
+          data.splice(AD_LIMITS.insertEvery - 1, 0, { ...dto!, sponsored: { campaignId: ad.id, label: "Sponsored", cta: AD_CTA_LABEL[ad.cta as AdCta] ?? "Learn more", destination: adDestination(ad, dto!.business?.slug ?? "") } });
         }
       }
     }

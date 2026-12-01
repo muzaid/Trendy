@@ -29,7 +29,7 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_NO_SERVER ? undefined : [
     // The suite signs in ~10 times a minute; the test API allows that (production keeps its stricter default).
-    { command: "pnpm --filter @vybe/api dev", url: `${API}/api/v1/health/ready`, reuseExistingServer: true, timeout: 180_000, cwd: "../..", env: { RATE_LIMIT_AUTH_PER_MIN: "120" } },
+    { command: "pnpm --filter @vybe/api dev", url: `${API}/api/v1/health/ready`, reuseExistingServer: true, timeout: 180_000, cwd: "../..", env: { RATE_LIMIT_AUTH_PER_MIN: "120", RATE_LIMIT_GLOBAL_PER_MIN: "3000" } },
     { command: process.env.CI ? "pnpm --filter @vybe/web start" : "pnpm --filter @vybe/web dev", url: WEB, reuseExistingServer: true, timeout: 180_000, cwd: "../.." },
   ],
 });

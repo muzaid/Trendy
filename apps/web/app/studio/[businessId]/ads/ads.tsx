@@ -1,8 +1,8 @@
 "use client";
 
-import { AD_OBJECTIVE_LABEL, AD_OBJECTIVES, COUNTRIES, formatMoney, getCountry } from "@vybe/domain";
+import { AD_OBJECTIVE_LABEL, AD_OBJECTIVES, COUNTRIES, formatMoney, getCountry, WEEKDAYS } from "@vybe/domain";
 import clsx from "clsx";
-import { BadgeDollarSign, ExternalLink, Pause, Play } from "lucide-react";
+import { BadgeDollarSign, ExternalLink, Pause, Play, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,6 +19,10 @@ interface Campaign {
   id: string; name: string; objective: keyof typeof AD_OBJECTIVE_LABEL; currency: string; budgetMinor: number; spentMinor: number; startAt: string; endAt: string;
   countries: string[]; minAge: number; status: string; reviewNote: string | null; impressions: number; clicks: number; ctr: number | null; dailyBudgetMinor: number; cpmMinor: number;
   video: { id: string; caption: string; posterUrl: string | null } | null; daily: { day: string; impressions: number; clicks: number; spentMinor: number }[];
+  // X5
+  formatLabel: string; ctaLabel: string; interests: string[]; schedule: { days: number[]; startHour: number; endHour: number; timeZone: string } | null; attributionDays: number;
+  smart: boolean; estimate: { impressionsMax: number; audience: string } | null; conversions: number; conversionValueMinor: number;
+  metrics: { ctr: number | null; conversionRate: number | null; costPerConversionMinor: number | null };
 }
 export interface AdsData { data: Campaign[]; eligibility: { verified: boolean; restrictedCategory: boolean; active: boolean }; cpm: Record<string, number>; billing: string }
 
@@ -28,9 +32,9 @@ const STATUS: Record<string, { label: string; tone: "info" | "success" | "warnin
 };
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
-export function StudioAds({ businessId, data, videos, verificationStatus, canRequestVerification }: {
+export function StudioAds({ businessId, data, videos, verificationStatus, canRequestVerification, smart }: {
   businessId: string; data: AdsData; videos: { id: string; caption: string; posterUrl: string | null }[];
-  verificationStatus: string; canRequestVerification: boolean;
+  verificationStatus: string; canRequestVerification: boolean; smart: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -74,7 +78,12 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
                 <ButtonLink href={`/studio/${businessId}/verification`} variant="primary">Go to verification</ButtonLink>
               )}
             </div>
-          ) : videos.length === 0 ? <p className="text-sm text-ink-600">Publish a public video first — ads promote one of your videos.</p> : (
+          ) : videos.length === 0 ? <p className="text-sm text-ink-600">Publish a public video first — ads promote one of your videos.</p> : smart ? (
+            <div className="space-y-3 text-sm text-ink-700">
+              <p>The campaign builder walks you through a goal, your video and button, who should see it, when, and the budget. You&apos;ll see labelled estimates and confirm the amount before anything is submitted for review.</p>
+              <ButtonLink href={`/studio/${businessId}/ads/new`} icon={<Plus className="size-4" aria-hidden />}>Create a campaign</ButtonLink>
+            </div>
+          ) : (
             <div className="space-y-4">
               <Field tone="light" label="Campaign name" error={errors.name}>{(p) => <Input {...p} tone="light" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} />}</Field>
               <Field tone="light" label="Goal">{(p) => <Select {...p} tone="light" value={f.objective} onChange={(e) => setF({ ...f, objective: e.target.value })}>{AD_OBJECTIVES.map((o) => <option key={o} value={o}>{AD_OBJECTIVE_LABEL[o]}</option>)}</Select>}</Field>
@@ -132,8 +141,15 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
                       )}
                     </div>
                     {c.reviewNote && <p className="mt-1 text-sm text-ink-600">Review note: {c.reviewNote}</p>}
+                    {c.smart && (
+                      <p className="mt-1 text-xs text-ink-500">
+                        {c.formatLabel} · “{c.ctaLabel}”{c.interests.length > 0 && <> · Interests: {c.interests.join(", ")}</>}
+                        {c.schedule && <> · {c.schedule.days.map((d) => WEEKDAYS[d]).join(", ")} {String(c.schedule.startHour).padStart(2, "0")}:00–{String(c.schedule.endHour).padStart(2, "0")}:00 ({c.schedule.timeZone})</>}
+                      </p>
+                    )}
                     <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
-                      {[["Spent", `${formatMoney(c.spentMinor, c.currency)} of ${formatMoney(c.budgetMinor, c.currency)}`], ["Impressions", c.impressions.toLocaleString("en")], ["Clicks", c.clicks.toLocaleString("en")], ["CTR", c.ctr != null ? `${c.ctr}%` : "—"], ["Daily cap", formatMoney(c.dailyBudgetMinor, c.currency)]].map(([k, v]) => (
+                      {[["Spent", `${formatMoney(c.spentMinor, c.currency)} of ${formatMoney(c.budgetMinor, c.currency)}`], ["Impressions", c.impressions.toLocaleString("en")], ["Clicks", c.clicks.toLocaleString("en")], ["CTR", c.ctr != null ? `${c.ctr}%` : "—"], ["Daily cap", formatMoney(c.dailyBudgetMinor, c.currency)],
+                        ...(c.objective === "conversions" ? [["Reported purchases", c.conversions.toLocaleString("en")], ["Reported value", formatMoney(c.conversionValueMinor, c.currency)], ["Cost per purchase", c.metrics.costPerConversionMinor != null ? formatMoney(c.metrics.costPerConversionMinor, c.currency) : "—"], ["Purchase rate", c.metrics.conversionRate != null ? `${c.metrics.conversionRate}%` : "—"]] : [])].map(([k, v]) => (
                         <div key={k}><dt className="text-xs text-ink-500">{k}</dt><dd className="font-semibold text-ink-900 tabular-nums">{v}</dd></div>
                       ))}
                     </dl>
@@ -142,6 +158,7 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
                         {c.daily.map((d, i) => <div key={d.day} title={`${d.day}: ${d.impressions} impressions`} className="flex-1 rounded-t" style={{ height: `${Math.max(6, (d.impressions / max) * 100)}%`, background: i === c.daily.length - 1 ? "#2a78d6" : "#a1a7c3" }} />)}
                       </div>
                     )}
+                    {c.estimate && <p className="mt-2 text-xs text-ink-500">At launch we estimated up to {c.estimate.impressionsMax.toLocaleString("en")} impressions and an audience of {c.estimate.audience.toLowerCase()} (an estimate, not a guarantee).</p>}
                     <p className="mt-2 text-xs text-ink-500"><LocalTime iso={c.startAt} style="date" /> → <LocalTime iso={c.endAt} style="date" />{c.video && <> · <Link href={`/v/${c.video.id}`} className="underline">creative</Link></>}</p>
                   </li>
                 );

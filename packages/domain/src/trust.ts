@@ -160,9 +160,9 @@ export function chatBlocked(body: string, keywords: string[]) {
 
 // ───────────────────────────── Ads ─────────────────────────────
 
-export const AD_OBJECTIVES = ["views", "profile_visits", "product_traffic", "competition_entries"] as const;
+export const AD_OBJECTIVES = ["views", "profile_visits", "product_traffic", "competition_entries", "conversions"] as const;
 export const AD_OBJECTIVE_LABEL: Record<(typeof AD_OBJECTIVES)[number], string> = {
-  views: "Video views", profile_visits: "Profile visits", product_traffic: "Product page visits", competition_entries: "Competition entries",
+  views: "Video views", profile_visits: "Profile visits", product_traffic: "Product page visits", competition_entries: "Competition entries", conversions: "Purchases (reported)",
 };
 export const AD_STATUSES = ["in_review", "active", "paused", "rejected", "completed"] as const;
 /** v1 pricing: a fixed platform CPM per currency (minor units per 1,000 impressions). Auctions/bidding come later. */

@@ -10,6 +10,8 @@ import { VerificationBadge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
+import { sponsoredTap } from "@/lib/ad-click";
+import { useRouter } from "next/navigation";
 import { compact } from "@/lib/format";
 import type { VideoDto } from "@/lib/types";
 import { TranslateToggle } from "@/components/i18n/translate";
@@ -183,7 +185,17 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
   }
 
   /** Sponsored placements: count a click-through (once per day server-side). */
-  const adClick = () => { if (v.sponsored) void fetch(`/api/v1/ads/${v.sponsored.campaignId}/click`, { method: "POST", credentials: "same-origin", keepalive: true }).catch(() => {}); };
+  const router = useRouter();
+  const adClick = () => { if (v.sponsored) void sponsoredTap(v.sponsored.campaignId); };
+  /** X5: the sponsored call to action records the tap (and click id), then opens its destination on VYBE. */
+  const [ctaBusy, setCtaBusy] = useState(false);
+  async function adCta() {
+    if (!v.sponsored) return;
+    setCtaBusy(true);
+    const to = (await sponsoredTap(v.sponsored.campaignId)) ?? v.sponsored.destination ?? null;
+    setCtaBusy(false);
+    if (to) router.push(to);
+  }
   const name = v.business?.name ?? v.creator.displayName;
   const href = v.business ? `/b/${v.business.slug}` : null;
   const actionBtn = "flex flex-col items-center gap-1 text-[12px] font-semibold text-white drop-shadow";
@@ -266,6 +278,10 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
               <Link href="/ads/library" className="text-[11px] text-white/70 underline hover:text-white">Why am I seeing this?</Link>
             </span>
           )}
+          {v.sponsored?.cta && v.sponsored.destination && (
+            <button type="button" onClick={() => void adCta()} aria-busy={ctaBusy || undefined}
+              className="block w-full max-w-[320px] rounded-xl bg-volt-400 py-2 text-center text-sm font-bold text-ink-950 transition hover:bg-volt-300">{v.sponsored.cta}</button>
+          )}
           {v.competition && (
             <Link
               href={`/c/${v.competition.id}`}
@@ -328,19 +344,19 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
   function actions() {
     return (
       <>
-        <button className={actionBtn} onClick={() => toggle("like")} aria-pressed={v.viewer.liked} aria-label={`Like, ${v.counts.likes} likes`}>
+        <button className={actionBtn} onClick={() => toggle("like")} aria-pressed={v.viewer.liked} aria-label={`Like, ${compact(v.counts.likes)} likes`}>
           <span className={actionIcon}><Heart className={clsx("size-6", v.viewer.liked && "fill-volt-400 text-volt-400")} /></span>
           {compact(v.counts.likes)}
         </button>
-        <button className={actionBtn} onClick={() => cb.onOpenComments(v)} aria-label={`Comments, ${v.counts.comments}`}>
+        <button className={actionBtn} onClick={() => cb.onOpenComments(v)} aria-label={`Comments, ${compact(v.counts.comments)}`}>
           <span className={actionIcon}><MessageCircle className="size-6" /></span>
           {compact(v.counts.comments)}
         </button>
-        <button className={actionBtn} onClick={() => toggle("save")} aria-pressed={v.viewer.saved} aria-label={`Save, ${v.counts.saves} saves`}>
+        <button className={actionBtn} onClick={() => toggle("save")} aria-pressed={v.viewer.saved} aria-label={`Save, ${compact(v.counts.saves)} saves`}>
           <span className={actionIcon}><Bookmark className={clsx("size-6", v.viewer.saved && "fill-gold-400 text-gold-400")} /></span>
           {compact(v.counts.saves)}
         </button>
-        <button className={actionBtn} onClick={share} aria-label="Share">
+        <button className={actionBtn} onClick={share} aria-label={`Share, ${compact(v.counts.shares)} shares`}>
           <span className={actionIcon}>{typeof navigator !== "undefined" && "share" in navigator ? <Share2 className="size-6" /> : <Link2 className="size-6" />}</span>
           {compact(v.counts.shares)}
         </button>

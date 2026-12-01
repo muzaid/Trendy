@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { BookingPicker } from "@/components/bookings/booking-picker";
 import { affiliateFor } from "@/components/product/affiliate-notice";
+import { adClickFor } from "@/lib/ad-click";
 import { useFlag } from "@/components/i18n/provider";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
@@ -123,7 +124,7 @@ function ProductPanel({ product: p, preview }: { product: ProductDto; preview: b
     const tab = window.open("", "_blank");
     setBusy(true);
     try {
-      const { url } = await api<{ url: string }>(`/products/${p.id}/outbound`, { method: "POST", body: { variantId: v.id, affCode: affiliateFor(p.business.id) ?? undefined } });
+      const { url } = await api<{ url: string }>(`/products/${p.id}/outbound`, { method: "POST", body: { variantId: v.id, affCode: affiliateFor(p.business.id) ?? undefined, adClickId: adClickFor(p.business.id) ?? undefined } });
       if (tab) { tab.opener = null; tab.location.href = url; } else window.location.href = url;
     } catch (e) {
       tab?.close();
