@@ -6,7 +6,7 @@ A global video-commerce, social and **competition** platform. Businesses publish
 
 ## Quick start
 
-Requirements: **Node 20+** and **pnpm 10**. No Docker or PostgreSQL needed locally — development uses an embedded PostgreSQL (PGlite) stored in `.data/pglite`, and uploaded media is stored in `.data/media`.
+Requirements: **Node 24+** and **pnpm 10**. No Docker or PostgreSQL needed locally — development uses an embedded PostgreSQL (PGlite) stored in `.data/pglite`, and uploaded media is stored in `.data/media`.
 
 **Optional: ffmpeg** on your PATH (or `FFMPEG_PATH`). With it, uploads are probed server-side (duration/dimension limits) and get an automatic cover frame. Without it, uploads still work but skip those checks.
 

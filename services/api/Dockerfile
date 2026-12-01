@@ -1,6 +1,6 @@
 # VYBE API — build context is the repository root:
 #   docker build -f services/api/Dockerfile -t vybe-api .
-FROM node:20-bookworm-slim AS base
+FROM node:24-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true
 RUN corepack enable && corepack prepare pnpm@10.28.0 --activate
 WORKDIR /app

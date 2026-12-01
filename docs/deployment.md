@@ -6,7 +6,7 @@
 
 | File | Purpose |
 |---|---|
-| `services/api/Dockerfile` | API image: Node 20, pnpm and ffmpeg, with a media volume at `/data/media`. The same image runs the API and the worker (`PROCESS_ROLE`). Its container healthcheck uses `/api/v1/health`. |
+| `services/api/Dockerfile` | API image: Node 24, pnpm and ffmpeg, with a media volume at `/data/media`. The same image runs the API and the worker (`PROCESS_ROLE`). Its container healthcheck uses `/api/v1/health`. |
 | `apps/web/Dockerfile` | Web image: a production Next.js build. `API_ORIGIN` is a build argument: where the web server proxies `/api`. |
 | `docker-compose.staging.yml` | Postgres 16, the API (`PROCESS_ROLE=api`), the worker (`PROCESS_ROLE=worker`) and the web app, on one host. |
 | `.github/workflows/ci.yml` | Typecheck, tests, the web build and a dependency audit. Also: the API tests on real Postgres 16, the Playwright suite and both image builds (not pushed). |
