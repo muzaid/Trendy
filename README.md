@@ -2,7 +2,7 @@
 
 A global video-commerce, social and **competition** platform. Businesses publish short videos, showcase products and run competitions with ranked prizes **plus a guaranteed reward for every eligible participant** — with every prize tracked from reservation to delivery.
 
-> **Status: Milestones 1–8 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads; hardening, CI, staging artifacts, billing statements & mobile kickoff). **Expansion X1–X3 complete** (foundations, business tools, discovery & creators); X4–X6 planned. See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
+> **Status: Milestones 1–8 complete** (foundation; video feed & social; catalog & analytics; competition engine; prize fulfilment & Winners Center; notifications, inbox & broadcasts; Trust & Safety, MFA, stories, live & ads; hardening, CI, staging artifacts, billing statements & mobile kickoff). **Expansion X1–X4 complete** (foundations, business tools, discovery & creators, competitions & community); X5–X6 planned. See [docs/implementation-plan.md](docs/implementation-plan.md) for the roadmap.
 
 ## Quick start
 
@@ -228,6 +228,17 @@ Full design: [docs/trust-and-safety.md](docs/trust-and-safety.md).
 
 Planning: [docs/expansion/m0-assessment.md](docs/expansion/m0-assessment.md) · progress: [docs/expansion/checklist.md](docs/expansion/checklist.md).
 
+**X4 — competitions & community (done):**
+
+- **New judging formats:** public vote (verified-email accounts of a minimum age, one vote per entry, daily caps, no self- or sponsor-votes, counts hidden until results), jury + public vote with published weights (jury ≥ 50%), and objective challenges where the sponsor verifies each claimed result. Every method publishes its tie rule.
+- **Expert panels:** businesses invite judges by handle; judges declare conflicts before scoring and can't score conflicted entries. Optional panel-only scoring.
+- **Integrity and fairness:** suspicious voting is flagged and must be reviewed by VYBE staff before results; businesses disqualify with a named rule and reason; entrants appeal to VYBE (not the business) through the Support Center, and results wait for the decision.
+- **Prize Vault** (`/me/rewards`): who issued each prize, their contact, the rules version, a help link; cash prizes are claimable and recorded in Earnings (pending → confirmed when you receive it).
+- **Challenge Chains** (`/chains`): answer a video with your own; lineage, invitations with per-person settings and daily limits. Joining never enters a competition by itself.
+- **Achievements & reputation** (`/me/achievements`): earned only from recorded activity, stored with evidence, some expire, staff can revoke with a reason, appeals via Support. Nothing can be bought.
+- **VYBE Global Champions** (`/champions`): consented winners with delivered prizes from verified businesses, plus recognised sponsors.
+- **Business Communities** (`/communities`, Studio → Communities): rules accepted on joining, business-team and member moderators, mute/ban, reporting to VYBE, anti-spam limits (no links for 24 h, post and reply rate limits).
+
 **X3 — discovery & creators (done):**
 
 - **Personalised feed:**
@@ -281,6 +292,7 @@ Planning: [docs/expansion/m0-assessment.md](docs/expansion/m0-assessment.md) · 
 ## Mocked / not yet built (clearly labelled in the UI)
 
 - **Machine translation is mocked in development** and unavailable in production until a provider is chosen. Mock output is labelled "not a real translation".
+- **Cash prizes aren't paid through VYBE**: they're recorded in Earnings and the sponsor pays the winner directly.
 - **No creator payouts**: the Earnings Center records what businesses owe; payment happens outside VYBE until a payout provider is connected.
 - **No booking deposits or payments**: customers pay the business directly; VYBE doesn't charge fees. Calendar sync is a .ics download for now.
 - **Verification is manual document review.** No automated identity or company-registry check yet; the verification page says so.

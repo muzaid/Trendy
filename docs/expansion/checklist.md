@@ -26,12 +26,12 @@ Assessment and plan: [m0-assessment.md](m0-assessment.md).
 | 21 | Brand-Creator Marketplace | X3 | Complete and tested | Briefs, applications, shortlist/decline/accept. Payments blocked (payout provider) |
 | 19 | Creator Affiliate Marketplace | X3 | Complete and tested | Offers, codes, tracked links, signed postbacks, refunds, hold/release, velocity holds. Needs merchant integration per business |
 | 20 | Creator Earnings Center | X3 | Implemented; payouts blocked | Categories and buckets with history. Competition prizes not yet linked (Prize Vault, X4); no payouts or tax documents until a payout provider |
-| 10 | Expanded Competition Formats | X4 | Not started | Needs the voting decision |
-| 12 | Challenge Chains | X4 | Not started | |
-| 13 | Achievements and Reputation | X4 | Not started | |
-| 9 | VYBE Global Champions | X4 | Not started | Extends the Winners Center |
-| 11 | Prize Vault | X4 | Not started | Exists as `/me/rewards`; polish only |
-| 14 | Business Communities | X4 | Not started | |
+| 10 | Expanded Competition Formats | X4 | Complete and tested | Public vote, hybrid (jury ≥ 50%), objective challenges, expert panels with conflicts, published tie rules, vote integrity flags with staff review, disqualification + appeal via Support |
+| 12 | Challenge Chains | X4 | Complete and tested | Lineage, depth and per-person limits, invitations with settings and daily limit, prize note (only entered + accepted responses count) |
+| 13 | Achievements and Reputation | X4 | Complete and tested | 9 code-defined achievements, evidence stored, expiry, staff revoke/restore, appeals via Support. Computed on read (no background job) |
+| 9 | VYBE Global Champions | X4 | Complete and tested | Consented + delivered + verified business only; recognised sponsors; corrections via Support |
+| 11 | Prize Vault | X4 | Complete and tested | Issuer contact, rules link, help link; cash prizes claimable and recorded in Earnings. Payouts blocked (provider) |
+| 14 | Business Communities | X4 | Complete and tested | Rules on join, team + member moderators, mute/ban, hide/remove/restore, reports, anti-spam limits |
 | 18 | Smart Campaign Builder | X5 | Not started | Extends Ads v1 |
 | 15 | Live Shopping and Broadcasts | X5 | Not started | Real video blocked by provider |
 | — | Launch readiness | X6 | Not started | |

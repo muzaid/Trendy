@@ -11,6 +11,8 @@ const ITEMS = [
   { href: "/admin/support", label: "Support" },
   { href: "/admin/ads", label: "Ads review" },
   { href: "/admin/competitions", label: "Competitions" },
+  { href: "/admin/competition-reviews", label: "Votes & appeals" },
+  { href: "/admin/achievements", label: "Achievements" },
   { href: "/admin/fulfillment", label: "Prize fulfilment" },
   { href: "/admin/policies", label: "Country policy" },
   { href: "/admin/flags", label: "Feature flags" },

@@ -76,3 +76,14 @@ Audited with axe (WCAG 2.1 A/AA), 0 violations on every page:
 - **Studio:** Creators (briefs and a collaboration) and Affiliates.
 
 The slot, star, day and category pickers use radio groups or pressed buttons with visible focus.
+
+
+## Expansion X4
+
+Audited with axe (WCAG 2.1 A/AA), 0 violations after fixes:
+
+- **Consumer:** Communities (list and a community as a moderator), Challenge Chains (list and a chain), Global Champions, Achievements, Judging, My entries, Prize Vault, and a competition page.
+- **Studio:** Communities, competition operations (expert panel, disqualify), and the builder's judging step (hybrid and objective).
+- **Admin:** Votes & appeals, Achievements.
+
+Fixed during the audit: an entry thumbnail link without a name (My entries), the competition status badge contrast in Studio, and the "Under review" pill contrast in the Prize Vault. Vote buttons' accessible names start with their visible text.

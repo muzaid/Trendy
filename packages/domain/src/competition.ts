@@ -70,8 +70,41 @@ export const FORMAT_LABELS: Record<(typeof COMPETITION_FORMATS)[number], string>
  * `engagement` = ranked by a disclosed objective metric snapshot at close (popularity IS the stated criterion).
  * `random_draw` = chance-based; disabled unless the country policy explicitly allows it.
  */
-export const JUDGING_METHODS = ["jury_rubric", "engagement", "random_draw"] as const;
+export const JUDGING_METHODS = ["jury_rubric", "engagement", "random_draw", "public_vote", "hybrid", "objective"] as const;
 export type JudgingMethod = (typeof JUDGING_METHODS)[number];
+/** Methods whose result depends on judges scoring the rubric. */
+export const RUBRIC_METHODS: readonly JudgingMethod[] = ["jury_rubric", "hybrid"];
+/** Methods that take public votes from verified accounts. */
+export const VOTE_METHODS: readonly JudgingMethod[] = ["public_vote", "hybrid"];
+export const JUDGING_LABELS: Record<JudgingMethod, { title: string; help: string }> = {
+  jury_rubric: { title: "Jury & rubric", help: "Your team (and any invited expert judges) score each accepted entry on published criteria." },
+  engagement: { title: "Most engagement", help: "Ranked by likes or views when entries close. Popularity is the stated criterion." },
+  random_draw: { title: "Random draw", help: "Chance-based. Disabled where local rules require legal review." },
+  public_vote: { title: "Public vote", help: "Verified VYBE accounts vote, with daily caps. VYBE staff review suspicious voting." },
+  hybrid: { title: "Jury + public vote", help: "A published mix of jury scores and public votes, e.g. 70% jury, 30% votes." },
+  objective: { title: "Objective challenge", help: "A measurable result (time, distance, count). Entrants submit evidence; you verify each value." },
+};
+
+/**
+ * Extra judging settings (X4). Stored as one JSON column so older competitions keep working:
+ * voting caps, hybrid weights, the objective metric, and whether only the invited expert panel scores.
+ */
+export const judgingConfigSchema = z.object({
+  voting: z.object({
+    dailyCap: z.number().int().min(1).max(50).default(5),
+    minAccountAgeDays: z.number().int().min(1).max(365).default(7),
+  }).prefault({}),
+  weights: z.object({ jury: z.number().int().min(0).max(100).default(70), votes: z.number().int().min(0).max(100).default(30) }).prefault({}),
+  objective: z.object({
+    metricLabel: z.string().trim().max(60).default(""),
+    unit: z.string().trim().max(20).default(""),
+    direction: z.enum(["higher", "lower"]).default("higher"),
+    evidenceHelp: z.string().trim().max(500).default(""),
+  }).prefault({}),
+  /** When true, only invited expert judges (not the business team) score entries. */
+  panelOnly: z.boolean().default(false),
+}).prefault({});
+export type JudgingConfig = z.infer<typeof judgingConfigSchema>;
 
 export const PRIZE_TYPES = ["physical", "digital", "voucher", "experience", "store_credit", "cash"] as const;
 export type PrizeType = (typeof PRIZE_TYPES)[number];
@@ -169,6 +202,7 @@ export const competitionDraftSchema = z.object({
   engagementMetric: z.enum(["likes", "views"]).nullable().default(null),
   rubric: z.array(rubricCriterionSchema).max(6).default([]),
   tieBreak: z.literal("earliest_submission").default("earliest_submission"),
+  judgingConfig: judgingConfigSchema,
   eligibility: eligibilitySchema,
   entryRules: entryRulesSchema,
   prizes: z.array(prizeInputSchema).max(20).default([]),
@@ -196,6 +230,11 @@ export const enterCompetitionSchema = z.object({
   productId: z.string().uuid().nullable().optional(),
   acceptRules: z.literal(true, { message: "You must accept the official rules" }),
   publicConsent: z.boolean().default(false),
+  /** Objective challenges: the result you're claiming and your evidence (the sponsor verifies it). */
+  objective: z.object({
+    claimedValue: z.number().finite().min(0).max(1e9),
+    evidenceNote: z.string().trim().min(10, "Describe your evidence (at least 10 characters)").max(1000),
+  }).optional(),
 });
 
 export const scoreEntrySchema = z.object({
@@ -308,12 +347,22 @@ export function launchCheck({ draft: d, now, policies, assurance, validProductId
   if (d.description.trim().length < 40) add("content.description", "description", "Describe the competition in at least 40 characters.");
 
   // Judging
-  if (d.judgingMethod === "jury_rubric") {
+  if (RUBRIC_METHODS.includes(d.judgingMethod)) {
     if (d.rubric.length < 1) add("judging.rubric_missing", "rubric", "Add at least one judging criterion.");
     const keys = new Set(d.rubric.map((r) => r.key));
     if (keys.size !== d.rubric.length) add("judging.rubric_duplicate", "rubric", "Each criterion needs a unique name.");
   }
   if (d.judgingMethod === "engagement" && !d.engagementMetric) add("judging.metric_missing", "engagementMetric", "Choose the metric that decides the winners.");
+  if (d.judgingMethod === "hybrid") {
+    const w = d.judgingConfig.weights;
+    if (w.jury + w.votes !== 100) add("judging.weights_total", "judgingConfig.weights", "Jury and vote weights must add up to 100%.");
+    else if (w.jury < 50) add("judging.weights_jury", "judgingConfig.weights", "The jury must carry at least 50% so a vote campaign alone can't decide the winner.");
+  }
+  if (d.judgingMethod === "objective") {
+    const o = d.judgingConfig.objective;
+    if (!o.metricLabel) add("judging.objective_metric", "judgingConfig.objective.metricLabel", "Name the measured result (e.g. “Fastest 5 km”).");
+    if (o.evidenceHelp.length < 20) add("judging.objective_evidence", "judgingConfig.objective.evidenceHelp", "Explain what evidence entrants must provide (at least 20 characters).");
+  }
 
   // Eligibility vs country policy
   const e = d.eligibility;
@@ -458,14 +507,14 @@ export function rubricScore(rubric: { key: string; weight: number }[], judgeScor
   return Math.round((perJudge.reduce((a, b) => a + b, 0) / perJudge.length) * 100) / 100;
 }
 
-export interface RankableEntry { entryId: string; userId: string; score: number; submittedAt: Date }
+export interface RankableEntry { entryId: string; userId: string; score: number; submittedAt: Date; /** Secondary score for the published tie rule (hybrid: jury score). Higher wins. */ tiebreak?: number }
 
 /**
  * Deterministic ranking: score desc, then the published tie-break (earliest submission), then entry id.
  * One rank prize per person (a person's best entry counts).
  */
 export function rankEntries(entries: RankableEntry[]): (RankableEntry & { rank: number })[] {
-  const sorted = [...entries].sort((a, b) => b.score - a.score || a.submittedAt.getTime() - b.submittedAt.getTime() || a.entryId.localeCompare(b.entryId));
+  const sorted = [...entries].sort((a, b) => b.score - a.score || (b.tiebreak ?? 0) - (a.tiebreak ?? 0) || a.submittedAt.getTime() - b.submittedAt.getTime() || a.entryId.localeCompare(b.entryId));
   const seen = new Set<string>();
   const out: (RankableEntry & { rank: number })[] = [];
   for (const e of sorted) {
@@ -510,11 +559,8 @@ export function officialRules(d: CompetitionDraft, sponsor: string): string[] {
     `Entry period: ${d.startAt ? new Date(d.startAt).toUTCString() : "TBC"} to ${d.endAt ? new Date(d.endAt).toUTCString() : "TBC"}. Results by ${d.resultsBy ? new Date(d.resultsBy).toUTCString() : "TBC"}.`,
     `How to enter: ${d.entryRules.instructions}${d.entryRules.requiredHashtag ? ` Include #${d.entryRules.requiredHashtag} in your caption.` : ""} Up to ${d.entryRules.maxEntriesPerPerson} entr${d.entryRules.maxEntriesPerPerson === 1 ? "y" : "ies"} per person; videos must be ${d.entryRules.minDurationSec}–${d.entryRules.maxDurationSec} seconds${d.entryRules.newVideosOnly ? " and posted during the entry period" : ""}.`,
     `No purchase necessary.${d.eligibility.requiresPurchase ? " (Purchase requirement applies where legally permitted.)" : ""}`,
-    d.judgingMethod === "jury_rubric"
-      ? `Judging: the sponsor's judges score each accepted entry on ${d.rubric.map((r) => `${r.label} (${r.weight}%)`).join(", ")}. Ties are broken by the earliest submission.`
-      : d.judgingMethod === "engagement"
-        ? `Judging: winners are the accepted entries with the most ${d.engagementMetric} when entries close. Popularity is the stated criterion. Ties are broken by the earliest submission. Manipulated engagement is disqualified.`
-        : "Winners are drawn at random from accepted entries using an auditable, reproducible method.",
+    judgingRulesText(d),
+    `Ties: ${tieRuleText(d.judgingMethod)}`,
     "One rank prize per person. Entries may be rejected for breaking these rules or VYBE's community guidelines; rejected entrants are told why.",
     ...d.prizes.map((p) => `${p.kind === "rank" ? `${ordinal(p.rank ?? 0)} place` : p.awardName}: ${p.title}${p.quantity > 1 ? ` (×${p.quantity})` : ""}, approx. value ${p.value} ${d.currency}. ${FULFILLMENT_LABELS[p.fulfillmentMethod]} within ${p.deliveryDays} days of a valid claim; claim within ${p.claimWindowDays} days or the prize passes to the next eligible entrant. Taxes and fees: ${p.taxResponsibility === "business" ? "paid by the sponsor" : p.taxResponsibility === "winner" ? "the winner's responsibility" : "not applicable"}.${p.restrictions ? ` ${p.restrictions}` : ""}`),
     d.participantReward
@@ -524,3 +570,116 @@ export function officialRules(d: CompetitionDraft, sponsor: string): string[] {
   ];
   return lines;
 }
+
+// ───────────────────────────── Expanded formats (X4) ─────────────────────────────
+
+/** The judging paragraph of the official rules, per method. */
+export function judgingRulesText(d: Pick<CompetitionDraft, "judgingMethod" | "rubric" | "engagementMetric" | "judgingConfig">): string {
+  const crit = d.rubric.map((r) => `${r.label} (${r.weight}%)`).join(", ");
+  const c = d.judgingConfig;
+  switch (d.judgingMethod) {
+    case "jury_rubric":
+      return `Judging: ${c.panelOnly ? "an invited expert panel scores" : "the sponsor's judges score"} each accepted entry on ${crit}. Judges declare conflicts of interest and don't score entries they're conflicted on.`;
+    case "engagement":
+      return `Judging: winners are the accepted entries with the most ${d.engagementMetric} when entries close. Popularity is the stated criterion. Manipulated engagement is disqualified.`;
+    case "random_draw":
+      return "Winners are drawn at random from accepted entries using an auditable, reproducible method.";
+    case "public_vote":
+      return `Judging: public vote. Only VYBE accounts with a verified email that are at least ${c.voting.minAccountAgeDays} days old can vote; one vote per entry and up to ${c.voting.dailyCap} votes a day. Entrants can't vote for themselves and the sponsor's team can't vote. VYBE staff review suspicious voting and void votes that break these rules.`;
+    case "hybrid":
+      return `Judging: ${c.weights.jury}% jury score (${crit}) and ${c.weights.votes}% public vote. Votes are scaled against the most-voted entry (most votes = 100). Voting: verified-email accounts at least ${c.voting.minAccountAgeDays} days old, one vote per entry, up to ${c.voting.dailyCap} a day; suspicious votes are voided.`;
+    case "objective":
+      return `Judging: ${c.objective.metricLabel || "a measured result"}${c.objective.unit ? ` (${c.objective.unit})` : ""}, ${c.objective.direction === "lower" ? "lowest" : "highest"} verified value wins. Evidence required: ${c.objective.evidenceHelp || "as described above"} The sponsor verifies each value; unverified entries can't win.`;
+  }
+}
+
+/** The published tie-break for each method. rankEntries applies exactly this order. */
+export function tieRuleText(method: JudgingMethod): string {
+  if (method === "hybrid") return "the higher jury score wins; if still tied, the earliest submission.";
+  if (method === "random_draw") return "not applicable (each position is drawn).";
+  return "the earliest submission wins.";
+}
+
+/** Hybrid score (0–100): weighted jury score plus votes scaled against the most-voted entry. */
+export function hybridScore(juryScore: number, votes: number, maxVotes: number, weights: { jury: number; votes: number }): number {
+  const voteScore = maxVotes > 0 ? (votes / maxVotes) * 100 : 0;
+  return Math.round(((juryScore * weights.jury + voteScore * weights.votes) / 100) * 100) / 100;
+}
+
+/** Objective score: the verified value, negated when lower is better (so "higher score wins" holds everywhere). */
+export function objectiveScore(value: number, direction: "higher" | "lower") {
+  return direction === "lower" ? -value : value;
+}
+
+export interface VoterFacts {
+  emailVerified: boolean;
+  accountCreatedAt: Date;
+  isEntrant: boolean;
+  isSponsorTeam: boolean;
+  alreadyVoted: boolean;
+  votesToday: number;
+  status: "suspended" | "active" | string;
+}
+
+/** Can this account vote for this entry right now? Every refusal has a plain reason. */
+export function voterCheck(v: VoterFacts, cfg: JudgingConfig["voting"], now: Date): { ok: true } | { ok: false; code: string; message: string } {
+  if (v.status !== "active") return { ok: false, code: "vote.account", message: "Your account can't vote right now." };
+  if (v.isEntrant) return { ok: false, code: "vote.own_entry", message: "You can't vote for your own entry." };
+  if (v.isSponsorTeam) return { ok: false, code: "vote.sponsor", message: "The sponsor's team can't vote." };
+  if (!v.emailVerified) return { ok: false, code: "vote.unverified", message: "Verify your email address to vote." };
+  const ageDays = (now.getTime() - v.accountCreatedAt.getTime()) / 86_400_000;
+  if (ageDays < cfg.minAccountAgeDays) return { ok: false, code: "vote.new_account", message: `Accounts need to be at least ${cfg.minAccountAgeDays} days old to vote in this competition.` };
+  if (v.alreadyVoted) return { ok: false, code: "vote.duplicate", message: "You've already voted for this entry." };
+  if (v.votesToday >= cfg.dailyCap) return { ok: false, code: "vote.daily_cap", message: `You've used today's ${cfg.dailyCap} votes. Voting resets at midnight UTC.` };
+  return { ok: true };
+}
+
+/** Thresholds for flagging an entry's votes for staff review. Published in docs; not secret. */
+export const VOTE_REVIEW = { minVotes: 10, newAccountDays: 30, maxNewAccountShare: 0.5, maxShareOneHour: 0.5 } as const;
+
+/**
+ * Flags an entry whose votes look coordinated: mostly very new accounts, or most votes inside one hour.
+ * Flags never change results by themselves; staff review and void votes with a reason.
+ */
+export function voteIntegrity(votes: { voterCreatedAt: Date; at: Date }[], now: Date): { flagged: boolean; reasons: string[]; newAccountShare: number } {
+  const n = votes.length;
+  if (n < VOTE_REVIEW.minVotes) return { flagged: false, reasons: [], newAccountShare: 0 };
+  const fresh = votes.filter((v) => now.getTime() - v.voterCreatedAt.getTime() < VOTE_REVIEW.newAccountDays * 86_400_000).length;
+  const share = fresh / n;
+  const reasons: string[] = [];
+  if (share > VOTE_REVIEW.maxNewAccountShare) reasons.push(`${Math.round(share * 100)}% of votes are from accounts under ${VOTE_REVIEW.newAccountDays} days old`);
+  const times = votes.map((v) => v.at.getTime()).sort((a, b) => a - b);
+  let best = 0;
+  for (let i = 0, j = 0; i < times.length; i++) {
+    while (times[i]! - times[j]! > 3_600_000) j++;
+    best = Math.max(best, i - j + 1);
+  }
+  if (best / n > VOTE_REVIEW.maxShareOneHour) reasons.push(`${best} of ${n} votes arrived within one hour`);
+  return { flagged: reasons.length > 0, reasons, newAccountShare: Math.round(share * 100) / 100 };
+}
+
+export const judgeInviteSchema = z.object({ handle: z.string().trim().min(2).max(40) });
+export const conflictDeclarationSchema = z.object({
+  hasConflict: z.boolean(),
+  entryIds: z.array(z.string().uuid()).max(200).default([]),
+  note: z.string().trim().max(500).default(""),
+}).refine((v) => !v.hasConflict || v.entryIds.length > 0 || v.note.length >= 10, { message: "Say which entries you're conflicted on, or explain the conflict.", path: ["note"] });
+
+export const objectiveClaimSchema = z.object({
+  claimedValue: z.number().finite().min(0).max(1e9),
+  evidenceNote: z.string().trim().min(10, "Describe your evidence (at least 10 characters)").max(1000),
+});
+export const verifyObjectiveSchema = z.object({
+  decision: z.enum(["verify", "reject"]),
+  value: z.number().finite().min(0).max(1e9).optional(),
+  note: z.string().trim().max(500).default(""),
+}).refine((v) => v.decision === "reject" ? v.note.length >= 10 : v.value !== undefined, { message: "Enter the verified value, or explain why the evidence was rejected.", path: ["value"] });
+
+export const disqualifySchema = z.object({
+  rule: z.string().trim().min(3, "Name the rule that was broken").max(120),
+  reason: z.string().trim().min(20, "Explain the decision (at least 20 characters); the entrant sees this").max(1000),
+});
+export const disqualificationAppealSchema = z.object({ statement: z.string().trim().min(20, "Explain why the decision is wrong (at least 20 characters)").max(2000) });
+export const decideAppealSchema = z.object({ decision: z.enum(["upheld", "reinstated"]), note: z.string().trim().min(10, "Explain the outcome").max(1000) });
+/** Entrants have this long after a disqualification to appeal. */
+export const DQ_APPEAL_WINDOW_DAYS = 7;

@@ -311,6 +311,45 @@ Changed: product create/update accept `kind` (product/service), `durationMinutes
 
 Support cases accept `link.type: "collaboration"` (category campaign) from either party.
 
+## Implemented (Expansion X4)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| PATCH | `/competitions/:id` | `campaigns.manage` | `judgingMethod` adds `public_vote`, `hybrid`, `objective`; `judgingConfig` holds voting caps, hybrid weights (jury ≥ 50%, total 100), objective metric, `panelOnly` |
+| GET | `/competitions/:id` | — | Adds `judgingConfig` and `tieRule` (published tie-break) |
+| GET | `/competitions/:id/gallery` | — | Adds `entries` (`entryId` per video) for voting |
+| GET · POST | `/competitions/:id/vote-state` · `/competitions/:id/votes` | — · session | Verified email, account age, one vote per entry, daily cap (UTC), not the entrant, not the sponsor's team. Counts hidden until results |
+| GET | `/competitions/:id/votes/summary` | team or staff | Valid/voided counts and integrity flags (≥ 10 votes and > 50% from accounts under 30 days, or > 50% within one hour) |
+| POST | `/competitions/:id/votes/void` · `/votes/review` | staff | Void an entry's new-account or all votes with a reason; record the review. Finalising a flagged vote competition requires the review |
+| GET | `/admin/vote-reviews` · `/admin/disqualification-appeals` | staff | Queues |
+| GET · POST · DELETE | `/competitions/:id/judges[/:userId]` | team · `campaigns.manage` | Invite expert judges by handle (entrants refused), remove |
+| GET | `/me/judging` | session | Invitations and panels |
+| POST | `/competitions/:id/judging/accept` · `/decline` | invited judge | |
+| PUT | `/competitions/:id/judging/conflicts` | panel judge | Required before scoring; conflicted entries can't be scored and never count |
+| PUT | `/entries/:id/score` | team judge or panel judge | Rubric and hybrid methods; panel-only competitions refuse team scores |
+| POST | `/competitions/:id/entries` | session | Objective challenges require `objective: { claimedValue, evidenceNote }` |
+| PUT | `/entries/:id/objective` | `competitions.judge` | Verify (value) or reject (note) a claimed result |
+| POST | `/entries/:id/disqualify` | `campaigns.manage` | Rule + reason; entrant notified |
+| POST | `/disqualifications/:id/appeal` | entrant | Within 7 days, before results; opens a platform Support case |
+| POST | `/disqualifications/:id/decide` | staff | `upheld` / `reinstated` with note; resolves the case. Finalising waits for open appeals |
+| GET | `/me/entries` | session | Adds `disqualification` and `objective` |
+| GET | `/me/rewards` | session | Adds issuer contact, verified flag, `prizeType`, rules version and URL |
+| POST | `/fulfillment/:id/claim` | winner | Now also for cash (`payout`) prizes: the sponsor pays directly |
+| POST · GET | `/chains` · `/chains/:id` · `/videos/:id/chain` | session · — | Start from your own public video; lineage with depth; prize note |
+| POST | `/chains/:id/respond` · `/invite` · `/close` | session | Max depth 20, 3 answers per person, 5 invitations a day, invitee setting respected |
+| GET · POST · PUT | `/me/chain-invitations` · `/chain-invitations/:id/decline` · `/me/chain-settings` | session | `everyone` / `businesses_i_follow` / `nobody` |
+| GET | `/me/achievements` · `/users/:handle/achievements` · `/businesses/:id/achievements` | session · — | Computed from activity on read, stored with evidence; reputation = active points |
+| GET · POST | `/admin/achievements` · `/:id/revoke` · `/:id/restore` | staff | Revoked awards aren't re-awarded automatically |
+| GET | `/champions?year=&country=&category=` | — | Consented winners with delivered prizes from verified businesses; recognised sponsors |
+| POST · PATCH · GET | `/businesses/:id/communities` · `/communities/:id` · `/communities[?q=&mine=]` · `/communities/:slug` | `business.profile.edit` · — | Name, description, rules, archive |
+| POST | `/communities/:id/join` (`acceptRules: true`) · `/leave` | session | Banned members can't rejoin |
+| GET · POST | `/communities/:id/posts` | — · member/team | Replies one level deep; `asBusiness` for the team; anti-spam limits |
+| POST | `/community-posts/:id/delete` · `/moderate` | author · moderator | hide / remove / restore with reason |
+| GET · POST | `/communities/:id/members[/:userId]` | moderator | mute / unmute; team only: make_moderator / make_member / ban |
+| POST | `/reports` | session | `targetType: "community_post"` |
+
+Support cases accept `link.type: "achievement"` (category account) and `"community"` (category other); both go to VYBE.
+
 ## Planned
 
 Payouts and charging through a payment provider; push notification registration for the mobile app.

@@ -92,3 +92,23 @@ Additive only. Rollback: [expansion/rollback-0009.sql](expansion/rollback-0009.s
 | `affiliate_offers`, `affiliate_links` | Offers (commission in basis points, attribution window, hold days, products) and creators' codes with click counts |
 | `affiliate_conversions` | Signed purchase / refund reports, unique per (link, order, event); review flag; release time. Commission moves pending → available in the ledger after the hold |
 | `business_postback_keys` | The business's postback signing secret, encrypted with `FULFILLMENT_DATA_KEY` (needed to verify HMACs), plus last four characters |
+
+
+## Expansion X4 (migration `0010_x4_competitions_community`)
+
+Additive only. Rollback: [expansion/rollback-0010.sql](expansion/rollback-0010.sql).
+
+| Table / column | Purpose |
+|---|---|
+| `competitions.judging_config` | Voting caps, hybrid weights, objective metric, panel-only (`judgingConfigSchema`) |
+| `competitions.votes_reviewed_at/by/note` | Staff review of flagged voting |
+| `competition_entries.claimed_value, evidence_note, objective_status, verified_value, verification_note, verified_by, verified_at` | Objective challenges |
+| `user_profiles.chain_invites` | Who may invite this person to chains |
+| `competition_votes` | One per voter per entry; `valid` / `voided` with reason |
+| `competition_judges` | Invited expert judges, status, conflict declaration |
+| `competition_disqualifications` | Rule, reason, appeal statement and Support case, decision |
+| `challenge_chains`, `chain_links`, `chain_invitations` | Chains, response lineage (parent, depth), invitations |
+| `achievement_awards` | Subject (user/business), code, evidence, expiry, revocation |
+| `communities`, `community_members`, `community_posts` | Business communities, roles/mutes/bans, posts and replies with moderation state |
+
+Cash prizes post to `ledger_entries` (ledger `creator_earnings`, kind `competition_prize`): pending when awarded, available when the winner confirms receipt, reversed if it expires or is cancelled.

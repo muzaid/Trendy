@@ -29,7 +29,11 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
       : uuid(sp.ad) ? { type: "ad_campaign", id: sp.ad!, label: (sp.title ?? "This ad").slice(0, 80) }
         : uuid(sp.video) ? { type: "video", id: sp.video!, label: (sp.title ?? "This video").slice(0, 80) }
           : uuid(sp.live) ? { type: "live_event", id: sp.live!, label: (sp.title ?? "This live event").slice(0, 80) }
-            : undefined;
+            : uuid(sp.prize) ? { type: "fulfillment_case", id: sp.prize!, label: (sp.title ?? "This prize").slice(0, 80) }
+              : uuid(sp.competition) ? { type: "competition", id: sp.competition!, label: (sp.title ?? "This competition").slice(0, 80) }
+                : uuid(sp.achievement) ? { type: "achievement", id: sp.achievement!, label: (sp.title ?? "This achievement").slice(0, 80) }
+                  : uuid(sp.community) ? { type: "community", id: sp.community!, label: (sp.title ?? "This community").slice(0, 80) }
+                    : undefined;
 
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-5 py-10 lg:grid-cols-[1fr_420px]">

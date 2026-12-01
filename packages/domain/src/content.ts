@@ -159,7 +159,7 @@ export const REPORT_REASONS = [
 ] as const;
 
 export const reportSchema = z.object({
-  targetType: z.enum(["video", "comment", "business", "user", "story", "live_event", "live_message", "ad", "review"]),
+  targetType: z.enum(["video", "comment", "business", "user", "story", "live_event", "live_message", "ad", "review", "community_post"]),
   targetId: z.string().uuid(),
   reason: z.enum(REPORT_REASONS),
   details: z.string().trim().max(1000).optional(),

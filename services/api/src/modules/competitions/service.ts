@@ -1,14 +1,14 @@
 import {
   assuranceEvidence, businessFollows, businessMembers, businesses, competitionAwards, competitionEntries, competitionPrizes, competitionProducts,
   competitionResults, competitionRuleVersions, competitionScores, competitions, countryPolicies, mediaAssets, participantRewards, products,
-  userProfiles, users, videos, type Competition, type Db,
+  userProfiles, users, videos, type Competition, type Db, competitionDisqualifications, competitionJudges, competitionVotes,
 } from "@vybe/db";
 import {
   allocateParticipantRewards, clockStatus, competitionDraftSchema, evaluateEligibility, fromMinor, launchCheck, liability, officialRules,
-  prizeRiskTier, rankEntries, rubricScore, seededOrder, toMinor, type CompetitionDraft, type CompetitionStatus, type CountryPolicy,
+  prizeRiskTier, rankEntries, rubricScore, seededOrder, RUBRIC_METHODS, VOTE_METHODS, hybridScore, objectiveScore, voteIntegrity, judgingConfigSchema, toMinor, type CompetitionDraft, type CompetitionStatus, type CountryPolicy, type JudgingMethod,
   type EligibilityRules, type EntryRules,
 } from "@vybe/domain";
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql, isNotNull, isNull } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { conflict, invalid } from "../../lib/errors";
 import { issueAllCases } from "../fulfillment/service";
@@ -38,7 +38,7 @@ export function toDraft(f: FullCompetition): CompetitionDraft {
     title: c.title, tagline: c.tagline, description: c.description, format: c.format, coverAssetId: c.coverAssetId,
     startAt: c.startAt?.toISOString() ?? null, endAt: c.endAt?.toISOString() ?? null, resultsBy: c.resultsBy?.toISOString() ?? null,
     currency: c.currency, judgingMethod: c.judgingMethod, engagementMetric: c.engagementMetric, rubric: c.rubric,
-    eligibility: c.eligibility, entryRules: c.entryRules,
+    judgingConfig: c.judgingConfig, eligibility: c.eligibility, entryRules: c.entryRules,
     prizes: f.prizes.map((p) => ({
       id: p.id, kind: p.kind, rank: p.rank, awardName: p.awardName, title: p.title, description: p.description, prizeType: p.prizeType,
       value: fromMinor(p.valueMinor, c.currency), quantity: p.quantity, fulfillmentMethod: p.fulfillmentMethod, deliveryDays: p.deliveryDays,
@@ -102,7 +102,7 @@ export async function saveDraft(tx: Tx, f: FullCompetition, d: CompetitionDraft)
     title: d.title, tagline: d.tagline, description: d.description, format: d.format, coverAssetId: d.coverAssetId ?? null,
     startAt: d.startAt ? new Date(d.startAt) : null, endAt: d.endAt ? new Date(d.endAt) : null, resultsBy: d.resultsBy ? new Date(d.resultsBy) : null,
     currency: d.currency, judgingMethod: d.judgingMethod, engagementMetric: d.judgingMethod === "engagement" ? d.engagementMetric : null,
-    rubric: d.judgingMethod === "jury_rubric" ? d.rubric : [], eligibility: d.eligibility, entryRules: d.entryRules,
+    rubric: RUBRIC_METHODS.includes(d.judgingMethod) ? d.rubric : [], judgingConfig: d.judgingConfig, eligibility: d.eligibility, entryRules: d.entryRules,
     liabilityMinor: lia.totalMinor, riskTier: lia.overallTier,
   }).where(eq(competitions.id, f.c.id));
 
@@ -242,6 +242,10 @@ export async function finalize(db: Db, competitionId: string, actorId: string, o
     if (f.c.status === "finalized") return { alreadyFinalized: true };
     if (f.c.status !== "judging") throw conflict("Start judging before finalising results.");
     const rules = rulesOf(f);
+    const cfg = judgingConfigSchema.parse(f.c.judgingConfig ?? {});
+    const openAppeals = await tx.select({ id: competitionDisqualifications.id }).from(competitionDisqualifications)
+      .where(and(eq(competitionDisqualifications.competitionId, f.c.id), isNotNull(competitionDisqualifications.appealedAt), isNull(competitionDisqualifications.decision)));
+    if (openAppeals.length) throw conflict(`VYBE is still reviewing ${openAppeals.length} disqualification appeal${openAppeals.length === 1 ? "" : "s"}. Results can be finalised once ${openAppeals.length === 1 ? "it's" : "they're"} decided.`);
 
     const entries = await tx.select().from(competitionEntries).where(and(eq(competitionEntries.competitionId, f.c.id), eq(competitionEntries.status, "accepted")));
     // Re-check eligibility at award time (age, country, account standing, team membership).
@@ -258,15 +262,37 @@ export async function finalize(db: Db, competitionId: string, actorId: string, o
     let scored: { entryId: string; userId: string; score: number; submittedAt: Date }[];
     let method = f.c.judgingMethod;
     let evidence: Record<string, unknown> = { excluded };
-    if (f.c.judgingMethod === "jury_rubric") {
-      const scores = eligible.length ? await tx.select().from(competitionScores).where(inArray(competitionScores.entryId, eligible.map((e) => e.id))) : [];
+    const method0 = f.c.judgingMethod as JudgingMethod;
+    const jury = new Map<string, number>();
+    if (method0 === "jury_rubric" || method0 === "hybrid") {
+      const scores = await countedScores(tx, f, eligible.map((e) => e.id), cfg.panelOnly);
       const unscored = eligible.filter((e) => !scores.some((s) => s.entryId === e.id));
       if (unscored.length) throw conflict(`${unscored.length} accepted entr${unscored.length === 1 ? "y has" : "ies have"} not been scored yet.`);
-      scored = eligible.map((e) => ({
-        entryId: e.id, userId: e.userId, submittedAt: e.submittedAt,
-        score: rubricScore(f.c.rubric, scores.filter((s) => s.entryId === e.id).map((s) => s.scores)) ?? 0,
-      }));
-      evidence = { ...evidence, judges: [...new Set(scores.map((s) => s.judgeUserId))].length, rubric: f.c.rubric };
+      for (const e of eligible) jury.set(e.id, rubricScore(f.c.rubric, scores.filter((s) => s.entryId === e.id).map((s) => s.scores)) ?? 0);
+      evidence = { ...evidence, judges: [...new Set(scores.map((s) => s.judgeUserId))].length, rubric: f.c.rubric, panelOnly: cfg.panelOnly };
+    }
+    const votes = new Map<string, number>();
+    if (VOTE_METHODS.includes(method0)) {
+      const tally = await voteTally(tx, f.c.id, now);
+      if (tally.flagged.length && !f.c.votesReviewedAt) throw conflict(`Voting on ${tally.flagged.length} entr${tally.flagged.length === 1 ? "y was" : "ies were"} flagged for review. VYBE staff must review the votes before results are finalised.`);
+      for (const [k, v] of tally.counts) votes.set(k, v);
+      evidence = { ...evidence, votes: [...votes.values()].reduce((a, b) => a + b, 0), voteRules: cfg.voting, votesReviewedAt: f.c.votesReviewedAt };
+    }
+    if (method0 === "jury_rubric") {
+      scored = eligible.map((e) => ({ entryId: e.id, userId: e.userId, submittedAt: e.submittedAt, score: jury.get(e.id) ?? 0 }));
+    } else if (method0 === "hybrid") {
+      const maxVotes = Math.max(0, ...eligible.map((e) => votes.get(e.id) ?? 0));
+      scored = eligible.map((e) => ({ entryId: e.id, userId: e.userId, submittedAt: e.submittedAt, tiebreak: jury.get(e.id) ?? 0, score: hybridScore(jury.get(e.id) ?? 0, votes.get(e.id) ?? 0, maxVotes, cfg.weights) }));
+      evidence = { ...evidence, weights: cfg.weights, maxVotes, tieBreak: "higher_jury_score_then_earliest" };
+    } else if (method0 === "public_vote") {
+      scored = eligible.map((e) => ({ entryId: e.id, userId: e.userId, submittedAt: e.submittedAt, score: votes.get(e.id) ?? 0 }));
+    } else if (method0 === "objective") {
+      const pending = eligible.filter((e) => e.objectiveStatus !== "verified" && e.objectiveStatus !== "rejected");
+      if (pending.length) throw conflict(`Verify or reject the evidence for ${pending.length} entr${pending.length === 1 ? "y" : "ies"} first.`);
+      const verified = eligible.filter((e) => e.objectiveStatus === "verified");
+      for (const e of eligible) if (e.objectiveStatus === "rejected") excluded.push({ entryId: e.id, reasons: ["objective.evidence_rejected"] });
+      scored = verified.map((e) => ({ entryId: e.id, userId: e.userId, submittedAt: e.submittedAt, score: objectiveScore(Number(e.verifiedValue), cfg.objective.direction) }));
+      evidence = { ...evidence, objective: cfg.objective };
     } else if (f.c.judgingMethod === "engagement") {
       const metric = (f.c.engagementMetric ?? "likes") as "likes" | "views";
       scored = eligible.map((e) => ({ entryId: e.id, userId: e.userId, submittedAt: e.submittedAt, score: e.metricSnapshot?.[metric] ?? 0 }));
@@ -329,6 +355,39 @@ export async function finalize(db: Db, competitionId: string, actorId: string, o
     await tx.update(competitions).set({ status: "finalized", finalizedAt: now, finalizedBy: actorId }).where(eq(competitions.id, f.c.id));
     return { alreadyFinalized: false, ranked: ranked.length, prizesAwarded: winners.size + special.length, rewardsIssued, overCap, excluded: excluded.length };
   });
+}
+
+/**
+ * Scores that count: when the competition uses an expert panel only, scores from active panel judges; otherwise
+ * every judge's. Scores on entries a judge declared a conflict for never count.
+ */
+export async function countedScores(tx: Tx, f: FullCompetition, entryIds: string[], panelOnly: boolean) {
+  if (!entryIds.length) return [];
+  const scores = await tx.select().from(competitionScores).where(inArray(competitionScores.entryId, entryIds));
+  const panel = await tx.select().from(competitionJudges).where(eq(competitionJudges.competitionId, f.c.id));
+  return scores.filter((s) => {
+    const j = panel.find((p) => p.userId === s.judgeUserId);
+    if (j && (j.status !== "active" || j.conflictEntryIds.includes(s.entryId))) return false;
+    if (panelOnly && !j) return false;
+    return true;
+  });
+}
+
+/** Valid votes per entry, and entries whose voting looks coordinated (see voteIntegrity). */
+export async function voteTally(tx: Tx, competitionId: string, now = new Date()) {
+  const rows = await tx.select({ entryId: competitionVotes.entryId, at: competitionVotes.createdAt, voterCreatedAt: users.createdAt }).from(competitionVotes)
+    .innerJoin(users, eq(users.id, competitionVotes.voterUserId))
+    .where(and(eq(competitionVotes.competitionId, competitionId), eq(competitionVotes.status, "valid")));
+  const byEntry = new Map<string, { at: Date; voterCreatedAt: Date }[]>();
+  for (const r of rows) byEntry.set(r.entryId, [...(byEntry.get(r.entryId) ?? []), r]);
+  const counts = new Map<string, number>();
+  const flagged: { entryId: string; reasons: string[] }[] = [];
+  for (const [entryId, list] of byEntry) {
+    counts.set(entryId, list.length);
+    const integrity = voteIntegrity(list, now);
+    if (integrity.flagged) flagged.push({ entryId, reasons: integrity.reasons });
+  }
+  return { counts, flagged };
 }
 
 // ── DTOs ──

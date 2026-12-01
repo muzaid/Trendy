@@ -13,10 +13,10 @@ export interface CaseSummary {
   overdue: boolean; carrier: string | null; trackingNumber: string | null;
   dispute: { reason: string; details: string; openedAt: string; resolution: string | null; resolvedAt: string | null } | null;
   canDispute: boolean;
-  prize: { id: string; title: string; description: string; rank: number | null; awardName: string | null; kind: string; valueMinor: number; shipsTo: string[] | null; deliveryDays: number; restrictions: string } | null;
+  prize: { id: string; title: string; description: string; rank: number | null; awardName: string | null; kind: string; prizeType: string; valueMinor: number; shipsTo: string[] | null; deliveryDays: number; restrictions: string } | null;
   reward: { id: string; title: string; description: string; unitValueMinor: number; redeemWithinDays: number | null; terms: string } | null;
-  competition: { id: string; title: string; currency: string; countries: string[] };
-  business: { id: string; name: string; slug: string; logoUrl: string | null };
+  competition: { id: string; title: string; currency: string; countries: string[]; rulesVersion: number; rulesUrl: string };
+  business: { id: string; name: string; slug: string; logoUrl: string | null; contactEmail: string | null; websiteUrl: string | null; verified: boolean };
   winner: { id: string; displayName: string; handle: string } | null;
   events: CaseEvent[];
 }

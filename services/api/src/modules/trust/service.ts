@@ -1,5 +1,5 @@
 import {
-  adCampaigns, businesses, comments, conversations, enforcementActions, liveEvents, liveMessages, messages, broadcasts, reviews, sessions, stories, userProfiles, users, videos,
+  adCampaigns, businesses, communities, communityPosts, comments, conversations, enforcementActions, liveEvents, liveMessages, messages, broadcasts, reviews, sessions, stories, userProfiles, users, videos,
   type Db,
 } from "@vybe/db";
 import { escalationFor, STRIKE_ACTIONS, STRIKE_POLICY, type ModerationAction, type ModerationTarget } from "@vybe/domain";
@@ -83,6 +83,11 @@ export async function loadTarget(db: Tx, type: ModerationTarget, id: string): Pr
       if (!r) return none;
       return { exists: true, preview: { title: `Review (${r.r.rating}/5)`, body: r.r.body, link: `/b/${r.slug}?tab=reviews`, state: r.r.status }, subjectUserId: r.r.userId, subjectBusinessId: null };
     }
+    case "community_post": {
+      const [p] = await db.select({ p: communityPosts, slug: communities.slug, name: communities.name }).from(communityPosts).innerJoin(communities, eq(communities.id, communityPosts.communityId)).where(eq(communityPosts.id, id));
+      if (!p) return none;
+      return { exists: true, preview: { title: `Post in ${p.name}`, body: p.p.body, link: `/communities/${p.slug}`, state: p.p.status }, subjectUserId: p.p.authorUserId, subjectBusinessId: null };
+    }
   }
 }
 
@@ -107,6 +112,7 @@ export async function applyAction(db: Tx, type: ModerationTarget, id: string, ac
       }
       if (type === "ad") await db.update(adCampaigns).set({ status: "rejected", reviewNote: "Removed by VYBE Trust & Safety" }).where(eq(adCampaigns.id, id));
       if (type === "review") await db.update(reviews).set({ status: "hidden" }).where(eq(reviews.id, id));
+      if (type === "community_post") await db.update(communityPosts).set({ status: "removed", moderationReason: "Removed by VYBE Trust & Safety" }).where(eq(communityPosts.id, id));
       return true;
     case "restrict_account":
     case "suspend_account":
@@ -133,6 +139,7 @@ export async function reverseAction(db: Tx, e: typeof enforcementActions.$inferS
       if (e.targetType === "story") await db.update(stories).set({ status: "active" }).where(and(eq(stories.id, id), eq(stories.status, "removed")));
       if (e.targetType === "live_message") await db.update(liveMessages).set({ status: "visible" }).where(eq(liveMessages.id, id));
       if (e.targetType === "review") await db.update(reviews).set({ status: "visible" }).where(and(eq(reviews.id, id), eq(reviews.status, "hidden")));
+      if (e.targetType === "community_post") await db.update(communityPosts).set({ status: "visible", moderationReason: null }).where(and(eq(communityPosts.id, id), eq(communityPosts.status, "removed")));
       if (e.targetType === "ad") await db.update(adCampaigns).set({ status: "paused", reviewNote: "Reinstated after appeal — resume when ready" }).where(and(eq(adCampaigns.id, id), eq(adCampaigns.status, "rejected")));
       break;
     case "restrict_account":

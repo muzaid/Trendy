@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Trophy } from "lucide-react";
+import { Trophy, Crown } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompetitionCard } from "@/components/competition/competition-card";
@@ -33,6 +33,7 @@ export default async function CompetitionsHub({ searchParams }: { searchParams: 
         </div>
         <div className="flex gap-2">
           <ButtonLink href="/winners" variant="gold" size="sm" icon={<Trophy className="size-4" aria-hidden />}>Winners Center</ButtonLink>
+          <ButtonLink href="/champions" variant="secondary" size="sm" icon={<Crown className="size-4" aria-hidden />}>Champions</ButtonLink>
           {me && <ButtonLink href="/me/entries" variant="secondary" size="sm">My entries</ButtonLink>}
         </div>
       </div>

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
-import { Checkbox } from "@/components/ui/field";
+import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
 import { api, ApiError } from "@/lib/api";
 import type { CompetitionDetail } from "@/lib/competition-types";
 import { duration } from "@/lib/format";
@@ -39,6 +39,10 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
   const [productId, setProductId] = useState<string | null>(null);
   const [accept, setAccept] = useState(false);
   const [consent, setConsent] = useState(false);
+  const objective = c.judgingMethod === "objective" ? c.judgingConfig.objective : null;
+  const [claimed, setClaimed] = useState("");
+  const [evidence, setEvidence] = useState("");
+  const objectiveOk = !objective || (claimed !== "" && !Number.isNaN(Number(claimed)) && evidence.trim().length >= 10);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ status: string } | null>(null);
@@ -56,7 +60,7 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
     setBusy(true);
     setError(null);
     try {
-      const res = await api<{ entry: { status: string } }>(`/competitions/${c.id}/entries`, { method: "POST", body: { videoId, productId, acceptRules: true, publicConsent: consent } });
+      const res = await api<{ entry: { status: string } }>(`/competitions/${c.id}/entries`, { method: "POST", body: { videoId, productId, acceptRules: true, publicConsent: consent, ...(objective ? { objective: { claimedValue: Number(claimed), evidenceNote: evidence } } : {}) } });
       setDone(res.entry);
       router.refresh();
     } catch (e) {
@@ -129,6 +133,18 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
         </section>
       )}
 
+      {objective && (
+        <section aria-labelledby="result" className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
+          <h2 id="result" className="mb-2 font-display text-xl font-semibold">Your result</h2>
+          <p className="mb-4 text-sm text-ink-300">{objective.metricLabel}: {objective.direction === "lower" ? "lowest" : "highest"} verified value wins. Evidence needed: {objective.evidenceHelp}</p>
+          <div className="grid gap-3 sm:grid-cols-[200px_1fr]">
+            <Field label={`Your result${objective.unit ? ` (${objective.unit})` : ""}`}>{(p) => <Input {...p} type="number" min={0} step="any" value={claimed} onChange={(e) => setClaimed(e.target.value)} />}</Field>
+            <Field label="Describe your evidence" hint="Where in your video the sponsor can check it">{(p) => <Textarea {...p} value={evidence} maxLength={1000} onChange={(e) => setEvidence(e.target.value)} />}</Field>
+          </div>
+          <p className="mt-2 text-xs text-ink-400">The sponsor verifies every result after entries close. Unverified results can&apos;t win.</p>
+        </section>
+      )}
+
       <section aria-labelledby="confirm" className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
         <h2 id="confirm" className="mb-4 font-display text-xl font-semibold">{c.products.length ? "3" : "2"}. Confirm</h2>
         <div className="space-y-3">
@@ -136,7 +152,7 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
           <Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} label="If I win, you may show my name, photo and entry video publicly. (If you leave this unticked, you'll be listed as “Winner”.)" />
         </div>
         {error && <Alert kind="danger" className="mt-4">{error}</Alert>}
-        <Button size="lg" className="mt-5 w-full sm:w-auto" disabled={!videoId || !accept} loading={busy} onClick={submit}>Submit entry</Button>
+        <Button size="lg" className="mt-5 w-full sm:w-auto" disabled={!videoId || !accept || !objectiveOk} loading={busy} onClick={submit}>Submit entry</Button>
         <p className="mt-3 text-xs text-ink-400">Eligibility (age, country, entry limit) and video rules are checked on our servers when you submit and again before prizes are awarded.</p>
       </section>
     </div>

@@ -1,6 +1,6 @@
 import { getCountry } from "@vybe/domain";
 import clsx from "clsx";
-import { Hash, Search, SearchX, TrendingUp, Users, MapPin, Radar, Sparkles } from "lucide-react";
+import { Crown, Hash, Link2, Search, SearchX, TrendingUp, Users, UsersRound, MapPin, Radar, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
@@ -47,6 +47,9 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
         <Link href="/trends" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Radar className="size-4 text-volt-400" aria-hidden />Trend Radar</Link>
         <Link href="/local" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><MapPin className="size-4 text-volt-400" aria-hidden />Near you</Link>
         <Link href="/creators" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Sparkles className="size-4 text-volt-400" aria-hidden />Creators</Link>
+        <Link href="/chains" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Link2 className="size-4 text-volt-400" aria-hidden />Challenge Chains</Link>
+        <Link href="/communities" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><UsersRound className="size-4 text-volt-400" aria-hidden />Communities</Link>
+        <Link href="/champions" className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3.5 py-1.5 font-semibold ring-1 ring-white/10 hover:bg-white/10"><Crown className="size-4 text-gold-400" aria-hidden />Champions</Link>
       </nav>
       <form action="/discover" role="search" className="relative">
         <label htmlFor="q" className="sr-only">Search VYBE</label>

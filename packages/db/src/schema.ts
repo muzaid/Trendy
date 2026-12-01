@@ -56,6 +56,8 @@ export const userProfiles = pgTable(
     bio: text("bio"),
     privateAccount: boolean("private_account").notNull().default(false),
     interests: text("interests").array().notNull().default(sql`'{}'::text[]`),
+    /** Who may invite this person to challenge chains (X4): everyone | businesses_i_follow | nobody. */
+    chainInvites: text("chain_invites").notNull().default("everyone"),
     ...timestamps,
   },
   (t) => [uniqueIndex("user_profiles_handle_uq").on(sql`lower(${t.handle})`)],
@@ -558,6 +560,12 @@ export const competitions = pgTable(
     finalizedBy: uuid("finalized_by").references(() => users.id),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     cancelReason: text("cancel_reason"),
+    /** X4 judging settings (voting caps, hybrid weights, objective metric, panel-only). See judgingConfigSchema. */
+    judgingConfig: jsonb("judging_config").$type<Record<string, unknown>>().notNull().default({}),
+    /** Staff review of flagged public voting (required before finalising when any entry is flagged). */
+    votesReviewedAt: timestamp("votes_reviewed_at", { withTimezone: true }),
+    votesReviewedBy: uuid("votes_reviewed_by").references(() => users.id),
+    votesReviewNote: text("votes_review_note"),
     /** Draw seed commitment (sha256) for random-draw competitions. */
     drawSeedHash: text("draw_seed_hash"),
     ...timestamps,
@@ -672,6 +680,15 @@ export const competitionEntries = pgTable(
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     /** Engagement snapshot frozen at submission close (for engagement judging). */
     metricSnapshot: jsonb("metric_snapshot").$type<{ likes: number; views: number; at: string }>(),
+    /** Objective challenges (X4): the entrant's claimed value + evidence, and the sponsor's verification. */
+    claimedValue: text("claimed_value"),
+    evidenceNote: text("evidence_note"),
+    /** pending | verified | rejected (objective challenges only) */
+    objectiveStatus: text("objective_status"),
+    verifiedValue: text("verified_value"),
+    verificationNote: text("verification_note"),
+    verifiedBy: uuid("verified_by").references(() => users.id),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
     submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
     withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
     ...timestamps,
@@ -1838,3 +1855,146 @@ export const businessPostbackKeys = pgTable("business_postback_keys", {
 export type Collaboration = typeof collaborations.$inferSelect;
 export type AffiliateOffer = typeof affiliateOffers.$inferSelect;
 export type CreatorProfile = typeof creatorProfiles.$inferSelect;
+
+// ───────────────────────────── Expansion X4: competitions & community ─────────────────────────────
+
+/** Public votes (public_vote / hybrid). One per voter per entry; staff can void with a reason. */
+export const competitionVotes = pgTable("competition_votes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+  entryId: uuid("entry_id").notNull().references(() => competitionEntries.id, { onDelete: "cascade" }),
+  voterUserId: uuid("voter_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** valid | voided */
+  status: text("status").notNull().default("valid"),
+  voidReason: text("void_reason"),
+  voidedBy: uuid("voided_by").references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("competition_votes_uq").on(t.entryId, t.voterUserId),
+  index("competition_votes_voter_idx").on(t.competitionId, t.voterUserId, t.createdAt),
+]);
+
+/** Invited expert judges and their conflict-of-interest declarations. */
+export const competitionJudges = pgTable("competition_judges", {
+  competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  invitedBy: uuid("invited_by").notNull().references(() => users.id),
+  /** invited | active | declined | removed */
+  status: text("status").notNull().default("invited"),
+  hasConflict: boolean("has_conflict"),
+  conflictEntryIds: jsonb("conflict_entry_ids").$type<string[]>().notNull().default([]),
+  conflictNote: text("conflict_note"),
+  declaredAt: timestamp("declared_at", { withTimezone: true }),
+  ...timestamps,
+}, (t) => [primaryKey({ columns: [t.competitionId, t.userId] }), index("competition_judges_user_idx").on(t.userId)]);
+
+/** Disqualifications (with the rule broken) and the entrant's appeal, reviewed by VYBE via the Support Center. */
+export const competitionDisqualifications = pgTable("competition_disqualifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  competitionId: uuid("competition_id").notNull().references(() => competitions.id, { onDelete: "cascade" }),
+  entryId: uuid("entry_id").notNull().references(() => competitionEntries.id, { onDelete: "cascade" }),
+  rule: text("rule").notNull(),
+  reason: text("reason").notNull(),
+  byUserId: uuid("by_user_id").notNull().references(() => users.id),
+  appealStatement: text("appeal_statement"),
+  appealCaseId: uuid("appeal_case_id"),
+  appealedAt: timestamp("appealed_at", { withTimezone: true }),
+  /** null (no decision) | upheld | reinstated */
+  decision: text("decision"),
+  decisionNote: text("decision_note"),
+  decidedBy: uuid("decided_by").references(() => users.id),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("competition_dq_entry_uq").on(t.entryId), index("competition_dq_comp_idx").on(t.competitionId)]);
+
+/** Challenge chains: a first video and the responses linked to it. */
+export const challengeChains = pgTable("challenge_chains", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  rootVideoId: uuid("root_video_id").notNull().references(() => videos.id, { onDelete: "cascade" }),
+  creatorUserId: uuid("creator_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  competitionId: uuid("competition_id").references(() => competitions.id, { onDelete: "set null" }),
+  /** active | closed */
+  status: text("status").notNull().default("active"),
+  ...timestamps,
+}, (t) => [uniqueIndex("challenge_chains_root_uq").on(t.rootVideoId), index("challenge_chains_creator_idx").on(t.creatorUserId)]);
+
+/** One row per response video: which chain, which video it answers (lineage) and its depth. */
+export const chainLinks = pgTable("chain_links", {
+  videoId: uuid("video_id").primaryKey().references(() => videos.id, { onDelete: "cascade" }),
+  chainId: uuid("chain_id").notNull().references(() => challengeChains.id, { onDelete: "cascade" }),
+  parentVideoId: uuid("parent_video_id").notNull().references(() => videos.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  depth: integer("depth").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("chain_links_chain_idx").on(t.chainId, t.createdAt), index("chain_links_parent_idx").on(t.parentVideoId)]);
+
+export const chainInvitations = pgTable("chain_invitations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  chainId: uuid("chain_id").notNull().references(() => challengeChains.id, { onDelete: "cascade" }),
+  fromUserId: uuid("from_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  toUserId: uuid("to_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** pending | accepted | declined */
+  status: text("status").notNull().default("pending"),
+  respondedAt: timestamp("responded_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("chain_invitations_uq").on(t.chainId, t.toUserId), index("chain_invitations_from_idx").on(t.fromUserId, t.createdAt), index("chain_invitations_to_idx").on(t.toUserId, t.status)]);
+
+/** Evidence-backed achievements for people and businesses. Revoked rows stay (and block re-award) for the audit trail. */
+export const achievementAwards = pgTable("achievement_awards", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** user | business */
+  subjectType: text("subject_type").notNull(),
+  subjectId: uuid("subject_id").notNull(),
+  code: text("code").notNull(),
+  evidence: jsonb("evidence").$type<Record<string, unknown>>().notNull(),
+  awardedAt: timestamp("awarded_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  revokedBy: uuid("revoked_by").references(() => users.id),
+  revokeReason: text("revoke_reason"),
+}, (t) => [uniqueIndex("achievement_awards_uq").on(t.subjectType, t.subjectId, t.code), index("achievement_awards_code_idx").on(t.code)]);
+
+export const communities = pgTable("communities", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  businessId: uuid("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  slug: text("slug").notNull(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  rules: text("rules").notNull(),
+  /** active | archived (read-only) */
+  status: text("status").notNull().default("active"),
+  createdBy: uuid("created_by").notNull().references(() => users.id),
+  ...timestamps,
+}, (t) => [uniqueIndex("communities_slug_uq").on(t.slug), index("communities_business_idx").on(t.businessId)]);
+
+export const communityMembers = pgTable("community_members", {
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** member | moderator (the business team always moderates) */
+  role: text("role").notNull().default("member"),
+  rulesAcceptedAt: timestamp("rules_accepted_at", { withTimezone: true }).notNull(),
+  mutedUntil: timestamp("muted_until", { withTimezone: true }),
+  bannedAt: timestamp("banned_at", { withTimezone: true }),
+  joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.communityId, t.userId] }), index("community_members_user_idx").on(t.userId)]);
+
+export const communityPosts = pgTable("community_posts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  authorUserId: uuid("author_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** Replies point at their top-level post (one level of threading). */
+  parentId: uuid("parent_id"),
+  body: text("body").notNull(),
+  /** Posted on behalf of the business (team members only). */
+  asBusiness: boolean("as_business").notNull().default(false),
+  /** visible | hidden (by a community moderator) | removed (moderator or VYBE) */
+  status: text("status").notNull().default("visible"),
+  moderationReason: text("moderation_reason"),
+  moderatedBy: uuid("moderated_by").references(() => users.id),
+  ...timestamps,
+}, (t) => [index("community_posts_feed_idx").on(t.communityId, t.parentId, t.createdAt), index("community_posts_author_idx").on(t.authorUserId, t.createdAt)]);
+
+export type Community = typeof communities.$inferSelect;
+export type ChallengeChain = typeof challengeChains.$inferSelect;

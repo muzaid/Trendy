@@ -2,7 +2,7 @@
 
 import { COUNTRIES, DISPUTE_REASONS, formatMoney, getCountry, ordinal } from "@vybe/domain";
 import clsx from "clsx";
-import { AlertTriangle, BadgeCheck, Copy, Eye, EyeOff, Gift, MapPin, PackageCheck, ShieldCheck, Trophy, Truck } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Copy, Eye, EyeOff, Gift, LifeBuoy, Mail, MapPin, PackageCheck, ScrollText, ShieldCheck, Trophy, Truck, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -19,7 +19,7 @@ import { labelTone, METHOD_LABEL, type MyReward } from "@/lib/fulfillment-types"
 const TONE: Record<ReturnType<typeof labelTone>, string> = {
   success: "bg-success-500/15 text-success-500 ring-success-500/30",
   warning: "bg-gold-400/15 text-gold-400 ring-gold-500/30",
-  danger: "bg-danger-500/15 text-danger-500 ring-danger-500/30",
+  danger: "bg-danger-500/10 text-danger-500 ring-danger-500/30",
   info: "bg-info-500/15 text-info-500 ring-info-500/30",
   neutral: "bg-white/10 text-ink-300 ring-white/10",
 };
@@ -92,13 +92,23 @@ function RewardItem({ r, onOpen }: { r: MyReward; onOpen: (k: "claim" | "dispute
       <div className="border-t border-white/10 px-5 py-4">
         <StatusBlock r={r} showCode={showCode} setShowCode={setShowCode} />
         <div className="mt-4 flex flex-wrap gap-2">
-          {r.status === "claim_pending" && r.method !== "payout" && <Button size="sm" variant={isPrize ? "gold" : "primary"} onClick={() => onOpen("claim")}>Claim {isPrize ? "prize" : "reward"}</Button>}
+          {r.status === "claim_pending" && <Button size="sm" variant={isPrize ? "gold" : "primary"} onClick={() => onOpen("claim")}>Claim {isPrize ? "prize" : "reward"}</Button>}
           {["claimed", "preparing", "shipped", "delivered"].includes(r.status) && <Button size="sm" variant="primary" icon={<PackageCheck className="size-4" aria-hidden />} loading={busy} onClick={confirm}>I received it</Button>}
           {r.canDispute && <Button size="sm" variant="secondary" icon={<AlertTriangle className="size-4" aria-hidden />} onClick={() => onOpen("dispute")}>Report a problem</Button>}
           {r.publication && <Button size="sm" variant="ghost" className="text-ink-200" icon={r.publication.consent ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />} onClick={() => onOpen("privacy")}>
             {r.publication.consent ? "Listed in Winners Center" : "Hidden from Winners Center"}
           </Button>}
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 px-5 py-3 text-xs text-ink-300">
+        <span className="flex items-center gap-1.5"><Mail className="size-3.5" aria-hidden />Issued by {r.business.name}{r.business.verified && <BadgeCheck className="size-3.5 text-info-500" aria-label="Verified business" />}
+          {r.business.contactEmail && <> · <a href={`mailto:${r.business.contactEmail}`} className="underline hover:text-white">{r.business.contactEmail}</a></>}
+          {r.business.websiteUrl && <> · <a href={r.business.websiteUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Website</a></>}
+        </span>
+        <Link href={r.competition.rulesUrl} className="flex items-center gap-1.5 underline hover:text-white"><ScrollText className="size-3.5" aria-hidden />Official rules v{r.competition.rulesVersion}</Link>
+        <Link href={`/support?new=prize&prize=${r.id}`} className="flex items-center gap-1.5 underline hover:text-white"><LifeBuoy className="size-3.5" aria-hidden />Get help with this prize</Link>
+        {r.prize?.prizeType === "cash" && <Link href="/me/earnings" className="flex items-center gap-1.5 underline hover:text-white"><Wallet className="size-3.5" aria-hidden />Recorded in Earnings</Link>}
       </div>
 
       <details className="group border-t border-white/10">
@@ -115,7 +125,7 @@ function StatusBlock({ r, showCode, setShowCode }: { r: MyReward; showCode: bool
   const toast = useToast();
   switch (r.status) {
     case "claim_pending":
-      if (r.method === "payout") return <p className="text-sm text-ink-300">Cash payouts need a payment provider, which isn&apos;t connected yet. Contact the sponsor or VYBE support — your prize stays reserved until the deadline.</p>;
+      if (r.method === "payout") return <p className="text-sm text-ink-200">Claim by <strong><LocalTime iso={r.claimDeadline} /></strong>. VYBE can&apos;t pay cash prizes yet (no payment provider is connected): {r.business.name} pays you directly. It&apos;s recorded as pending in your Earnings until you confirm you received it.</p>;
       return <p className="text-sm text-ink-200">Claim by <strong><LocalTime iso={r.claimDeadline} /></strong> <span className="text-ink-400">(<Countdown to={r.claimDeadline} compact onDone="closing now" /> left)</span>. Unclaimed prizes pass to the next eligible entrant under the competition rules.</p>;
     case "claimed":
     case "preparing":
@@ -214,6 +224,11 @@ function ClaimDialog({ r, account, onClose }: { r: MyReward; account: { email: s
               </Field>
             </div>
             <Field label="Phone for the courier" optional error={errors.phone}>{(p) => (<Input {...p} value={f.phone} onChange={set("phone")} type="tel" autoComplete="tel" invalid={!!errors.phone} />)}</Field>
+          </>
+        ) : r.method === "payout" ? (
+          <>
+            <p className="text-sm text-ink-300">{r.business.name} pays this prize to you directly; VYBE doesn&apos;t handle the money. Claiming tells them you want it. Don&apos;t share bank details here — agree how to be paid with the sponsor{r.business.contactEmail ? ` (${r.business.contactEmail})` : ""}.</p>
+            <Field label="Message to the sponsor" optional>{(p) => (<Textarea {...p} value={f.note} onChange={set("note")} rows={3} />)}</Field>
           </>
         ) : r.method === "in_person" ? (
           <Field label="Anything the sponsor should know?" optional>{(p) => (<Textarea {...p} value={f.note} onChange={set("note")} rows={3} />)}</Field>

@@ -1,6 +1,6 @@
 import {
   businessFulfillmentMetrics, businessMembers, businesses, competitionAwards, competitionEntries, competitionResults,
-  competitions, fulfillmentCases, fulfillmentEvents, fulfillmentPrivate, notifications, prizeReservations,
+  competitions, fulfillmentCases, fulfillmentEvents, fulfillmentPrivate, ledgerEntries, notifications, prizeReservations,
   rewardLiabilityLedger, userProfiles, users, winnerPublications, type Db, type FulfillmentCase,
 } from "@vybe/db";
 import { decryptJson, encryptJson } from "@vybe/db/crypto";
@@ -10,6 +10,7 @@ import {
 } from "@vybe/domain";
 import { and, asc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { conflict, forbidden } from "../../lib/errors";
+import { post } from "../../lib/ledger";
 import { entrantFor, loadFull, rulesOf, type FullCompetition } from "../competitions/service";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0] | Db;
@@ -91,6 +92,13 @@ export async function issueCase(tx: Tx, f: FullCompetition, award: typeof compet
     claimDeadline: claimDeadline(now, prize?.claimWindowDays ?? REWARD_CLAIM_DAYS), replacesCaseId, createdAt: now,
   }).returning();
   await tx.insert(fulfillmentEvents).values({ caseId: c!.id, type: replacesCaseId ? "alternate_awarded" : "awarded", actorType: "system", toStatus: "claim_pending", safeMetadata: { kind: award.kind }, createdAt: now });
+  // Prize Vault: a cash prize is recorded in the winner's Earnings as pending (owed by the sponsor, not paid by VYBE).
+  if (prize?.prizeType === "cash" && prize.valueMinor > 0) {
+    await post(tx, {
+      ledger: "creator_earnings", accountType: "user", accountId: award.userId, scopeId: f.c.businessId, unit: f.c.currency, amount: prize.valueMinor, bucket: "pending",
+      kind: "competition_prize", referenceType: "fulfillment_case", referenceId: c!.id, memo: `Cash prize: ${f.c.title}`, idempotencyKey: `prize:${c!.id}:awarded`,
+    });
+  }
 
   if (award.kind === "prize") {
     const [entry] = await tx.select().from(competitionEntries).where(eq(competitionEntries.id, award.entryId));
@@ -135,12 +143,30 @@ export async function transition(
   await tx.insert(fulfillmentEvents).values({
     caseId: c.id, type: action, actorType: actor, actorId, fromStatus: c.status, toStatus: to, safeMetadata: opts.metadata ?? {}, evidenceAssetId: opts.evidenceAssetId ?? null, createdAt: now,
   });
+  await syncPrizeEarnings(tx, c, to);
   // Ledger: count fulfilment when a case first reaches delivered/closed.
   if ((to === "delivered" || to === "closed") && !c.deliveredAt && !["delivered", "closed"].includes(c.status)) {
     await tx.update(rewardLiabilityLedger).set({ fulfilledQuantity: sql`${rewardLiabilityLedger.fulfilledQuantity} + 1` })
       .where(c.prizeId ? eq(rewardLiabilityLedger.prizeId, c.prizeId) : eq(rewardLiabilityLedger.rewardId, c.rewardId!));
   }
   return updated;
+}
+
+/**
+ * Keep the Earnings record of a cash prize in step with its case: confirmed by the winner (closed) → available;
+ * expired or cancelled → reversed. Idempotent per case and step, and a no-op for non-cash prizes.
+ */
+export async function syncPrizeEarnings(tx: Tx, c: FulfillmentCase, to: FulfillmentStatus) {
+  if (!["closed", "expired", "cancelled"].includes(to)) return;
+  const [awarded] = await tx.select().from(ledgerEntries).where(and(eq(ledgerEntries.ledger, "creator_earnings"), eq(ledgerEntries.idempotencyKey, `prize:${c.id}:awarded`)));
+  if (!awarded) return;
+  const base = { ledger: "creator_earnings" as const, accountType: "user" as const, accountId: awarded.accountId, scopeId: awarded.scopeId, unit: awarded.unit, kind: "competition_prize", referenceType: "fulfillment_case", referenceId: c.id };
+  if (to === "closed") {
+    await post(tx, { ...base, amount: -awarded.amount, bucket: "pending", memo: "Cash prize confirmed received", idempotencyKey: `prize:${c.id}:release-out` });
+    await post(tx, { ...base, amount: awarded.amount, bucket: "available", memo: awarded.memo ?? "Cash prize", idempotencyKey: `prize:${c.id}:release-in` });
+  } else {
+    await post(tx, { ...base, amount: -awarded.amount, bucket: "pending", memo: to === "expired" ? "Prize not claimed in time" : "Prize cancelled", idempotencyKey: `prize:${c.id}:reversed` });
+  }
 }
 
 export async function readPrivate(db: Tx, caseId: string): Promise<PrivateData | null> {

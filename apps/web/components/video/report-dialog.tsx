@@ -21,7 +21,7 @@ const LABELS: Record<(typeof REPORT_REASONS)[number], string> = {
   other: "Something else",
 };
 
-export function ReportDialog({ open, onClose, targetType, targetId }: { open: boolean; onClose: () => void; targetType: "video" | "comment" | "business" | "story" | "live_event" | "live_message" | "ad" | "review"; targetId: string }) {
+export function ReportDialog({ open, onClose, targetType, targetId }: { open: boolean; onClose: () => void; targetType: "video" | "comment" | "business" | "story" | "live_event" | "live_message" | "ad" | "review" | "community_post"; targetId: string }) {
   const toast = useToast();
   const [reason, setReason] = useState<(typeof REPORT_REASONS)[number] | null>(null);
   const [details, setDetails] = useState("");

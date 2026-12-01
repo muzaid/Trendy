@@ -25,7 +25,7 @@ export default async function CompetitionPage({ params }: { params: Promise<{ bu
   const isDraft = data.competition.status === "draft";
   return (
     <>
-      <PageHeader eyebrow="Competitions" title={data.draft.title} actions={<Badge tone={isDraft ? "neutral" : data.competition.status === "active" ? "success" : "info"}>{STATUS_LABEL[data.competition.status]}</Badge>} />
+      <PageHeader eyebrow="Competitions" title={data.draft.title} actions={<span className="rounded-full bg-white"><Badge tone={isDraft ? "neutral" : data.competition.status === "active" ? "success" : "info"}>{STATUS_LABEL[data.competition.status]}</Badge></span>} />
       {isDraft && data.permissions.canManage ? <Builder businessId={businessId} businessName={ws.business.name} data={data} /> : <Operations data={data} />}
     </>
   );

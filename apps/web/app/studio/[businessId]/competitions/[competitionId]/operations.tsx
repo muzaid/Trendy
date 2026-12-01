@@ -1,8 +1,8 @@
 "use client";
 
-import { formatMoney, ordinal, type CompetitionStatus } from "@vybe/domain";
+import { formatMoney, JUDGING_LABELS, ordinal, RUBRIC_METHODS, tieRuleText, VOTE_METHODS, type CompetitionStatus } from "@vybe/domain";
 import clsx from "clsx";
-import { Ban, CheckCircle2, ExternalLink, Gavel, Heart, Trophy, XCircle } from "lucide-react";
+import { Ban, CheckCircle2, ExternalLink, Flag, Gavel, Heart, Ruler, Trophy, Vote, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -19,6 +19,7 @@ import { api, ApiError } from "@/lib/api";
 import { STATUS_LABEL, type ManageData, type Results, type ReviewEntry } from "@/lib/competition-types";
 import { compact } from "@/lib/format";
 import { LocalTime } from "@/components/ui/local-time";
+import { DisqualifyDialog, ExpertPanel, VerifyDialog, VotePanel } from "./format-panels";
 
 const TIMELINE: CompetitionStatus[] = ["review_pending", "scheduled", "active", "submission_closed", "judging", "finalized"];
 
@@ -40,6 +41,11 @@ export function Operations({ data }: { data: ManageData }) {
   const [results, setResults] = useState<Results | null>(null);
   const [finalizeOpen, setFinalizeOpen] = useState(false);
   const [awardPicks, setAwardPicks] = useState<Record<string, string>>({});
+  const [disqualifying, setDisqualifying] = useState<ReviewEntry | null>(null);
+  const [verifying, setVerifying] = useState<ReviewEntry | null>(null);
+  const method = d.judgingMethod;
+  const rubricJudged = RUBRIC_METHODS.includes(method);
+  const voteJudged = VOTE_METHODS.includes(method);
 
   async function loadEntries() {
     try {
@@ -118,7 +124,9 @@ export function Operations({ data }: { data: ManageData }) {
             )}
           </div>
           {c.status === "active" && <p className="mt-3 text-xs text-ink-500">Entries close automatically at the end time. Rules are locked while the competition runs.</p>}
-          {c.status === "judging" && d.judgingMethod === "jury_rubric" && <p className="mt-3 text-xs text-ink-500">Score every accepted entry, then finalise. Results are computed on the server from the published rubric, with ties going to the earliest submission.</p>}
+          {c.status !== "finalized" && <p className="mt-3 text-xs text-ink-500"><span className="font-semibold">{JUDGING_LABELS[method].title}.</span> {JUDGING_LABELS[method].help} Ties: {tieRuleText(method)}</p>}
+          {c.status === "judging" && rubricJudged && <p className="mt-1 text-xs text-ink-500">Score every accepted entry, then finalise. Results are computed on the server from the published rules.</p>}
+          {c.status === "judging" && method === "objective" && <p className="mt-1 text-xs text-ink-500">Verify or reject every accepted entry&apos;s claimed result, then finalise.</p>}
           {c.status === "judging" && d.judgingMethod === "engagement" && <p className="mt-3 text-xs text-ink-500">Ranking uses each entry&apos;s {d.engagementMetric} frozen when entries closed.</p>}
         </Panel>
       )}
@@ -164,15 +172,24 @@ export function Operations({ data }: { data: ManageData }) {
                     <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-500">
                       <span>Submitted <LocalTime iso={e.submittedAt} style="relative" /></span>
                       {e.metricSnapshot && <span className="flex items-center gap-1"><Heart className="size-3" aria-hidden />{compact(e.metricSnapshot.likes)} likes at close</span>}
-                      {d.judgingMethod === "jury_rubric" && e.status === "accepted" && <span>{e.judgeCount} judge score{e.judgeCount === 1 ? "" : "s"}{e.myScore ? " (incl. yours)" : ""}</span>}
-                      {e.rejectionReason && <span className="text-danger-500">Rejected: {e.rejectionReason}</span>}
+                      {rubricJudged && e.status === "accepted" && <span>{e.judgeCount} judge score{e.judgeCount === 1 ? "" : "s"}{e.myScore ? " (incl. yours)" : ""}</span>}
+                      {voteJudged && e.votes !== null && <span className="flex items-center gap-1"><Vote className="size-3" aria-hidden />{e.votes} vote{e.votes === 1 ? "" : "s"}</span>}
+                      {e.objective && <span className="flex items-center gap-1"><Ruler className="size-3" aria-hidden />Claimed {e.objective.claimedValue} {d.judgingConfig.objective.unit} · {e.objective.status === "verified" ? `verified ${e.objective.verifiedValue}` : e.objective.status === "rejected" ? "evidence rejected" : "to verify"}</span>}
+                      {e.disqualification ? <span className="text-danger-500">Disqualified ({e.disqualification.rule}){e.disqualification.appealed ? (e.disqualification.decision ? ` · appeal ${e.disqualification.decision}` : " · appeal with VYBE") : ""}</span>
+                        : e.rejectionReason && <span className="text-danger-500">Rejected: {e.rejectionReason}</span>}
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                     <Badge tone={e.status === "accepted" ? "success" : e.status === "rejected" ? "danger" : "warning"}>{e.status === "submitted" || e.status === "under_review" ? "To review" : e.status}</Badge>
                     {canReview && e.status !== "accepted" && <Button size="sm" variant="outline-light" loading={busy === `a${e.id}`} icon={<CheckCircle2 className="size-3.5" aria-hidden />} onClick={() => act(`a${e.id}`, () => api(`/entries/${e.id}/review`, { method: "POST", body: { decision: "accept" } }), "Entry accepted")}>Accept</Button>}
                     {canReview && e.status !== "rejected" && <Button size="sm" variant="ghost" className="text-ink-600" icon={<XCircle className="size-3.5" aria-hidden />} onClick={() => { setRejecting(e); setReason(""); }}>Reject</Button>}
-                    {c.status === "judging" && d.judgingMethod === "jury_rubric" && e.status === "accepted" && data.permissions.canJudge && (
+                    {canReview && method === "objective" && e.status === "accepted" && e.objective && data.permissions.canJudge && (
+                      <Button size="sm" variant={e.objective.status === "pending" ? "primary" : "outline-light"} icon={<Ruler className="size-3.5" aria-hidden />} onClick={() => setVerifying(e)}>{e.objective.status === "pending" ? "Verify result" : "Change"}</Button>
+                    )}
+                    {canReview && !e.disqualification && ["submitted", "under_review", "accepted"].includes(e.status) && (
+                      <Button size="sm" variant="ghost" className="text-danger-500" icon={<Flag className="size-3.5" aria-hidden />} onClick={() => setDisqualifying(e)}>Disqualify</Button>
+                    )}
+                    {c.status === "judging" && rubricJudged && e.status === "accepted" && data.permissions.canJudge && !d.judgingConfig.panelOnly && (
                       <Button size="sm" variant={e.myScore ? "outline-light" : "primary"} icon={<Gavel className="size-3.5" aria-hidden />} onClick={() => { setScoring(e); setScores(e.myScore?.scores ?? Object.fromEntries(d.rubric.map((r) => [r.key, 5]))); setComment(e.myScore?.comment ?? ""); }}>{e.myScore ? "Edit score" : "Score"}</Button>
                     )}
                   </div>
@@ -182,6 +199,11 @@ export function Operations({ data }: { data: ManageData }) {
           )}
         </Panel>
       )}
+
+      {voteJudged && !["draft", "review_pending", "scheduled"].includes(c.status) && <VotePanel competitionId={c.id} entries={entries} />}
+      {rubricJudged && !["draft", "review_pending", "cancelled"].includes(c.status) && <ExpertPanel competitionId={c.id} canManage={data.permissions.canManage} closed={["finalized", "archived"].includes(c.status)} />}
+      <DisqualifyDialog entry={disqualifying} onClose={() => { setDisqualifying(null); void loadEntries(); }} />
+      <VerifyDialog entry={verifying} unit={d.judgingConfig.objective.unit} onClose={() => setVerifying(null)} onDone={() => void loadEntries()} />
 
       <Dialog open={!!rejecting} onClose={() => setRejecting(null)} title="Reject entry" tone="light">
         <div className="space-y-4 p-5">
@@ -212,7 +234,7 @@ export function Operations({ data }: { data: ManageData }) {
 
       <Dialog open={finalizeOpen} onClose={() => setFinalizeOpen(false)} title="Finalise results" tone="light">
         <div className="space-y-4 p-5 text-sm text-ink-700">
-          <p>VYBE re-checks every accepted entrant&apos;s eligibility, ranks entries {d.judgingMethod === "jury_rubric" ? "by their averaged rubric score" : d.judgingMethod === "engagement" ? `by ${d.engagementMetric} at close` : "with an auditable random draw"}, awards places, and issues participant rewards up to the cap. This can&apos;t be undone.</p>
+          <p>VYBE re-checks every accepted entrant&apos;s eligibility, ranks entries {({ jury_rubric: "by their averaged rubric score", engagement: `by ${d.engagementMetric} at close`, random_draw: "with an auditable random draw", public_vote: "by valid public votes", hybrid: `by ${d.judgingConfig.weights.jury}% jury score and ${d.judgingConfig.weights.votes}% votes`, objective: "by verified results" } as const)[method]}, awards places, and issues participant rewards up to the cap. This can&apos;t be undone.</p>
           {awards.length > 0 && entries && (
             <div className="space-y-3">
               <p className="font-semibold text-ink-900">Special awards</p>

@@ -71,6 +71,13 @@
       "when": 1796076304457,
       "tag": "0009_x3_discovery_creators",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796079073177,
+      "tag": "0010_x4_competitions_community",
+      "breakpoints": true
     }
   ]
 }

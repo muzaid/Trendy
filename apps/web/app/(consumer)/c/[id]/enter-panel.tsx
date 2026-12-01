@@ -51,7 +51,7 @@ export function EnterPanel({ detail }: { detail: CompetitionDetail }) {
         <div className="mb-4 rounded-2xl bg-gold-400/15 p-4 ring-1 ring-gold-500/30">
           <p className="flex items-center gap-2 font-display text-lg font-bold text-gold-300"><PartyPopper className="size-5" aria-hidden />{won.length ? "You won!" : "You earned the participant reward"}</p>
           <p className="mt-1 text-sm text-ink-200">{won.length ? `${c.prizes.find((p) => p.id === won[0]!.prizeId)?.title ?? "A prize"}${rewarded ? ` + ${c.reward?.title}` : ""}.` : c.reward?.title}</p>
-          <p className="mt-2 text-xs text-ink-400">The sponsor will contact you privately. Claiming and delivery tracking arrive in the Winners & Rewards Center (next release).</p>
+          <p className="mt-2 text-xs text-ink-400">Claim it and track delivery in your <a href="/me/rewards" className="font-semibold text-gold-300 underline">Prize Vault</a>.</p>
         </div>
       )}
 

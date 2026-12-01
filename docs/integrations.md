@@ -20,6 +20,8 @@ All vendors sit behind adapter interfaces so domain logic never depends on a spe
 | Creator payouts | Earnings ledger (`creator_earnings`) | **Not available**: fees and commissions are recorded; businesses pay creators directly | Stripe Connect (payouts, tax forms) | Blocked on the payments decision |
 | Affiliate sale attribution | Signed merchant postback (`POST /affiliate/postback`) + `vybe_aff` on checkout links | **Working** (needs the business to integrate its checkout) | Shopify / WooCommerce apps could send postbacks automatically | ✅ X3 |
 | Geocoding | Curated city list | Working (no external service); "near me" picks the nearest city in the browser | Mapbox, Google Places for addresses | Later, if needed |
+| Cash competition prizes | Recorded in Earnings (`competition_prize`); sponsor pays the winner directly | **Recorded, not paid** | Stripe Connect payouts | Blocked on the payments decision |
+| Vote integrity | Built-in rules (new-account share, one-hour bursts) + staff review | Working; simple first check | Device/abuse signals (e.g. a bot-detection vendor) | Later, if voting volume grows |
 | Push / SMS | Channel adapter | Not built — shown as "Soon" in settings | APNs/FCM (Expo push), Twilio | Mobile app kickoff in M8; push later |
 | Job queue | `enqueue` / `runJobs` (`lib/jobs.ts`) | Postgres queue (also production-capable) | Redis/BullMQ or SQS adapter if volume requires | ✅ M6 — [ADR 0002](adr/0002-job-queue.md) |
 | Payments, payouts, tax | `PaymentProvider` | Mock ledger | Stripe Connect, Adyen for Platforms | M5+ |

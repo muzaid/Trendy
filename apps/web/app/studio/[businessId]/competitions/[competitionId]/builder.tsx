@@ -2,7 +2,7 @@
 
 import {
   COUNTRIES, formatMoney, FORMAT_LABELS, FULFILLMENT_LABELS, FULFILLMENT_METHODS, officialRules, ordinal, PRIZE_TYPE_LABELS, PRIZE_TYPES,
-  SUPPORTED_CURRENCIES, type CompetitionDraft, type PrizeInput,
+  SUPPORTED_CURRENCIES, type CompetitionDraft, type PrizeInput, JUDGING_LABELS, JUDGING_METHODS, RUBRIC_METHODS, VOTE_METHODS, tieRuleText, type JudgingConfig,
 } from "@vybe/domain";
 import clsx from "clsx";
 import { AlertCircle, Check, CheckCircle2, FileCheck2, ImagePlus, Plus, ShieldCheck, Trash2, Upload } from "lucide-react";
@@ -24,7 +24,7 @@ const STEPS = ["Basics", "Who can enter", "How to enter", "Judging", "Prizes", "
 function stepForField(field: string) {
   if (field.startsWith("eligibility")) return 1;
   if (field.startsWith("entryRules") || field.startsWith("linkedProductIds")) return 2;
-  if (["rubric", "judgingMethod", "engagementMetric"].some((f) => field.startsWith(f))) return 3;
+  if (["rubric", "judgingMethod", "engagementMetric", "judgingConfig"].some((f) => field.startsWith(f))) return 3;
   if (field.startsWith("prizes")) return 4;
   if (field.startsWith("participantReward")) return 5;
   return 0;
@@ -63,6 +63,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
   const [coverUrl, setCoverUrl] = useState(data.competition.coverUrl);
 
   const update = (patch: Partial<CompetitionDraft>) => { setD((s) => ({ ...s, ...patch })); setDirty(true); };
+  const setCfg = (patch: Partial<JudgingConfig>) => update({ judgingConfig: { ...d.judgingConfig, ...patch } });
   const upElig = (patch: Partial<CompetitionDraft["eligibility"]>) => update({ eligibility: { ...d.eligibility, ...patch } });
   const upEntry = (patch: Partial<CompetitionDraft["entryRules"]>) => update({ entryRules: { ...d.entryRules, ...patch } });
   const upPrize = (i: number, patch: Partial<PrizeInput>) => update({ prizes: d.prizes.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
@@ -285,14 +286,10 @@ export function Builder({ businessId, businessName, data }: { businessId: string
           <Panel title="Judging">
             <div className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-3">
-                {([
-                  ["jury_rubric", "Jury & rubric", "Your team scores each accepted entry on published criteria."],
-                  ["engagement", "Most engagement", "Ranked by likes or views when entries close. Popularity is the stated criterion."],
-                  ["random_draw", "Random draw", "Chance-based. Disabled where local rules require legal review."],
-                ] as const).map(([k, t, h]) => (
+                {JUDGING_METHODS.map((k) => (
                   <button key={k} type="button" aria-pressed={d.judgingMethod === k} onClick={() => update({ judgingMethod: k, engagementMetric: k === "engagement" ? d.engagementMetric ?? "likes" : null })}
                     className={clsx("rounded-2xl p-4 text-start ring-1", d.judgingMethod === k ? "bg-ink-50 ring-ink-900" : "ring-ink-200 hover:ring-ink-400")}>
-                    <p className="font-semibold text-ink-900">{t}</p><p className="mt-1 text-xs text-ink-500">{h}</p>
+                    <p className="font-semibold text-ink-900">{JUDGING_LABELS[k].title}</p><p className="mt-1 text-xs text-ink-500">{JUDGING_LABELS[k].help}</p>
                   </button>
                 ))}
               </div>
@@ -300,7 +297,7 @@ export function Builder({ businessId, businessName, data }: { businessId: string
               {d.judgingMethod === "engagement" && (
                 <Field tone="light" label="Winning metric">{(p) => <Select tone="light" {...p} value={d.engagementMetric ?? "likes"} onChange={(e) => update({ engagementMetric: e.target.value as "likes" | "views" })}><option value="likes">Most likes</option><option value="views">Most qualified views</option></Select>}</Field>
               )}
-              {d.judgingMethod === "jury_rubric" && (
+              {RUBRIC_METHODS.includes(d.judgingMethod) && (
                 <div>
                   <div className="mb-2 flex items-center justify-between">
                     <p className="text-sm font-medium text-ink-800">Criteria <span className="font-normal text-ink-400">· weights total {d.rubric.reduce((s, r) => s + r.weight, 0)}</span></p>
@@ -316,9 +313,44 @@ export function Builder({ businessId, businessName, data }: { businessId: string
                     ))}
                   </div>
                   {issuesFor("rubric").map((i) => <p key={i.message} className="mt-2 text-[13px] text-danger-500">{i.message}</p>)}
-                  <p className="mt-3 text-xs text-ink-500">Judges score each criterion 0–10. Scores are weighted to 100 and averaged across judges. Ties go to the earliest submission. One prize per person.</p>
+                  <p className="mt-3 text-xs text-ink-500">Judges score each criterion 0–10. Scores are weighted to 100 and averaged across judges. One prize per person.</p>
+                  <div className="mt-4"><Checkbox tone="light" checked={d.judgingConfig.panelOnly} onChange={(e) => setCfg({ panelOnly: e.target.checked })} label="Only invited expert judges score (your team doesn't). Invite judges once the competition is live." /></div>
                 </div>
               )}
+              {d.judgingMethod === "hybrid" && (
+                <fieldset className="rounded-2xl p-4 ring-1 ring-ink-200">
+                  <legend className="px-1 text-sm font-semibold text-ink-900">Weights</legend>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field tone="light" label="Jury %">{(p) => <Input tone="light" {...p} type="number" min={50} max={100} value={d.judgingConfig.weights.jury} onChange={(e) => setCfg({ weights: { jury: Number(e.target.value), votes: 100 - Number(e.target.value) } })} />}</Field>
+                    <Field tone="light" label="Public vote %">{(p) => <Input tone="light" {...p} type="number" min={0} max={50} value={d.judgingConfig.weights.votes} onChange={(e) => setCfg({ weights: { votes: Number(e.target.value), jury: 100 - Number(e.target.value) } })} />}</Field>
+                  </div>
+                  {issuesFor("judgingConfig.weights").map((i) => <p key={i.message} className="mt-2 text-[13px] text-danger-500">{i.message}</p>)}
+                  <p className="mt-2 text-xs text-ink-500">The jury carries at least 50%, so a vote campaign alone can&apos;t decide the winner. Votes are scaled against the most-voted entry.</p>
+                </fieldset>
+              )}
+              {VOTE_METHODS.includes(d.judgingMethod) && (
+                <fieldset className="rounded-2xl p-4 ring-1 ring-ink-200">
+                  <legend className="px-1 text-sm font-semibold text-ink-900">Voting rules</legend>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field tone="light" label="Votes per person per day">{(p) => <Input tone="light" {...p} type="number" min={1} max={50} value={d.judgingConfig.voting.dailyCap} onChange={(e) => setCfg({ voting: { ...d.judgingConfig.voting, dailyCap: Number(e.target.value) } })} />}</Field>
+                    <Field tone="light" label="Minimum account age (days)">{(p) => <Input tone="light" {...p} type="number" min={1} max={365} value={d.judgingConfig.voting.minAccountAgeDays} onChange={(e) => setCfg({ voting: { ...d.judgingConfig.voting, minAccountAgeDays: Number(e.target.value) } })} />}</Field>
+                  </div>
+                  <p className="mt-2 text-xs text-ink-500">Only accounts with a verified email can vote, once per entry. Entrants can&apos;t vote for themselves and your team can&apos;t vote. VYBE staff review suspicious voting before results can be finalised. Vote counts stay hidden until results.</p>
+                </fieldset>
+              )}
+              {d.judgingMethod === "objective" && (
+                <fieldset className="space-y-3 rounded-2xl p-4 ring-1 ring-ink-200">
+                  <legend className="px-1 text-sm font-semibold text-ink-900">Measured result</legend>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Field tone="light" label="What's measured" error={issuesFor("judgingConfig.objective.metricLabel")[0]?.message}>{(p) => <Input tone="light" {...p} value={d.judgingConfig.objective.metricLabel} maxLength={60} placeholder="Fastest 5 km" onChange={(e) => setCfg({ objective: { ...d.judgingConfig.objective, metricLabel: e.target.value } })} />}</Field>
+                    <Field tone="light" label="Unit" optional>{(p) => <Input tone="light" {...p} value={d.judgingConfig.objective.unit} maxLength={20} placeholder="minutes" onChange={(e) => setCfg({ objective: { ...d.judgingConfig.objective, unit: e.target.value } })} />}</Field>
+                    <Field tone="light" label="Winner">{(p) => <Select tone="light" {...p} value={d.judgingConfig.objective.direction} onChange={(e) => setCfg({ objective: { ...d.judgingConfig.objective, direction: e.target.value as "higher" | "lower" } })}><option value="higher">Highest value</option><option value="lower">Lowest value</option></Select>}</Field>
+                  </div>
+                  <Field tone="light" label="Evidence entrants must provide" error={issuesFor("judgingConfig.objective.evidenceHelp")[0]?.message}>{(p) => <Textarea tone="light" {...p} value={d.judgingConfig.objective.evidenceHelp} maxLength={500} placeholder="A visible stopwatch in one continuous take, or a screenshot from your fitness app." onChange={(e) => setCfg({ objective: { ...d.judgingConfig.objective, evidenceHelp: e.target.value } })} />}</Field>
+                  <p className="text-xs text-ink-500">You verify each claimed value after entries close. Only verified values can win.</p>
+                </fieldset>
+              )}
+              <p className="text-xs text-ink-500"><span className="font-semibold text-ink-700">Tie rule:</span> {tieRuleText(d.judgingMethod)}</p>
             </div>
           </Panel>
         )}

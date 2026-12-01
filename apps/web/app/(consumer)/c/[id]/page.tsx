@@ -1,4 +1,4 @@
-import { getCountry, ordinal } from "@vybe/domain";
+import { getCountry, JUDGING_LABELS, ordinal, RUBRIC_METHODS, VOTE_METHODS, type JudgingMethod } from "@vybe/domain";
 import { CalendarClock, Gavel, ListChecks, ScrollText, ShieldCheck, Trophy, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,6 +14,7 @@ import { STATUS_LABEL, type CompetitionDetail, type Results } from "@/lib/compet
 import { serverApi, ServerApiError } from "@/lib/server";
 import type { VideoDto } from "@/lib/types";
 import { EnterPanel } from "./enter-panel";
+import { VoteGallery } from "./vote-gallery";
 import { LocalTime } from "@/components/ui/local-time";
 
 async function load(id: string) {
@@ -39,11 +40,14 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
   const c = detail.competition;
   const isPublic = !detail.preview;
   const [gallery, results] = await Promise.all([
-    isPublic ? serverApi<{ data: VideoDto[] }>(`/competitions/${id}/gallery`) : Promise.resolve({ data: [] as VideoDto[] }),
+    isPublic ? serverApi<{ data: VideoDto[]; entries: { entryId: string; videoId: string }[] }>(`/competitions/${id}/gallery`) : Promise.resolve({ data: [] as VideoDto[], entries: [] }),
     c.status === "finalized" ? serverApi<Results>(`/competitions/${id}/results`) : Promise.resolve(null),
   ]);
   const ranks = c.prizes.filter((p) => p.kind === "rank");
   const awards = c.prizes.filter((p) => p.kind === "award");
+  const method = c.judgingMethod as JudgingMethod;
+  const cfg = c.judgingConfig;
+  const voting = VOTE_METHODS.includes(method);
 
   return (
     <div className="pb-16">
@@ -98,7 +102,7 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
                 ))}
               </div>
               <p className="mt-4 flex items-start gap-2 text-sm text-ink-400"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>Finalised {results.finalizedAt ? fmt(results.finalizedAt) : ""} under rules v{results.rulesVersion} ({results.method === "engagement" ? `most ${c.engagementMetric} at close` : results.method === "jury_rubric" ? "jury rubric" : "auditable random draw"}). {results.participantRewards.toLocaleString("en")} participant reward{results.participantRewards === 1 ? "" : "s"} issued. Prize delivery tracking arrives in the Winners & Rewards Center.</span>
+                <span>Finalised {results.finalizedAt ? fmt(results.finalizedAt) : ""} under rules v{results.rulesVersion} ({results.method === "engagement" ? `most ${c.engagementMetric} at close` : JUDGING_LABELS[(results.method ?? method) as JudgingMethod]?.title.toLowerCase() ?? results.method}). {results.participantRewards.toLocaleString("en")} participant reward{results.participantRewards === 1 ? "" : "s"} issued. Winners track delivery in their Prize Vault.</span>
               </p>
             </section>
           )}
@@ -140,9 +144,10 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
 
           <section aria-labelledby="judging">
             <h2 id="judging" className="mb-3 flex items-center gap-2 font-display text-2xl font-bold"><Gavel className="size-6 text-volt-400" aria-hidden />How winners are chosen</h2>
-            {c.judgingMethod === "jury_rubric" ? (
+            {RUBRIC_METHODS.includes(method) ? (
               <>
-                <p className="text-ink-200">{c.business.name}&apos;s judges score every accepted entry on:</p>
+                {method === "hybrid" && <p className="mb-3 text-ink-200"><strong>{cfg.weights.jury}%</strong> jury score and <strong>{cfg.weights.votes}%</strong> public vote. Votes are scaled against the most-voted entry.</p>}
+                <p className="text-ink-200">{cfg.panelOnly ? "An invited expert panel" : `${c.business.name}'s judges`} score every accepted entry on:</p>
                 <ul className="mt-3 space-y-2">
                   {c.rubric.map((r) => (
                     <li key={r.key} className="flex items-center gap-3 text-sm"><span className="w-40 text-ink-100">{r.label}</span><span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-volt-400" style={{ width: `${r.weight}%` }} /></span><span className="w-10 text-end font-semibold text-ink-100">{r.weight}%</span></li>
@@ -151,8 +156,14 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
               </>
             ) : c.judgingMethod === "engagement" ? (
               <p className="text-ink-200">The accepted entries with the most <strong>{c.engagementMetric}</strong> when entries close win. Counts are frozen at the deadline, and manipulated engagement is disqualified.</p>
+            ) : method === "public_vote" ? (
+              <p className="text-ink-200">The public decides: the accepted entries with the most valid votes win.</p>
+            ) : method === "objective" ? (
+              <p className="text-ink-200"><strong>{cfg.objective.metricLabel}</strong>{cfg.objective.unit ? ` (${cfg.objective.unit})` : ""}: the {cfg.objective.direction === "lower" ? "lowest" : "highest"} result verified by the sponsor wins. Evidence: {cfg.objective.evidenceHelp}</p>
             ) : <p className="text-ink-200">Winners are drawn at random from accepted entries using an auditable, reproducible method.</p>}
-            <p className="mt-3 text-sm text-ink-400">Ties go to the earliest submission. Results by {fmt(c.resultsBy)}.</p>
+            {voting && <p className="mt-3 text-sm text-ink-300">Voting: verified-email accounts at least {cfg.voting.minAccountAgeDays} days old, one vote per entry, up to {cfg.voting.dailyCap} a day. Entrants can&apos;t vote for themselves and the sponsor&apos;s team can&apos;t vote. Counts stay hidden until results; VYBE reviews suspicious voting.</p>}
+            {RUBRIC_METHODS.includes(method) && <p className="mt-3 text-sm text-ink-300">Judges declare conflicts of interest and don&apos;t score entries they&apos;re conflicted on.</p>}
+            <p className="mt-3 text-sm text-ink-400">Ties: {c.tieRule} Results by {fmt(c.resultsBy)}. Disqualified entrants can appeal to VYBE.</p>
           </section>
 
           {c.products.length > 0 && (
@@ -165,7 +176,8 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
           {gallery.data.length > 0 && (
             <section aria-labelledby="gallery">
               <h2 id="gallery" className="mb-4 font-display text-2xl font-bold">Entries</h2>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{gallery.data.map((v) => <VideoTile key={v.id} video={v} />)}</div>
+              {voting ? <VoteGallery competitionId={c.id} videos={gallery.data} entries={gallery.entries} />
+                : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{gallery.data.map((v) => <VideoTile key={v.id} video={v} />)}</div>}
             </section>
           )}
         </div>
@@ -181,7 +193,7 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
               <div><dt className="text-ink-400">Purchase</dt><dd className="text-ink-100">{c.eligibility.requiresPurchase ? "Required where legally permitted" : "No purchase necessary"}</dd></div>
             </dl>
           </section>
-          <details className="group rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
+          <details id="rules" className="group rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
             <summary className="flex cursor-pointer list-none items-center gap-2 font-display text-lg font-semibold"><ScrollText className="size-5 text-volt-400" aria-hidden />Official rules <span className="ms-auto text-xs font-normal text-ink-400">v{c.rulesVersion || "draft"}</span></summary>
             <ol className="mt-4 list-decimal space-y-2 ps-5 text-sm leading-relaxed text-ink-300">{c.officialRules.map((l, i) => <li key={i}>{l}</li>)}</ol>
           </details>

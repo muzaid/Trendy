@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 import { STATUS_LABEL, type MyEntry } from "@/lib/competition-types";
 import { requireMe, serverApi } from "@/lib/server";
+import { DisqualificationBox } from "./appeal";
 
 export const metadata: Metadata = { title: "My entries" };
 
@@ -36,7 +37,7 @@ export default async function MyEntriesPage() {
             const Icon = s.icon;
             return (
               <li key={e.id} className="flex gap-4 rounded-3xl bg-white/[0.03] p-4 ring-1 ring-white/10">
-                <Link href={e.video ? `/v/${e.video.id}` : "#"} className="block h-32 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-800">
+                <Link href={e.video ? `/v/${e.video.id}` : "#"} aria-label={`Watch your entry to ${e.competition.title}`} className="block h-32 w-20 shrink-0 overflow-hidden rounded-xl bg-ink-800">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {e.video?.posterUrl && <img src={e.video.posterUrl} alt="" className="size-full object-cover" />}
                 </Link>
@@ -44,7 +45,8 @@ export default async function MyEntriesPage() {
                   <Link href={`/c/${e.competition.id}`} className="font-display text-lg font-semibold hover:underline">{e.competition.title}</Link>
                   <p className="text-sm text-ink-400">{e.competition.business.name} · {STATUS_LABEL[e.competition.status]}</p>
                   <p className={clsx("mt-2 flex items-center gap-1.5 text-sm font-semibold", s.cls)}><Icon className="size-4" aria-hidden />{s.label}</p>
-                  {e.rejectionReason && <p className="mt-1 text-sm text-ink-300">Reason: {e.rejectionReason}</p>}
+                  {e.disqualification ? <DisqualificationBox entry={e} /> : e.rejectionReason && <p className="mt-1 text-sm text-ink-300">Reason: {e.rejectionReason}</p>}
+                  {e.objective && <p className="mt-1 text-sm text-ink-300">Your result: {e.objective.claimedValue} · {e.objective.status === "verified" ? `verified as ${e.objective.verifiedValue}` : e.objective.status === "rejected" ? `evidence not accepted${e.objective.note ? `: ${e.objective.note}` : ""}` : "waiting for the sponsor to verify"}</p>}
                   {e.rank && <p className="mt-1 text-sm text-ink-300">Final position: {ordinal(e.rank)}</p>}
                   {e.awards.length > 0 && (
                     <ul className="mt-3 space-y-2">
@@ -53,7 +55,7 @@ export default async function MyEntriesPage() {
                           {a.kind === "prize" ? <Trophy className="mt-0.5 size-4 shrink-0 text-gold-400" aria-hidden /> : <Gift className="mt-0.5 size-4 shrink-0 text-volt-400" aria-hidden />}
                           <span>
                             <span className="font-semibold">{a.prize ? `${a.prize.kind === "rank" ? `${ordinal(a.prize.rank ?? 0)} place` : a.prize.awardName}: ${a.prize.title}` : a.reward?.title}</span>
-                            <Link href="/me/rewards" className="block text-xs text-ink-300 underline hover:text-white">Claim and track it in My rewards</Link>
+                            <Link href="/me/rewards" className="block text-xs text-ink-300 underline hover:text-white">Claim and track it in your Prize Vault</Link>
                           </span>
                         </li>
                       ))}

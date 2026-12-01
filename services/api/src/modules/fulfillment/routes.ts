@@ -66,10 +66,10 @@ export const fulfillmentRoutes: ModulePlugin = async (app, { db, config }) => {
         overdue: !!c.overdueSince, carrier: c.carrier, trackingNumber: c.trackingNumber,
         dispute: c.disputeReason ? { reason: c.disputeReason, details: c.disputeDetails, openedAt: c.disputeOpenedAt, resolution: c.disputeResolution, resolvedAt: c.resolvedAt } : null,
         canDispute: canStillDispute({ status: c.status as FulfillmentStatus, closedAt: c.closedAt }, now) && !["claim_pending", "expired", "cancelled", "disputed"].includes(c.status),
-        prize: prize ? { id: prize.id, title: prize.title, description: prize.description, rank: prize.rank, awardName: prize.awardName, kind: prize.kind, valueMinor: prize.valueMinor, shipsTo: prize.shipsTo, deliveryDays: prize.deliveryDays, restrictions: prize.restrictions } : null,
+        prize: prize ? { id: prize.id, title: prize.title, description: prize.description, rank: prize.rank, awardName: prize.awardName, kind: prize.kind, prizeType: prize.prizeType, valueMinor: prize.valueMinor, shipsTo: prize.shipsTo, deliveryDays: prize.deliveryDays, restrictions: prize.restrictions } : null,
         reward: reward ? { id: reward.id, title: reward.title, description: reward.description, unitValueMinor: reward.unitValueMinor, redeemWithinDays: reward.redeemWithinDays, terms: reward.terms } : null,
-        competition: { id: comp.id, title: comp.title, currency: comp.currency, countries: (comp.eligibility as { countries: string[] }).countries },
-        business: { id: biz.id, name: biz.name, slug: biz.slug, logoUrl: biz.logoUrl },
+        competition: { id: comp.id, title: comp.title, currency: comp.currency, countries: (comp.eligibility as { countries: string[] }).countries, rulesVersion: comp.rulesVersion, rulesUrl: `/c/${comp.id}#rules` },
+        business: { id: biz.id, name: biz.name, slug: biz.slug, logoUrl: biz.logoUrl, contactEmail: biz.contactEmail, websiteUrl: biz.websiteUrl, verified: biz.verificationStatus === "verified" },
         winner: winners.find((w) => w.id === c.winnerUserId) ?? null,
         events: events.filter((e) => e.caseId === c.id).map((e) => ({ type: e.type, actorType: e.actorType, toStatus: e.toStatus, at: e.createdAt, metadata: e.safeMetadata, evidenceUrl: e.evidenceAssetId ? mediaUrl(e.evidenceAssetId) : null })),
       };
@@ -124,7 +124,7 @@ export const fulfillmentRoutes: ModulePlugin = async (app, { db, config }) => {
     }
     if (c.method === "digital_code" || c.method === "email_voucher") priv.deliveryEmail = body.deliveryEmail ?? user.email;
     if (body.note) priv.note = body.note;
-    if (c.method === "payout") throw conflict("Cash payouts need the payment provider, which isn't connected yet. Contact the sponsor or VYBE support.");
+    // Cash prizes: VYBE has no payout provider yet, so the sponsor pays the winner directly. The claim records that the winner wants it.
     const updated = await db.transaction(async (tx) => {
       const u = await transition(tx, c, "claim", "winner", user.id, { patch: { claimedAt: now, dueAt: deliveryDue(now, c.deliveryDays) }, metadata: { eligibilityRechecked: true }, now });
       await writePrivate(tx, c.id, priv);

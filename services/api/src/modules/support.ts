@@ -4,7 +4,7 @@
  * Every state change is an event row (immutable history) and staff actions are audited.
  */
 import {
-  adCampaigns, businessMembers, businesses, collaborations, competitionEntries, competitions, fulfillmentCases, liveEvents, mediaAssets, products, supportCaseEvents, supportCases,
+  achievementAwards, adCampaigns, businessMembers, businesses, collaborations, communities, competitionEntries, competitions, fulfillmentCases, liveEvents, mediaAssets, products, supportCaseEvents, supportCases,
   userProfiles, videos, type SupportCase,
 } from "@vybe/db";
 import {
@@ -75,6 +75,22 @@ export const supportRoutes: ModulePlugin = async (app, { db }) => {
         const [m] = c.creatorId === user.id ? [true] : await db.select({ id: businessMembers.id }).from(businessMembers).where(and(eq(businessMembers.businessId, c.businessId), eq(businessMembers.userId, user.id), eq(businessMembers.status, "active")));
         if (!m) throw notFound("Collaboration");
         return { businessId: c.businessId, label: c.title };
+      }
+      case "achievement": {
+        // Appeals about your own achievements (or your business's). VYBE handles these, never the business.
+        const [a] = await db.select().from(achievementAwards).where(eq(achievementAwards.id, id));
+        if (!a) throw notFound("Achievement");
+        if (a.subjectType === "user" && a.subjectId !== user.id) throw notFound("Achievement");
+        if (a.subjectType === "business") {
+          const [m] = await db.select({ id: businessMembers.id }).from(businessMembers).where(and(eq(businessMembers.businessId, a.subjectId), eq(businessMembers.userId, user.id), eq(businessMembers.status, "active")));
+          if (!m) throw notFound("Achievement");
+        }
+        return { businessId: null, label: `Achievement: ${a.code.replace(/_/g, " ")}` };
+      }
+      case "community": {
+        const [c] = await db.select().from(communities).where(eq(communities.id, id));
+        if (!c) throw notFound("Community");
+        return { businessId: null, label: c.name };
       }
     }
   }

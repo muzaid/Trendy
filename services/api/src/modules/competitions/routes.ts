@@ -1,10 +1,12 @@
 import {
   assuranceEvidence, businesses, categories, competitionAwards, competitionEntries, competitionPrizes, competitionResults,
   competitionRuleVersions, competitionScores, competitions, mediaAssets, participantRewards, userProfiles, videos,
+  competitionDisqualifications, competitionJudges, competitionVotes,
 } from "@vybe/db";
 import {
   canTransitionEntry, checkEntryVideo, competitionDraftSchema, createCompetitionSchema, enterCompetitionSchema,
   evaluateEligibility, officialRules, scoreEntrySchema, submitCompetitionSchema, type EntryStatus,
+  judgingConfigSchema, RUBRIC_METHODS, tieRuleText, type JudgingMethod,
 } from "@vybe/domain";
 import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -38,6 +40,28 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
 
   async function manageAccess(req: AnyRequest, f: FullCompetition, permission: "campaigns.manage" | "competitions.judge" | null = "campaigns.manage") {
     return requireBusinessAccess(db, req, f.c.businessId, permission ?? undefined);
+  }
+
+  async function activePanelJudge(competitionId: string, userId: string) {
+    const [j] = await db.select().from(competitionJudges).where(and(eq(competitionJudges.competitionId, competitionId), eq(competitionJudges.userId, userId), eq(competitionJudges.status, "active")));
+    return j ?? null;
+  }
+
+  /**
+   * Who may score: an active invited panel judge who has declared conflicts (and isn't conflicted on this entry),
+   * or — unless the competition is panel-only — a team member with the judge permission.
+   */
+  async function judgeAccess(req: AnyRequest, f: FullCompetition, entryId: string) {
+    const user = requireUser(req);
+    const panel = await activePanelJudge(f.c.id, user.id);
+    if (panel) {
+      if (!panel.declaredAt) throw conflict("Declare any conflicts of interest before scoring.");
+      if (panel.conflictEntryIds.includes(entryId)) throw forbidden("You declared a conflict of interest for this entry, so you can't score it.");
+      return;
+    }
+    const cfg = judgingConfigSchema.parse(f.c.judgingConfig ?? {});
+    await manageAccess(req, f, "competitions.judge");
+    if (cfg.panelOnly) throw forbidden("Only the invited expert panel scores this competition.");
   }
 
   function requireDraft(f: FullCompetition) {
@@ -199,9 +223,12 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
 
   app.get("/competitions/:id/review-entries", { schema: { tags: ["competitions"], params: idParam, querystring: z.object({ status: z.enum(["all", "pending", "accepted", "rejected"]).default("all") }) } }, async (req) => {
     const f = await load(req.params.id);
-    const access = await manageAccess(req, f, null);
-    if (!access.permissions.has("campaigns.manage") && !access.permissions.has("competitions.judge")) throw forbidden();
-    const st = req.query.status;
+    const access = await manageAccess(req, f, null).catch(() => null);
+    const panelJudge = access ? null : await activePanelJudge(f.c.id, requireUser(req).id);
+    if (!access && !panelJudge) throw notFound("Competition");
+    if (access && !access.permissions.has("campaigns.manage") && !access.permissions.has("competitions.judge")) throw forbidden();
+    // Invited expert judges only see accepted entries (no eligibility data).
+    const st = panelJudge ? "accepted" : req.query.status;
     const rows = await db.select({ e: competitionEntries, p: userProfiles }).from(competitionEntries)
       .innerJoin(userProfiles, eq(userProfiles.userId, competitionEntries.userId))
       .where(and(eq(competitionEntries.competitionId, f.c.id),
@@ -210,13 +237,26 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
     const vids = rows.length ? await videoSelect(db).where(inArray(videos.id, rows.map((r) => r.e.videoId))) : [];
     const vdtos = await hydrate(db, req.user, vids);
     const scores = rows.length ? await db.select().from(competitionScores).where(inArray(competitionScores.entryId, rows.map((r) => r.e.id))) : [];
+    const ids = rows.length ? rows.map((r) => r.e.id) : ["00000000-0000-0000-0000-000000000000"];
+    const [voteRows, dqs] = await Promise.all([
+      panelJudge ? Promise.resolve([]) : db.select({ entryId: competitionVotes.entryId, n: sql<number>`count(*) filter (where ${competitionVotes.status} = 'valid')::int` }).from(competitionVotes).where(inArray(competitionVotes.entryId, ids)).groupBy(competitionVotes.entryId),
+      panelJudge ? Promise.resolve([]) : db.select().from(competitionDisqualifications).where(inArray(competitionDisqualifications.entryId, ids)),
+    ]);
+    const conflicted = new Set(panelJudge?.conflictEntryIds ?? []);
     return {
-      rubric: f.c.rubric, judgingMethod: f.c.judgingMethod, engagementMetric: f.c.engagementMetric,
+      rubric: f.c.rubric, judgingMethod: f.c.judgingMethod, engagementMetric: f.c.engagementMetric, judgingConfig: judgingConfigSchema.parse(f.c.judgingConfig ?? {}),
+      viewerRole: panelJudge ? "panel_judge" : "team", canScore: panelJudge ? panelJudge.declaredAt !== null : !!access?.permissions.has("competitions.judge"),
+      conflictsDeclared: panelJudge ? panelJudge.declaredAt !== null : null,
       data: rows.map(({ e, p }) => {
         const mine = scores.find((s) => s.entryId === e.id && s.judgeUserId === req.user!.id);
         const all = scores.filter((s) => s.entryId === e.id);
+        const dq = dqs.find((d) => d.entryId === e.id);
         return {
-          id: e.id, status: e.status, submittedAt: e.submittedAt, rejectionReason: e.rejectionReason, eligibility: e.eligibilitySnapshot, metricSnapshot: e.metricSnapshot,
+          votes: panelJudge ? null : voteRows.find((v) => v.entryId === e.id)?.n ?? 0,
+          conflicted: conflicted.has(e.id),
+          objective: e.objectiveStatus ? { claimedValue: e.claimedValue, evidenceNote: e.evidenceNote, status: e.objectiveStatus, verifiedValue: e.verifiedValue, note: e.verificationNote } : null,
+          disqualification: dq ? { id: dq.id, rule: dq.rule, reason: dq.reason, appealed: !!dq.appealedAt, decision: dq.decision } : null,
+          id: e.id, status: e.status, submittedAt: e.submittedAt, rejectionReason: e.rejectionReason, eligibility: panelJudge ? null : e.eligibilitySnapshot, metricSnapshot: e.metricSnapshot,
           entrant: { handle: p.handle, displayName: p.displayName, avatarUrl: p.avatarUrl },
           video: vdtos.find((v) => v.id === e.videoId) ?? null, productId: e.productId,
           myScore: mine ? { scores: mine.scores, comment: mine.comment } : null, judgeCount: all.length,
@@ -258,8 +298,8 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
     const [e] = await db.select().from(competitionEntries).where(eq(competitionEntries.id, req.params.id)).limit(1);
     if (!e) throw notFound("Entry");
     const f = await load(e.competitionId);
-    await manageAccess(req, f, "competitions.judge");
-    if (f.c.judgingMethod !== "jury_rubric") throw conflict("This competition isn't judged by a jury.");
+    await judgeAccess(req, f, e.id);
+    if (!RUBRIC_METHODS.includes(f.c.judgingMethod as JudgingMethod)) throw conflict("This competition isn't judged by a jury.");
     if (f.c.status !== "judging") throw conflict("Scoring opens when judging starts.");
     if (e.status !== "accepted") throw conflict("Only accepted entries can be scored.");
     const keys = f.c.rubric.map((r) => r.key).sort();
@@ -340,7 +380,7 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
       const awards = await db.select().from(competitionAwards).where(and(eq(competitionAwards.competitionId, f.c.id), eq(competitionAwards.userId, viewer.id)));
       viewerState = {
         eligibility: { eligible: elig.eligible, reasons: elig.reasons },
-        entries: mine.map((e) => ({ id: e.id, status: e.status, videoId: e.videoId, submittedAt: e.submittedAt, rejectionReason: e.rejectionReason })),
+        entries: mine.map((e) => ({ id: e.id, status: e.status, videoId: e.videoId, submittedAt: e.submittedAt, rejectionReason: e.rejectionReason, objectiveStatus: e.objectiveStatus })),
         awards: awards.map((a) => ({ kind: a.kind, prizeId: a.prizeId, status: a.status })),
       };
     }
@@ -349,6 +389,7 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
         id: f.c.id, title: f.c.title, tagline: f.c.tagline, description: f.c.description, format: f.c.format, status: f.c.status,
         startAt: f.c.startAt, endAt: f.c.endAt, resultsBy: f.c.resultsBy, currency: f.c.currency, coverUrl: await coverUrl(db, f.c.coverAssetId),
         judgingMethod: f.c.judgingMethod, engagementMetric: f.c.engagementMetric, rubric: f.c.rubric, eligibility: rules.eligibility,
+        judgingConfig: judgingConfigSchema.parse(f.c.judgingConfig ?? {}), tieRule: tieRuleText(f.c.judgingMethod as JudgingMethod),
         entryRules: { ...rules.entryRules, autoAccept: undefined }, rulesVersion: f.c.rulesVersion, cancelReason: f.c.cancelReason, finalizedAt: f.c.finalizedAt,
         officialRules: ruleRow?.officialRules ?? officialRules(toDraft(f), b.name),
         business: { id: b.id, name: b.name, slug: b.slug, logoUrl: b.logoUrl, verificationStatus: b.verificationStatus },
@@ -362,10 +403,11 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
   app.get("/competitions/:id/gallery", { schema: { tags: ["competitions"], params: idParam } }, async (req) => {
     const f = await load(req.params.id);
     if (!(PUBLIC_STATUSES as readonly string[]).includes(f.c.status)) throw notFound("Competition");
-    const rows = await db.select({ videoId: competitionEntries.videoId }).from(competitionEntries)
+    const rows = await db.select({ videoId: competitionEntries.videoId, entryId: competitionEntries.id }).from(competitionEntries)
       .where(and(eq(competitionEntries.competitionId, f.c.id), eq(competitionEntries.status, "accepted"))).orderBy(desc(competitionEntries.submittedAt)).limit(60);
     const vids = rows.length ? await videoSelect(db).where(and(inArray(videos.id, rows.map((r) => r.videoId)), publicEligibility(req.user, req.user?.country ?? null))) : [];
-    return { data: await hydrate(db, req.user, vids) };
+    const data = await hydrate(db, req.user, vids);
+    return { data, entries: rows.filter((r) => data.some((v) => v.id === r.videoId)).map((r) => ({ entryId: r.entryId, videoId: r.videoId })) };
   });
 
   app.get("/competitions/:id/results", { schema: { tags: ["competitions"], params: idParam } }, async (req) => {
@@ -424,10 +466,13 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
       const [dup] = await tx.select({ id: competitionEntries.id, status: competitionEntries.status }).from(competitionEntries).where(and(eq(competitionEntries.competitionId, f.c.id), eq(competitionEntries.videoId, req.body.videoId))).limit(1);
       if (dup && dup.status !== "withdrawn") throw conflict("This video has already been entered.");
       if (dup) await tx.delete(competitionEntries).where(eq(competitionEntries.id, dup.id));
+      const objective = f.c.judgingMethod === "objective";
+      if (objective && !req.body.objective) throw invalid("Enter your result and describe your evidence.", [{ path: "objective.claimedValue", message: "Required" }]);
       const [created] = await tx.insert(competitionEntries).values({
         competitionId: f.c.id, userId: user.id, videoId: req.body.videoId, productId: req.body.productId ?? null,
         status: rules.entryRules.autoAccept ? "accepted" : "submitted", rulesVersion: f.c.rulesVersion,
         eligibilitySnapshot: elig.snapshot, publicConsent: req.body.publicConsent, submittedAt: now,
+        ...(objective ? { claimedValue: String(req.body.objective!.claimedValue), evidenceNote: req.body.objective!.evidenceNote, objectiveStatus: "pending" } : {}),
       }).returning();
       return created!;
     });
@@ -460,8 +505,11 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
       db.select().from(competitionResults).where(inArray(competitionResults.entryId, rows.length ? rows.map((r) => r.e.id) : ["00000000-0000-0000-0000-000000000000"])),
     ]);
     const vids = rows.length ? await hydrate(db, user, await videoSelect(db).where(inArray(videos.id, rows.map((r) => r.e.videoId)))) : [];
+    const dqs = rows.length ? await db.select().from(competitionDisqualifications).where(inArray(competitionDisqualifications.entryId, rows.map((r) => r.e.id))) : [];
     return {
       data: rows.map(({ e, c, b }) => ({
+        disqualification: ((d) => d ? { id: d.id, rule: d.rule, reason: d.reason, createdAt: d.createdAt, appealedAt: d.appealedAt, appealCaseId: d.appealCaseId, decision: d.decision, decisionNote: d.decisionNote } : null)(dqs.find((d) => d.entryId === e.id)),
+        objective: e.objectiveStatus ? { claimedValue: e.claimedValue, status: e.objectiveStatus, verifiedValue: e.verifiedValue, note: e.verificationNote } : null,
         id: e.id, status: e.status, submittedAt: e.submittedAt, rejectionReason: e.rejectionReason, publicConsent: e.publicConsent,
         competition: { id: c.id, title: c.title, status: c.status, endAt: c.endAt, resultsBy: c.resultsBy, currency: c.currency, business: { name: b.name, slug: b.slug } },
         rank: results.find((r) => r.entryId === e.id)?.rank ?? null,

@@ -28,6 +28,12 @@ export const FEATURE_FLAGS = {
   creators: { label: "Creators & collaborations", description: "Creator profiles, sponsorship briefs and collaborations.", default: "on" },
   affiliates: { label: "Affiliate marketplace", description: "Affiliate offers, creator codes and signed merchant postbacks.", default: "on" },
   earnings: { label: "Creator Earnings Center", description: "Records of creator earnings. Payouts need a payout provider.", default: "on" },
+  competition_formats: { label: "Expanded competition formats", description: "Public voting, expert panels, hybrid scoring, objective challenges, disqualification appeals.", default: "on" },
+  challenge_chains: { label: "Challenge Chains", description: "Video responses linked into chains, with opt-in invitations.", default: "on" },
+  achievements: { label: "Achievements & reputation", description: "Evidence-based achievements and reputation levels. Never paid.", default: "on" },
+  champions: { label: "VYBE Global Champions", description: "Hall of fame of consented, delivered winners and recognized businesses.", default: "on" },
+  prize_vault: { label: "Prize Vault", description: "Rewards wallet with issuer contact, rules, support links; cash prizes recorded in Earnings.", default: "on" },
+  communities: { label: "Business Communities", description: "Business-run communities with rules, moderators and anti-spam limits.", default: "on" },
 } as const satisfies Record<string, { label: string; description: string; default: FlagState }>;
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;
 export const FEATURE_FLAG_KEYS = Object.keys(FEATURE_FLAGS) as FeatureFlagKey[];
@@ -111,12 +117,12 @@ export const SUPPORT_CATEGORY_INFO: Record<SupportCategory, { label: string; hel
   campaign: { label: "An ad, campaign or collaboration", help: "An ad or sponsored post you think is misleading, a problem with your own campaign, or a dispute about a creator collaboration (fees, deliverables, usage rights).", responsibility: "platform", respondHours: 72, links: ["ad_campaign", "collaboration"] },
   competition: { label: "A competition", help: "Rules, eligibility, judging or results of a competition.", responsibility: "business", respondHours: 72, links: ["competition"] },
   prize: { label: "A prize or reward", help: "A prize or reward you won: claiming, delivery or the code not working.", responsibility: "business", respondHours: 48, links: ["fulfillment_case"] },
-  account: { label: "My account", help: "Signing in, security, verification or account restrictions.", responsibility: "platform", respondHours: 48, links: [] },
+  account: { label: "My account", help: "Signing in, security, verification, account restrictions, or an achievement you think was wrongly removed.", responsibility: "platform", respondHours: 48, links: ["achievement"] },
   safety: { label: "Safety", help: "Harassment, threats, fraud or something that puts someone at risk. If someone is in immediate danger, contact local emergency services.", responsibility: "platform", respondHours: 24, links: ["video", "live_event"] },
-  other: { label: "Something else", help: "Anything that doesn't fit above.", responsibility: "platform", respondHours: 72, links: [] },
+  other: { label: "Something else", help: "Anything that doesn't fit above.", responsibility: "platform", respondHours: 72, links: ["community"] },
 };
 
-export const SUPPORT_LINK_TYPES = ["product", "ad_campaign", "competition", "fulfillment_case", "video", "live_event", "collaboration"] as const;
+export const SUPPORT_LINK_TYPES = ["product", "ad_campaign", "competition", "fulfillment_case", "video", "live_event", "collaboration", "achievement", "community"] as const;
 export type SupportLinkType = (typeof SUPPORT_LINK_TYPES)[number];
 
 export const SUPPORT_STATUSES = ["open", "awaiting_business", "awaiting_customer", "escalated", "resolved", "closed"] as const;

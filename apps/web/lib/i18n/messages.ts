@@ -48,6 +48,7 @@ export const en = {
   "studio.loyalty": "Loyalty",
   "studio.creators": "Creators",
   "studio.affiliates": "Affiliates",
+  "studio.communities": "Communities",
   "nav.bookings": "My bookings",
   "nav.loyalty": "Loyalty cards",
 
@@ -155,6 +156,7 @@ export const ar: Partial<Messages> = {
   "studio.loyalty": "الولاء",
   "studio.creators": "صنّاع المحتوى",
   "studio.affiliates": "التسويق بالعمولة",
+  "studio.communities": "المجتمعات",
   "nav.bookings": "حجوزاتي",
   "nav.loyalty": "بطاقات الولاء",
   "lang.title": "اللغة والمنطقة",
@@ -255,6 +257,7 @@ export const ur: Partial<Messages> = {
   "studio.loyalty": "لائلٹی",
   "studio.creators": "کریئیٹرز",
   "studio.affiliates": "ایفیلیئٹس",
+  "studio.communities": "کمیونٹیز",
   "nav.bookings": "میری بکنگز",
   "nav.loyalty": "لائلٹی کارڈز",
   "lang.title": "زبان اور علاقہ",
