@@ -196,7 +196,7 @@ const PUBLIC_MUTATIONS = new Set([
 ]);
 const PUBLIC_GETS_WITHOUT_PARAMS = new Set([
   "/api/v1/health", "/api/v1/categories", "/api/v1/countries", "/api/v1/feed", "/api/v1/search", "/api/v1/trends/hashtags", "/api/v1/competitions",
-  "/api/v1/winners", "/api/v1/winners/stats", "/api/v1/stories", "/api/v1/live", "/api/v1/ads/library", "/api/v1/flags", "/api/v1/locales", "/api/v1/trends",
+  "/api/v1/winners", "/api/v1/winners/stats", "/api/v1/stories", "/api/v1/live", "/api/v1/ads/library", "/api/v1/flags", "/api/v1/layout", "/api/v1/locales", "/api/v1/trends",
   "/api/v1/cities", "/api/v1/creators", "/api/v1/briefs", "/api/v1/affiliate-offers", "/api/v1/chains", "/api/v1/communities", "/api/v1/champions",
   "/api/v1/dev/mail", // development only: not registered in production
 ]);

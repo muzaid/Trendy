@@ -18,7 +18,7 @@ export default async function AdminFulfillmentPage({ searchParams }: { searchPar
       <p className="mt-2 max-w-2xl text-ink-500">Disputes stay open until reviewed here — a sponsor&apos;s own report can&apos;t close them. Overdue sponsors are frozen automatically by policy; lifting a freeze is audited.</p>
       <nav className="mt-6 flex gap-1.5" aria-label="Queue">
         {VIEWS.map((v) => (
-          <Link key={v.key} href={`/admin/fulfillment?view=${v.key}`} aria-current={view === v.key ? "page" : undefined}
+          <Link scroll={false} key={v.key} href={`/admin/fulfillment?view=${v.key}`} aria-current={view === v.key ? "page" : undefined}
             className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", view === v.key ? "bg-ink-950 text-white" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50")}>
             {v.label} <span className="tabular-nums opacity-70">{data.counts[v.key] ?? 0}</span>
           </Link>

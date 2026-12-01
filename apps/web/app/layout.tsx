@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Inter, Noto_Sans_Arabic } from "next/font/google";
 import { I18nProvider } from "@/components/i18n/provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { MfaPrompt } from "@/components/account/mfa-prompt";
+import { NoZoom } from "@/components/shell/no-zoom";
 import { dirOf, messagesFor } from "@/lib/i18n";
 import { getFlags, getLocale } from "@/lib/i18n/server";
 import "./globals.css";
@@ -31,6 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         <I18nProvider locale={locale} messages={messages} flags={flags}>
           <ToastProvider>{children}<MfaPrompt /></ToastProvider>
+        <NoZoom />
         </I18nProvider>
       </body>
     </html>

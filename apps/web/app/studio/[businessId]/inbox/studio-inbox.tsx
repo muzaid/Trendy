@@ -47,7 +47,7 @@ export function StudioInbox({ businessId, view, list, thread, savedReplies, meId
   async function follow(id: string) {
     const d = await api<ThreadData>(`/conversations/${id}`);
     const v = d.conversation.status === "request" ? "requests" : d.conversation.status;
-    router.replace(`${base}?view=${v}&c=${id}`);
+    router.replace(`${base}?view=${v}&c=${id}`, { scroll: false });
     router.refresh();
   }
   async function patch(body: Record<string, unknown>, ok: string) {
@@ -71,7 +71,7 @@ export function StudioInbox({ businessId, view, list, thread, savedReplies, meId
       <div className="flex flex-wrap items-center gap-1.5">
         <nav aria-label="Inbox views" className="flex flex-wrap gap-1.5">
         {VIEWS.map((v) => (
-          <Link key={v.key} href={`${base}?view=${v.key}`} aria-current={view === v.key ? "page" : undefined}
+          <Link scroll={false} key={v.key} href={`${base}?view=${v.key}`} aria-current={view === v.key ? "page" : undefined}
             className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", view === v.key ? "bg-ink-950 text-white" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50")}>
             {v.label} <span className="tabular-nums opacity-70">{list.counts[v.key] ?? 0}</span>
           </Link>
@@ -138,7 +138,7 @@ export function StudioInbox({ businessId, view, list, thread, savedReplies, meId
                 <Input tone="light" value={labelInput} onChange={(e) => setLabelInput(e.target.value)} placeholder="Add label" aria-label="Add label" maxLength={24} className="!h-7 w-28 text-xs" />
               </form>
             </div>
-            <Thread key={c.id} id={c.id} initial={thread} tone="light" onChange={(d) => { const v = d.conversation.status === "request" ? "requests" : d.conversation.status; if (v !== view) router.replace(`${base}?view=${v}&c=${d.conversation.id}`); router.refresh(); }}
+            <Thread key={c.id} id={c.id} initial={thread} tone="light" onChange={(d) => { const v = d.conversation.status === "request" ? "requests" : d.conversation.status; if (v !== view) router.replace(`${base}?view=${v}&c=${d.conversation.id}`, { scroll: false }); router.refresh(); }}
               composerExtra={(insert) => replies.length ? (
                 <div className="mb-2 flex flex-wrap gap-1.5">
                   {replies.map((r) => <button type="button" key={r.id} onClick={() => insert(r.body)} className="rounded-full bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-700 ring-1 ring-ink-200 hover:bg-ink-100">{r.title}</button>)}

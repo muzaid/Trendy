@@ -17,6 +17,7 @@ import type { VideoDto } from "@/lib/types";
 import { TranslateToggle } from "@/components/i18n/translate";
 import { useAuthGate } from "./auth-gate";
 import { FeedOptions } from "./feed-options";
+import { copyText } from "@/lib/clipboard";
 import { ReportDialog } from "./report-dialog";
 
 export interface SlideCallbacks {
@@ -154,7 +155,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
     try {
       if (navigator.share) await navigator.share({ title: v.business?.name ?? v.creator.displayName, text: v.caption.slice(0, 120), url });
       else {
-        await navigator.clipboard.writeText(url);
+        if (!(await copyText(url))) { toast("error", "Couldn't copy the link"); return; }
         toast("success", "Link copied");
       }
       void fetch(`/api/v1/videos/${v.id}/shares`, { method: "POST", credentials: "same-origin" }).then(() =>

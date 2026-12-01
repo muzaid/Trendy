@@ -4,6 +4,7 @@ import { Copy, KeyRound, ShieldCheck, ShieldOff } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { copyText } from "@/lib/clipboard";
 import { api, ApiError } from "@/lib/api";
 
 interface Status { enabled: boolean; recoveryCodesLeft: number; requiredForStaff: boolean }
@@ -69,7 +70,7 @@ export function TwoStep() {
           <p className="mt-1 text-xs text-ink-300">Each works once if you lose your phone.</p>
           <ul className="mt-3 grid grid-cols-2 gap-1 font-mono text-sm">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
           <div className="mt-3 flex gap-2">
-            <Button size="sm" variant="secondary" icon={<Copy className="size-4" aria-hidden />} onClick={async () => { await navigator.clipboard.writeText(codes.join("\n")).catch(() => {}); toast("success", "Copied"); }}>Copy</Button>
+            <Button size="sm" variant="secondary" icon={<Copy className="size-4" aria-hidden />} onClick={async () => { if (await copyText(codes.join("\n"))) toast("success", "Copied"); else toast("error", "Couldn't copy"); }}>Copy</Button>
             <Button size="sm" variant="ghost" className="text-ink-200" onClick={() => setCodes(null)}>I&apos;ve saved them</Button>
           </div>
         </div>

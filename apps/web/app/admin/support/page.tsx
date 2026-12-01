@@ -25,7 +25,7 @@ export default async function AdminSupportPage({ searchParams }: { searchParams:
       </p>
       <nav className="mt-6 flex flex-wrap gap-1" aria-label="Views">
         {VIEWS.map(([k, label]) => (
-          <Link key={k} href={`?view=${k}`} aria-current={view === k ? "page" : undefined}
+          <Link scroll={false} key={k} href={`?view=${k}`} aria-current={view === k ? "page" : undefined}
             className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", view === k ? "bg-ink-950 text-white" : "text-ink-600 hover:bg-ink-100")}>
             {label}{k in r.counts ? ` (${r.counts[k as keyof typeof r.counts]})` : ""}
           </Link>

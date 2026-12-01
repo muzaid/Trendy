@@ -22,7 +22,7 @@ export default async function MyBookings({ searchParams }: { searchParams: Promi
       <h1 className="font-display text-3xl font-bold">{t("nav.bookings")}</h1>
       <nav className="mt-6 flex gap-1" aria-label="Bookings">
         {([["upcoming", "Upcoming"], ["past", "Past & cancelled"]] as const).map(([k, label]) => (
-          <Link key={k} href={`?when=${k}`} aria-current={when === k ? "page" : undefined}
+          <Link scroll={false} key={k} href={`?when=${k}`} aria-current={when === k ? "page" : undefined}
             className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", when === k ? "bg-white text-ink-950" : "text-ink-300 hover:bg-white/10")}>{label}</Link>
         ))}
       </nav>

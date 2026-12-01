@@ -41,12 +41,12 @@ export default async function CompetitionsHub({ searchParams }: { searchParams: 
       <div className="mt-8 flex flex-wrap items-center gap-2">
         <nav className="flex rounded-full bg-white/[0.04] p-1 ring-1 ring-white/10" aria-label="Competition status">
           {TABS.map((t) => (
-            <Link key={t.key} href={`/competitions?status=${t.key}${eligibleOnly ? "&mine=1" : ""}`} aria-current={status === t.key ? "page" : undefined}
+            <Link scroll={false} key={t.key} href={`/competitions?status=${t.key}${eligibleOnly ? "&mine=1" : ""}`} aria-current={status === t.key ? "page" : undefined}
               className={clsx("rounded-full px-4 py-1.5 text-sm font-semibold", status === t.key ? "bg-white text-ink-950" : "text-ink-200 hover:text-white")}>{t.label}</Link>
           ))}
         </nav>
         {me && (
-          <Link href={`/competitions?status=${status}${eligibleOnly ? "" : "&mine=1"}`} aria-pressed={eligibleOnly}
+          <Link scroll={false} href={`/competitions?status=${status}${eligibleOnly ? "" : "&mine=1"}`} aria-pressed={eligibleOnly}
             className={clsx("rounded-full px-4 py-2 text-sm font-semibold ring-1", eligibleOnly ? "bg-volt-400 text-ink-950 ring-volt-400" : "text-ink-200 ring-white/10 hover:ring-white/25")}>
             Open in my country
           </Link>

@@ -85,6 +85,13 @@
       "when": 1796100577292,
       "tag": "0011_x5_commerce_live",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796153608218,
+      "tag": "0012_site_settings",
+      "breakpoints": true
     }
   ]
 }

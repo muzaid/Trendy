@@ -31,7 +31,7 @@ export default async function CustomersPage({ params, searchParams }: { params: 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <nav className="flex flex-wrap gap-1" aria-label="Filter by stage">
           {[["", "All"], ...CRM_STAGES.map((s) => [s, `${CRM_STAGE_LABELS[s]}s (${r.counts[s]})`])].map(([k, label]) => (
-            <Link key={k} href={k ? `?stage=${k}` : "?"} aria-current={(stage ?? "") === k ? "page" : undefined}
+            <Link scroll={false} key={k} href={k ? `?stage=${k}` : "?"} aria-current={(stage ?? "") === k ? "page" : undefined}
               className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", (stage ?? "") === k ? "bg-ink-950 text-white" : "text-ink-600 hover:bg-ink-100")}>{label}</Link>
           ))}
         </nav>

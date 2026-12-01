@@ -39,7 +39,7 @@ export default async function TrendsPage({ searchParams }: { searchParams: Promi
       <form className="mt-6 flex flex-wrap items-end gap-3" aria-label="Filter trends">
         <nav className="flex gap-1" aria-label="Time window">
           {WINDOWS.map(([k, label]) => (
-            <Link key={k} href={link({ window: k })} aria-current={window === k ? "page" : undefined}
+            <Link scroll={false} key={k} href={link({ window: k })} aria-current={window === k ? "page" : undefined}
               className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", window === k ? "bg-white text-ink-950" : "text-ink-300 ring-1 ring-white/15 hover:bg-white/10")}>{label}</Link>
           ))}
         </nav>

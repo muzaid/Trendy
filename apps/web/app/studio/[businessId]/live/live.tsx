@@ -12,6 +12,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { LocalTime } from "@/components/ui/local-time";
 import { useToast } from "@/components/ui/toast";
+import { copyText } from "@/lib/clipboard";
 import { api, ApiError } from "@/lib/api";
 
 export interface StudioEvent { id: string; title: string; status: string; scheduledAt: string; startedAt: string | null; endedAt: string | null; ageRestricted: boolean; peakViewers: number; stopReason: string | null; broadcastType?: string; replayEnabled?: boolean }
@@ -68,7 +69,7 @@ export function StudioLive({ businessId, data, products, competitions, shopping 
           <dl className="mt-3 space-y-2 text-sm">
             {[["Server", ingest.url], ["Stream key", ingest.key]].map(([k, v]) => (
               <div key={k} className="flex items-center gap-2"><dt className="w-24 text-ink-500">{k}</dt><dd className="min-w-0 flex-1 truncate font-mono">{v}</dd>
-                <Button size="sm" variant="ghost" icon={<Copy className="size-3.5" aria-hidden />} aria-label={`Copy ${k}`} onClick={() => navigator.clipboard.writeText(v!).then(() => toast("success", "Copied"))} /></div>
+                <Button size="sm" variant="ghost" icon={<Copy className="size-3.5" aria-hidden />} aria-label={`Copy ${k}`} onClick={async () => { if (await copyText(v!)) toast("success", "Copied"); else toast("error", "Couldn't copy"); }} /></div>
             ))}
           </dl>
         </Panel>

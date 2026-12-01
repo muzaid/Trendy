@@ -1435,6 +1435,15 @@ export const featureFlags = pgTable("feature_flags", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [check("feature_flags_percentage_ck", sql`${t.percentage} between 0 and 100`)]);
 
+/** Admin-managed site settings (e.g. the order of business profile tabs). Values are validated by the API before saving. */
+export const siteSettings = pgTable("site_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  reason: text("reason").notNull(),
+  updatedBy: uuid("updated_by").references(() => users.id),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /**
  * Append-only ledger for points and money owed (loyalty points, creator earnings, commissions).
  * Balances are always sums of entries; corrections are new entries, never updates.

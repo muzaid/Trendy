@@ -25,7 +25,7 @@ export function WinnerFilters({ current, countries, categories }: {
     const next = { ...current, ...patch };
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(next)) if (v && !(k === "period" && v === "all") && !(k === "status" && v === "all")) p.set(k, v);
-    router.push(`/winners${p.size ? `?${p}` : ""}`);
+    router.push(`/winners${p.size ? `?${p}` : ""}`, { scroll: false });
   };
   const regions = countries.find((c) => c.code === current.country)?.regions ?? [];
   const submit = (e: FormEvent) => { e.preventDefault(); go({ q: q.trim() || undefined }); };

@@ -34,7 +34,7 @@ export default async function CreatorHub({ searchParams }: { searchParams: Promi
       <p className="mt-2 text-ink-300">Work with businesses on VYBE: apply to briefs, run collaborations and share affiliate codes. {flags.earnings && <Link href="/me/earnings" className="underline">See your earnings</Link>}</p>
       <nav className="mt-6 flex flex-wrap gap-1" aria-label="Creator hub">
         {TABS.map(([k, label]) => (
-          <Link key={k} href={`?tab=${k}`} aria-current={tab === k ? "page" : undefined}
+          <Link scroll={false} key={k} href={`?tab=${k}`} aria-current={tab === k ? "page" : undefined}
             className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", tab === k ? "bg-white text-ink-950" : "text-ink-300 hover:bg-white/10")}>{label}</Link>
         ))}
       </nav>

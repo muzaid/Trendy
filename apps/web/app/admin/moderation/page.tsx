@@ -16,7 +16,7 @@ export default async function ModerationPage({ searchParams }: { searchParams: P
       <p className="mt-2 max-w-2xl text-ink-500">Reports and automated flags, grouped by item and ordered by risk. Every decision is recorded, explained to the person affected, and can be appealed to a different reviewer.</p>
       <div className="mt-6 flex flex-wrap items-center gap-2">
         {(["open", "closed"] as const).map((s) => (
-          <Link key={s} href={`/admin/moderation?status=${s}`} aria-current={status === s ? "page" : undefined}
+          <Link scroll={false} key={s} href={`/admin/moderation?status=${s}`} aria-current={status === s ? "page" : undefined}
             className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", status === s ? "bg-ink-950 text-white" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50")}>
             {s === "open" ? `Open (${r.counts.open})` : "Recently decided"}
           </Link>

@@ -37,7 +37,7 @@ export default async function StudioCreators({ params, searchParams }: { params:
       <Alert kind="info" className="mb-4">Fees are recorded here for you and the creator, but payments don&apos;t run through VYBE yet — you pay creators directly. Creators must mark sponsored videos as “Paid partnership”; VYBE checks this before you can approve.</Alert>
       <nav className="mb-4 flex flex-wrap gap-1" aria-label="Creators">
         {tabs.map(([k, label]) => (
-          <Link key={k} href={`?view=${k}`} aria-current={view === k ? "page" : undefined}
+          <Link scroll={false} key={k} href={`?view=${k}`} aria-current={view === k ? "page" : undefined}
             className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", view === k ? "bg-ink-950 text-white" : "text-ink-600 hover:bg-ink-100")}>{label}</Link>
         ))}
         <Link href="/creators" className="ms-auto rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink-600 hover:bg-ink-100">Browse creators</Link>

@@ -21,7 +21,7 @@ export default async function VerificationPage({ searchParams }: { searchParams:
       </p>
       <nav className="mt-6 flex gap-1" aria-label="Filter">
         {VIEWS.map(([k, label]) => (
-          <Link key={k} href={`?status=${k}`} aria-current={status === k ? "page" : undefined}
+          <Link scroll={false} key={k} href={`?status=${k}`} aria-current={status === k ? "page" : undefined}
             className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", status === k ? "bg-ink-950 text-white" : "text-ink-600 hover:bg-ink-100")}>{label}</Link>
         ))}
       </nav>

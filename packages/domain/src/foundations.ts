@@ -69,6 +69,57 @@ export const flagUpdateSchema = z.object({
   reason: z.string().trim().min(5, "Say why you're changing this flag").max(300),
 });
 
+// ───────────── Layout settings (admin-ordered tabs) ─────────────
+
+/**
+ * Lists of tabs whose order admins set (Admin → Layout). Items are in their code-default order;
+ * a saved order is stored per list under `setting` in site_settings.
+ */
+export const LAYOUT_LISTS = {
+  primaryNav: {
+    setting: "primary_nav",
+    title: "Main navigation",
+    help: "The phone's bottom bar and the top menu on larger screens.",
+    items: { home: "Home", discover: "Discover", competitions: "Compete", create: "Create", profile: "Profile" },
+  },
+  businessProfileTabs: {
+    setting: "business_profile_tabs",
+    title: "Business profile tabs",
+    help: "The tabs on every business profile. A profile opens on the first one.",
+    items: { videos: "Videos", about: "About", competitions: "Competitions", shop: "Shop", live: "Live", reviews: "Reviews" },
+  },
+} as const;
+export type LayoutList = keyof typeof LAYOUT_LISTS;
+export const LAYOUT_LIST_KEYS = Object.keys(LAYOUT_LISTS) as LayoutList[];
+export type LayoutItem<L extends LayoutList> = keyof (typeof LAYOUT_LISTS)[L]["items"] & string;
+export const layoutItemKeys = <L extends LayoutList>(list: L) => Object.keys(LAYOUT_LISTS[list].items) as LayoutItem<L>[];
+
+/** A saved order made safe to render: unknown keys and repeats dropped, items added since it was saved appended in default order. */
+export function normalizeOrder<L extends LayoutList>(list: L, saved: unknown): LayoutItem<L>[] {
+  const keys = layoutItemKeys(list);
+  const out: LayoutItem<L>[] = [];
+  for (const k of Array.isArray(saved) ? saved : []) if ((keys as string[]).includes(k) && !out.includes(k)) out.push(k);
+  for (const k of keys) if (!out.includes(k)) out.push(k);
+  return out;
+}
+
+/** True when `order` lists every item of the list exactly once. */
+export function isCompleteOrder(list: LayoutList, order: readonly string[]) {
+  const keys: string[] = layoutItemKeys(list);
+  return order.length === keys.length && new Set(order).size === order.length && order.every((k) => keys.includes(k));
+}
+
+export const layoutOrderUpdateSchema = z.object({
+  order: z.array(z.string().max(40)).min(1).max(20),
+  reason: z.string().trim().min(5, "Say why you're changing the order").max(300),
+});
+
+export const BUSINESS_PROFILE_TABS = LAYOUT_LISTS.businessProfileTabs.items;
+export type BusinessProfileTab = LayoutItem<"businessProfileTabs">;
+export const BUSINESS_PROFILE_TAB_KEYS = layoutItemKeys("businessProfileTabs");
+export const isBusinessProfileTab = (v: unknown): v is BusinessProfileTab => typeof v === "string" && v in BUSINESS_PROFILE_TABS;
+export const normalizeTabOrder = (saved: unknown) => normalizeOrder("businessProfileTabs", saved);
+
 // ───────────── Locales ─────────────
 
 export const LOCALES = ["en", "ar", "ur"] as const;

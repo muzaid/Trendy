@@ -66,7 +66,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: Pro
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" aria-label="Filter by category">
         <Link href={qs({ category: undefined })} className={clsx("shrink-0 rounded-full px-4 py-2 text-sm font-medium ring-1", !category ? "bg-white text-ink-950 ring-white" : "text-ink-200 ring-white/10 hover:ring-white/25")}>All</Link>
         {categories.map((c) => (
-          <Link key={c.slug} href={qs({ category: c.slug })} aria-current={category === c.slug ? "true" : undefined}
+          <Link scroll={false} key={c.slug} href={qs({ category: c.slug })} aria-current={category === c.slug ? "true" : undefined}
             className={clsx("shrink-0 rounded-full px-4 py-2 text-sm font-medium ring-1", category === c.slug ? "bg-white text-ink-950 ring-white" : "text-ink-200 ring-white/10 hover:ring-white/25")}>
             {c.name}
           </Link>
@@ -86,7 +86,7 @@ async function Results({ q, type, category, qs }: { q: string; type: string; cat
     <>
       <nav className="mt-8 flex gap-1 border-b border-white/10" aria-label="Result type">
         {TYPES.map((t) => (
-          <Link key={t.key} href={qs({ type: t.key })} aria-current={type === t.key ? "page" : undefined}
+          <Link scroll={false} key={t.key} href={qs({ type: t.key })} aria-current={type === t.key ? "page" : undefined}
             className={clsx("-mb-px border-b-2 px-4 py-3 text-sm font-semibold", type === t.key ? "border-volt-400 text-white" : "border-transparent text-ink-400 hover:text-white")}>
             {t.label}
           </Link>

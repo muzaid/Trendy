@@ -1,16 +1,18 @@
 /**
  * X1 foundations: feature flags, regional preferences (language, time zone) and content translation.
  */
-import { businesses, comments, featureFlags, products, translationReports, translations, users, videos } from "@vybe/db";
+import { businesses, comments, featureFlags, products, siteSettings, translationReports, translations, users, videos } from "@vybe/db";
 import {
-  FEATURE_FLAG_KEYS, FEATURE_FLAGS, flagUpdateSchema, LOCALE_INFO, LOCALES, regionalPrefsSchema, translateSchema, translationReportSchema,
-  type FeatureFlagKey, type TranslatableSource,
+  FEATURE_FLAG_KEYS, FEATURE_FLAGS, flagUpdateSchema, isCompleteOrder, LAYOUT_LIST_KEYS, LAYOUT_LISTS, layoutOrderUpdateSchema, LOCALE_INFO, LOCALES, normalizeOrder,
+  regionalPrefsSchema,
+  translateSchema, translationReportSchema,
+  type FeatureFlagKey, type LayoutList, type TranslatableSource,
 } from "@vybe/domain";
 import { createHash } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { audit } from "../lib/audit";
-import { conflict, forbidden, notFound } from "../lib/errors";
+import { conflict, forbidden, invalid, notFound } from "../lib/errors";
 import { clearFlagCache, evaluatedFlags, requireFlag } from "../lib/flags";
 import { requireUser } from "../lib/session";
 import { requireStaff } from "./admin";
@@ -50,6 +52,46 @@ export const foundationRoutes: ModulePlugin = async (app, { db, services }) => {
     clearFlagCache();
     await audit(db, req, { action: "feature_flag.updated", targetType: "feature_flag", targetId: req.params.key, metadata: { ...values, updatedAt: undefined } });
     return { ok: true };
+  });
+
+  // ───────────── Layout: admin-ordered tabs ─────────────
+
+  async function savedOrders() {
+    const rows = await db.select().from(siteSettings).where(inArray(siteSettings.key, LAYOUT_LIST_KEYS.map((l) => LAYOUT_LISTS[l].setting)));
+    return new Map(rows.map((r) => [r.key, r]));
+  }
+
+  /** Public: the order of the main navigation and of business profile tabs. */
+  app.get("/layout", { schema: { tags: ["layout"] } }, async () => {
+    const rows = await savedOrders();
+    return Object.fromEntries(LAYOUT_LIST_KEYS.map((l) => [l, normalizeOrder(l, rows.get(LAYOUT_LISTS[l].setting)?.value)]));
+  });
+
+  app.get("/admin/layout", { schema: { tags: ["layout"] } }, async (req) => {
+    requireStaff(req);
+    const rows = await savedOrders();
+    return {
+      data: LAYOUT_LIST_KEYS.map((l) => {
+        const r = rows.get(LAYOUT_LISTS[l].setting);
+        return {
+          key: l, title: LAYOUT_LISTS[l].title, help: LAYOUT_LISTS[l].help, labels: LAYOUT_LISTS[l].items,
+          order: normalizeOrder(l, r?.value), override: r ? { reason: r.reason, updatedAt: r.updatedAt } : null,
+        };
+      }),
+    };
+  });
+
+  app.put("/admin/layout/:list", { schema: { tags: ["layout"], params: z.object({ list: z.enum(LAYOUT_LIST_KEYS as [LayoutList, ...LayoutList[]]) }), body: layoutOrderUpdateSchema } }, async (req) => {
+    const staff = requireStaff(req);
+    if (staff.platformRole !== "admin") throw forbidden("Only admins can change the tab order.");
+    const { list } = req.params;
+    const { order, reason } = req.body;
+    if (!isCompleteOrder(list, order)) throw invalid("Include every tab exactly once.");
+    const key = LAYOUT_LISTS[list].setting;
+    const values = { value: order, reason, updatedBy: staff.id, updatedAt: new Date() };
+    await db.insert(siteSettings).values({ key, ...values }).onConflictDoUpdate({ target: siteSettings.key, set: values });
+    await audit(db, req, { action: "site_setting.updated", targetType: "site_setting", targetId: key, metadata: { order, reason } });
+    return { order };
   });
 
   // ───────────── Language & time zone ─────────────

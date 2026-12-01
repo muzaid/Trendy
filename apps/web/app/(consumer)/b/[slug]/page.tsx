@@ -1,4 +1,4 @@
-import { getCountry } from "@vybe/domain";
+import { BUSINESS_PROFILE_TABS, getCountry, isBusinessProfileTab, normalizeTabOrder, type BusinessProfileTab } from "@vybe/domain";
 import clsx from "clsx";
 import { CalendarDays, Clapperboard, Globe, MapPin, Radio, Settings2, ShoppingBag, Trophy, BadgeCheck } from "lucide-react";
 import { CompetitionCard } from "@/components/competition/competition-card";
@@ -40,20 +40,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: b.name, description: b.tagline ?? undefined };
 }
 
-const TABS = [
-  { key: "videos", label: "Videos", soon: null },
-  { key: "about", label: "About", soon: null },
-  { key: "shop", label: "Shop", soon: null },
-  { key: "competitions", label: "Competitions", soon: null },
-  { key: "live", label: "Live", soon: null },
-  { key: "reviews", label: "Reviews", soon: null },
-] as const;
+/** Tab order is set by admins (Admin → Layout); the first tab opens by default. Falls back to the code order. */
+async function tabOrder(): Promise<BusinessProfileTab[]> {
+  const r = await serverApi<{ businessProfileTabs: string[] }>("/layout").catch(() => null);
+  return normalizeTabOrder(r?.businessProfileTabs);
+}
 
 export default async function BusinessProfile({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string; cursor?: string; aff?: string }> }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const b = await load(slug);
-  const me = await getMe().catch(() => null);
-  const tab = sp.tab === "about" ? "about" : sp.tab === "shop" ? "shop" : sp.tab === "competitions" ? "competitions" : sp.tab === "live" ? "live" : sp.tab === "reviews" ? "reviews" : "videos";
+  const [me, order] = await Promise.all([getMe().catch(() => null), tabOrder()]);
+  const tab: BusinessProfileTab = isBusinessProfileTab(sp.tab) ? sp.tab : order[0]!;
+  const tabHref = (k: BusinessProfileTab) => `/b/${b.slug}${k === order[0] ? "" : `?tab=${k}`}`;
   const flags = await getFlags();
   const passport = tab === "about" && flags.business_passport ? await serverApi<PassportDto>(`/businesses/${b.slug}/passport`).catch(() => null) : null;
   const loyalty = tab === "about" && flags.loyalty && (!passport || passport.sections.loyalty)
@@ -102,18 +100,12 @@ export default async function BusinessProfile({ params, searchParams }: { params
       <StoriesRail signedIn={!!me} filterSlug={b.slug} className="mt-6" />
 
       <nav className="mt-8 flex gap-1 overflow-x-auto border-b border-white/10 [scrollbar-width:none]" aria-label="Business profile sections">
-        {TABS.map((t) =>
-          t.soon ? (
-            <span key={t.key} aria-disabled="true" title={`Arrives in ${t.soon}`} className="flex shrink-0 cursor-not-allowed items-center gap-1.5 px-4 py-3 text-sm font-medium text-ink-500">
-              {t.label}<span className="rounded bg-white/5 px-1.5 text-[10px] font-bold">{t.soon}</span>
-            </span>
-          ) : (
-            <Link key={t.key} href={`/b/${b.slug}${t.key === "videos" ? "" : `?tab=${t.key}`}`} aria-current={tab === t.key ? "page" : undefined}
-              className={clsx("-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-semibold", tab === t.key ? "border-volt-400 text-white" : "border-transparent text-ink-400 hover:text-white")}>
-              {t.label}
-            </Link>
-          ),
-        )}
+        {order.map((k) => (
+          <Link scroll={false} key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined}
+            className={clsx("-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-semibold", tab === k ? "border-volt-400 text-white" : "border-transparent text-ink-400 hover:text-white")}>
+            {BUSINESS_PROFILE_TABS[k]}
+          </Link>
+        ))}
       </nav>
 
       {tab === "videos" && videos && (
@@ -127,7 +119,7 @@ export default async function BusinessProfile({ params, searchParams }: { params
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{videos.data.map((v) => <VideoTile key={v.id} video={v} showAuthor={false} />)}</div>
               {videos.nextCursor && (
-                <div className="mt-8 text-center"><ButtonLink href={`/b/${b.slug}?cursor=${encodeURIComponent(videos.nextCursor)}`} variant="secondary">Older videos</ButtonLink></div>
+                <div className="mt-8 text-center"><ButtonLink href={`/b/${b.slug}?tab=videos&cursor=${encodeURIComponent(videos.nextCursor)}`} variant="secondary">Older videos</ButtonLink></div>
               )}
             </>
           )}

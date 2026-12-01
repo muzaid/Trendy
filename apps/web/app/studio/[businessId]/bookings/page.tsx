@@ -35,7 +35,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
       {hours.hours.length === 0 && <Alert kind="info" className="mb-4" title="Set your opening hours to take bookings">Add the hours you take appointments, then turn on booking for each service under <Link href="?view=setup" className="underline">Hours &amp; services</Link>.</Alert>}
       <nav className="mb-4 flex flex-wrap gap-1" aria-label="Bookings views">
         {VIEWS.map(([k, label]) => (
-          <Link key={k} href={`?view=${k}`} aria-current={view === k ? "page" : undefined}
+          <Link scroll={false} key={k} href={`?view=${k}`} aria-current={view === k ? "page" : undefined}
             className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", view === k ? "bg-ink-950 text-white" : "text-ink-600 hover:bg-ink-100")}>
             {label}{k === "requests" && list && list.counts.requests > 0 ? ` (${list.counts.requests})` : ""}
           </Link>

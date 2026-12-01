@@ -7,18 +7,23 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { useT } from "@/components/i18n/provider";
 import type { MessageKey } from "@/lib/i18n";
+import type { LayoutItem } from "@vybe/domain";
 import { NotificationBell } from "./notification-bell";
 
-/** Primary consumer navigation. Items for features not yet built are disabled with the milestone that delivers them. */
-const ITEMS: { label: MessageKey; icon: typeof Home; href: string | null; soon: string | null }[] = [
-  { label: "nav.home", icon: Home, href: "/feed", soon: null },
-  { label: "nav.discover", icon: Compass, href: "/discover", soon: null },
-  { label: "nav.create", icon: PlusSquare, href: "/create", soon: null },
-  { label: "nav.compete", icon: Trophy, href: "/competitions", soon: null },
-  { label: "nav.profile", icon: UserRound, href: "/me", soon: null },
-];
+type NavKey = LayoutItem<"primaryNav">;
+type Item = { label: MessageKey; icon: typeof Home; href: string | null; soon: string | null };
 
-export function ConsumerNav({ hasStudio, signedIn }: { hasStudio: boolean; signedIn: boolean }) {
+/** Primary consumer navigation. Admins set the order (Admin → Layout); items for features not yet built are disabled. */
+const ITEMS: Record<NavKey, Item> = {
+  home: { label: "nav.home", icon: Home, href: "/feed", soon: null },
+  discover: { label: "nav.discover", icon: Compass, href: "/discover", soon: null },
+  competitions: { label: "nav.compete", icon: Trophy, href: "/competitions", soon: null },
+  create: { label: "nav.create", icon: PlusSquare, href: "/create", soon: null },
+  profile: { label: "nav.profile", icon: UserRound, href: "/me", soon: null },
+};
+
+export function ConsumerNav({ hasStudio, signedIn, order }: { hasStudio: boolean; signedIn: boolean; order: NavKey[] }) {
+  const items = order.map((k) => ITEMS[k]);
   const path = usePathname();
   const t = useT();
   const isActive = (href: string | null) => !!href && (path === href || path.startsWith(`${href}/`));
@@ -28,7 +33,7 @@ export function ConsumerNav({ hasStudio, signedIn }: { hasStudio: boolean; signe
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <Link href={signedIn ? "/feed" : "/"}><Logo /><span className="sr-only"> — {t("a11y.home")}</span></Link>
           <nav className="hidden items-center gap-1 md:flex" aria-label={t("nav.primary")}>
-            {ITEMS.map((it) => <NavItem key={it.label} item={it} active={isActive(it.href)} layout="row" />)}
+            {items.map((it) => <NavItem key={it.label} item={it} active={isActive(it.href)} layout="row" />)}
           </nav>
           {signedIn ? (
             <span className="flex items-center gap-2">
@@ -49,14 +54,14 @@ export function ConsumerNav({ hasStudio, signedIn }: { hasStudio: boolean; signe
       </header>
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink-950/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label={t("nav.primary")}>
         <div className="grid h-[4.5rem] grid-cols-5">
-          {ITEMS.map((it) => <NavItem key={it.label} item={it} active={isActive(it.href)} layout="tab" />)}
+          {items.map((it) => <NavItem key={it.label} item={it} active={isActive(it.href)} layout="tab" />)}
         </div>
       </nav>
     </>
   );
 }
 
-function NavItem({ item, active, layout }: { item: (typeof ITEMS)[number]; active: boolean; layout: "row" | "tab" }) {
+function NavItem({ item, active, layout }: { item: Item; active: boolean; layout: "row" | "tab" }) {
   const Icon = item.icon;
   const t = useT();
   const cls = clsx(

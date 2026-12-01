@@ -96,7 +96,7 @@ export const USER_DATA_MAP: Record<string, Rule> = {
     "crm_contacts.created_by", "crm_follow_ups.assigned_to", "crm_follow_ups.created_by", "crm_notes.author_id", "enforcement_actions.decided_by",
     "enforcement_actions.reversed_by", "feature_flags.updated_by", "fulfillment_cases.resolved_by", "fulfillment_events.actor_id", "ledger_entries.created_by",
     "live_captions.author_id", "live_events.created_by", "live_events.stopped_by", "live_pin_events.pinned_by", "loyalty_redemptions.used_by",
-    "messages.sender_user_id", "moderation_cases.reviewer_id", "prize_reservations.verified_by", "saved_replies.created_by", "sponsorship_briefs.created_by",
+    "messages.sender_user_id", "moderation_cases.reviewer_id", "prize_reservations.verified_by", "saved_replies.created_by", "site_settings.updated_by", "sponsorship_briefs.created_by",
     "stories.created_by", "support_case_events.actor_user_id", "support_cases.assigned_to",
   ].map((k) => [k, KEEP_STAFF])),
 };

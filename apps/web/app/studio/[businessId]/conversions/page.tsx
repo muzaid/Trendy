@@ -37,7 +37,7 @@ export default async function ConversionsPage({ params, searchParams }: { params
         )}
         <nav aria-label="Time range" className="flex gap-1.5">
           {[7, 30, 90].map((n) => (
-            <Link key={n} href={`/studio/${businessId}/conversions?days=${n}`} aria-current={n === days ? "page" : undefined}
+            <Link scroll={false} key={n} href={`/studio/${businessId}/conversions?days=${n}`} aria-current={n === days ? "page" : undefined}
               className={clsx("rounded-full px-3 py-1 text-sm font-semibold ring-1", n === days ? "bg-ink-950 text-white ring-ink-950" : "bg-white text-ink-700 ring-ink-200 hover:bg-ink-50")}>Last {n} days</Link>
           ))}
         </nav>

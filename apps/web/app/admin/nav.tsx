@@ -16,6 +16,7 @@ const ITEMS = [
   { href: "/admin/fulfillment", label: "Prize fulfilment" },
   { href: "/admin/policies", label: "Country policy" },
   { href: "/admin/flags", label: "Feature flags" },
+  { href: "/admin/layout", label: "Layout" },
 ];
 
 export function AdminNav() {

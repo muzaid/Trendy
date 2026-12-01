@@ -14,6 +14,7 @@ import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field"
 import { LocalTime } from "@/components/ui/local-time";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
 import { labelTone, METHOD_LABEL, type MyReward } from "@/lib/fulfillment-types";
 
 const TONE: Record<ReturnType<typeof labelTone>, string> = {
@@ -148,7 +149,7 @@ function StatusBlock({ r, showCode, setShowCode }: { r: MyReward; showCode: bool
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <code className="rounded-lg bg-white/10 px-3 py-1.5 font-mono text-base tracking-wider">{showCode ? r.mine.code : "•".repeat(Math.min(r.mine.code.length, 16))}</code>
                 <Button size="sm" variant="ghost" className="text-ink-200" onClick={() => setShowCode(!showCode)}>{showCode ? "Hide" : "Reveal"}</Button>
-                <Button size="sm" variant="ghost" className="text-ink-200" icon={<Copy className="size-3.5" aria-hidden />} onClick={async () => { await navigator.clipboard.writeText(r.mine!.code!).catch(() => {}); toast("success", "Code copied"); }}>Copy</Button>
+                <Button size="sm" variant="ghost" className="text-ink-200" icon={<Copy className="size-3.5" aria-hidden />} onClick={async () => { if (await copyText(r.mine!.code!)) toast("success", "Code copied"); else toast("error", "Couldn't copy the code"); }}>Copy</Button>
               </div>
               {r.mine.codeInstructions && <p className="mt-2 text-xs text-ink-300">{r.mine.codeInstructions}</p>}
             </div>

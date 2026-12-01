@@ -73,6 +73,10 @@
 
 @layer base {
   html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  /* No zooming, like a native app: allow scrolling only (blocks pinch and double-tap zoom); see components/shell/no-zoom.tsx for iOS. */
+  html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* iOS zooms into any focused field under 16px; keep fields at 16px on touch screens. */
+  @media (pointer: coarse) { input, select, textarea { font-size: max(16px, 1em) !important; } }
   body { @apply bg-ink-950 text-ink-50 font-sans; }
   :focus-visible { outline: 2px solid var(--color-volt-400); outline-offset: 2px; border-radius: 6px; }
   ::selection { background: var(--color-volt-400); color: var(--color-ink-950); }

@@ -67,7 +67,7 @@ export function AnalyticsDashboard({ businessId, data }: { businessId: string; d
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav className="flex rounded-full bg-white p-1 shadow-card ring-1 ring-ink-100" aria-label="Date range">
           {[7, 28, 90].map((d) => (
-            <Link key={d} href={`/studio/${businessId}/analytics?days=${d}`} aria-current={d === days ? "page" : undefined}
+            <Link scroll={false} key={d} href={`/studio/${businessId}/analytics?days=${d}`} aria-current={d === days ? "page" : undefined}
               className={clsx("rounded-full px-4 py-1.5 text-sm font-semibold", d === days ? "bg-ink-900 text-white" : "text-ink-600 hover:bg-ink-50")}>
               Last {d} days
             </Link>

@@ -18,12 +18,12 @@ export default async function AdminAchievementsPage({ searchParams }: { searchPa
       <p className="mt-2 max-w-3xl text-ink-600">Achievements are awarded automatically from recorded activity. Revoke one only when its evidence was fraudulent or wrong — the holder sees your reason and can appeal through Support. Revoked achievements aren&apos;t re-awarded automatically.</p>
       <nav className="mt-6 flex flex-wrap gap-1" aria-label="Filter">
         {(["active", "revoked", "all"] as const).map((k) => (
-          <Link key={k} href={`?state=${k}${code ? `&code=${code}` : ""}`} aria-current={state === k ? "page" : undefined} className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold capitalize", state === k ? "bg-ink-950 text-white" : "text-ink-600 hover:bg-ink-100")}>{k}</Link>
+          <Link scroll={false} key={k} href={`?state=${k}${code ? `&code=${code}` : ""}`} aria-current={state === k ? "page" : undefined} className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold capitalize", state === k ? "bg-ink-950 text-white" : "text-ink-600 hover:bg-ink-100")}>{k}</Link>
         ))}
         <span className="mx-2 w-px bg-ink-200" aria-hidden />
         <Link href={`?state=${state}`} aria-current={!code ? "page" : undefined} className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", !code ? "bg-ink-950 text-white" : "text-ink-600 hover:bg-ink-100")}>All kinds</Link>
         {ACHIEVEMENT_CODES.map((c) => (
-          <Link key={c} href={`?state=${state}&code=${c}`} aria-current={code === c ? "page" : undefined} className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", code === c ? "bg-ink-950 text-white" : "text-ink-600 hover:bg-ink-100")}>{ACHIEVEMENTS[c].label}</Link>
+          <Link scroll={false} key={c} href={`?state=${state}&code=${c}`} aria-current={code === c ? "page" : undefined} className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", code === c ? "bg-ink-950 text-white" : "text-ink-600 hover:bg-ink-100")}>{ACHIEVEMENTS[c].label}</Link>
         ))}
       </nav>
       <AchievementList items={r.data} />

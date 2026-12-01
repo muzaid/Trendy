@@ -31,7 +31,7 @@ export default async function ChainsPage({ searchParams }: { searchParams: Promi
 
       <nav aria-label="Sort chains" className="mt-8 flex gap-1">
         {(["popular", "new"] as const).map((k) => (
-          <Link key={k} href={`/chains?sort=${k}`} aria-current={sort === k ? "page" : undefined} className={sort === k ? "rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold text-ink-950" : "rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink-300 hover:bg-white/10"}>{k === "popular" ? "Most answered" : "Newest"}</Link>
+          <Link scroll={false} key={k} href={`/chains?sort=${k}`} aria-current={sort === k ? "page" : undefined} className={sort === k ? "rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold text-ink-950" : "rounded-full px-3.5 py-1.5 text-sm font-semibold text-ink-300 hover:bg-white/10"}>{k === "popular" ? "Most answered" : "Newest"}</Link>
         ))}
       </nav>
       {chains.data.length === 0 ? (
