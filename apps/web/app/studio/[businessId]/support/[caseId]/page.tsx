@@ -5,6 +5,7 @@ import { CaseThread } from "@/components/support/case-thread";
 import { serverApi, ServerApiError } from "@/lib/server";
 import type { SupportCaseDetail } from "@/lib/support-types";
 import { loadWorkspace } from "@/lib/workspace";
+import { Tr } from "@/components/i18n/tr";
 
 export const metadata = { title: "Support case" };
 
@@ -22,7 +23,7 @@ export default async function StudioCasePage({ params }: { params: Promise<{ bus
   if (c.business?.id !== businessId) notFound();
   return (
     <div className="max-w-3xl">
-      <Link href={`/studio/${businessId}/support`} className="mb-6 inline-flex items-center gap-1.5 text-sm text-ink-600 hover:text-ink-950"><ArrowLeft className="size-4" aria-hidden />All cases</Link>
+      <Link href={`/studio/${businessId}/support`} className="mb-6 inline-flex items-center gap-1.5 text-sm text-ink-600 hover:text-ink-950"><ArrowLeft className="size-4" aria-hidden /><Tr>{"All cases"}</Tr></Link>
       <CaseThread c={c} tone="light" />
     </div>
   );

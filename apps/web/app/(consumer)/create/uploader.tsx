@@ -207,7 +207,7 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
       <div className="mt-8 space-y-4">
         <ChallengeCard c={competition} />
         <Alert kind="warning" title={tr("You can't enter this one")}>
-          <ul className="list-disc ps-4">{competition.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+          <ul className="list-disc ps-4">{competition.reasons.map((r) => <li key={r}><Tr>{r}</Tr></li>)}</ul>
         </Alert>
       </div>
     );

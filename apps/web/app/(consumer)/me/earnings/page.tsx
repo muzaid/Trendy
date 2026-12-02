@@ -28,7 +28,7 @@ export default async function EarningsPage() {
         {e.categories.map((c) => (
           <section key={c.key} aria-labelledby={`cat-${c.key}`} className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
             <h2 id={`cat-${c.key}`} className="font-semibold"><Tr>{String(c.label ?? "")}</Tr></h2>
-            <p className="text-xs text-ink-400">{c.help}</p>
+            <p className="text-xs text-ink-400"><Tr>{c.help}</Tr></p>
             {c.totals.length === 0 ? <p className="mt-3 text-sm text-ink-300"><Tr>{"Nothing yet."}</Tr></p> : c.totals.map((t) => (
               <dl key={t.currency} className="mt-3 grid grid-cols-3 gap-2 text-sm">
                 <div><dt className="text-ink-400"><Tr>{"Confirmed"}</Tr></dt><dd className="font-display text-xl font-bold">{formatMoney(t.available, t.currency)}</dd></div>

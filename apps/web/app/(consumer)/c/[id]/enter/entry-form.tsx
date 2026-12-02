@@ -57,7 +57,7 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
   if (detail.viewer && !detail.viewer.eligibility.eligible) {
     return (
       <Alert kind="warning" title={tr("You can't enter this competition")} className="mt-8">
-        <ul className="list-disc ps-4">{detail.viewer.eligibility.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul>
+        <ul className="list-disc ps-4">{detail.viewer.eligibility.reasons.map((r) => <li key={r.code}><Tr>{r.message}</Tr></li>)}</ul>
       </Alert>
     );
   }

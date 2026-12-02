@@ -1,6 +1,6 @@
 "use client";
 
-import { evaluateAccountAgeGate, getCountry, registerSchema } from "@vybe/domain";
+import { evaluateAccountAgeGate, getCountry, isLocale, registerSchema } from "@vybe/domain";
 import clsx from "clsx";
 import { Briefcase, Check, UserRound } from "lucide-react";
 import Link from "next/link";
@@ -13,6 +13,8 @@ import { api, ApiError } from "@/lib/api";
 import type { Category, Country } from "@/lib/types";
 import { Tr } from "@/components/i18n/tr";
 import { useTr } from "@/components/i18n/provider";
+import { fill } from "@/lib/i18n";
+import { useCountryName } from "@/components/i18n/provider";
 
 const ACCOUNT_KINDS = [
   { value: "personal", icon: UserRound, title: "Personal", text: "Watch, enter competitions, vote and share." },
@@ -21,6 +23,7 @@ const ACCOUNT_KINDS = [
 
 export function SignupForm({ categories, countries, next, accountType = "personal" }: { categories: Category[]; countries: Country[]; next: string; accountType?: "personal" | "business" }) {
   const tr = useTr();
+  const country = useCountryName();
   const router = useRouter();
   const [v, setV] = useState({
     email: "", password: "", displayName: "", handle: "", birthDate: "", country: "",
@@ -36,7 +39,7 @@ export function SignupForm({ categories, countries, next, accountType = "persona
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.birthDate) || !v.country) return null;
     const gate = evaluateAccountAgeGate(new Date(`${v.birthDate}T00:00:00Z`), v.country);
     if (!gate.allowed && gate.reason === "under_min_age") {
-      return { kind: "danger" as const, text: `You must be at least ${getCountry(v.country)?.minAccountAge} to join VYBE in ${getCountry(v.country)?.name}.` };
+      return { kind: "danger" as const, text: fill(tr("You must be at least {age} to join VYBE in {country}."), { age: getCountry(v.country)?.minAccountAge ?? 13, country: country(v.country) }) };
     }
     if (gate.allowed && !gate.competitionEligible) {
       return { kind: "info" as const, text: "You can browse and follow businesses. Competitions and marketing messages unlock at 18 in your country." };
@@ -58,7 +61,10 @@ export function SignupForm({ categories, countries, next, accountType = "persona
     setErrors({});
     setLoading(true);
     try {
-      await api("/auth/register", { method: "POST", body: parsed.data });
+      // A language picked before signing up stays with the account; otherwise the server uses the country's language.
+      const cookie = document.cookie.match(/(?:^|; )vybe_locale=([^;]+)/)?.[1];
+      const picked = isLocale(cookie) ? cookie : null;
+      await api("/auth/register", { method: "POST", body: { ...parsed.data, ...(picked ? { locale: picked } : {}) } });
       // A new business account sets up its business first; Studio is its home.
       router.replace(parsed.data.accountType === "business" && next === "/feed" ? "/studio/new" : next);
       router.refresh();

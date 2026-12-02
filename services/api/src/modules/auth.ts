@@ -1,6 +1,6 @@
 import { consents, countries, userMfa, userProfiles, users } from "@vybe/db";
 import { getDummyHash, hashPassword, verifyPassword } from "@vybe/db/password";
-import { DomainError, ErrorCode, evaluateAccountAgeGate, getCountry, loginSchema, registerSchema } from "@vybe/domain";
+import { DomainError, ErrorCode, evaluateAccountAgeGate, getCountry, localeForCountry, loginSchema, registerSchema } from "@vybe/domain";
 import { eq, sql } from "drizzle-orm";
 import { conflict } from "../lib/errors";
 import { createSession, hashIp, requireUser, revokeSession, SESSION_COOKIE } from "../lib/session";
@@ -38,7 +38,7 @@ export const authRoutes: ModulePlugin = async (app, { db, config, services }) =>
     const userId = await db.transaction(async (tx) => {
       const [u] = await tx
         .insert(users)
-        .values({ email: input.email, passwordHash, birthDate: input.birthDate, country: input.country, accountType: input.accountType })
+        .values({ email: input.email, passwordHash, birthDate: input.birthDate, country: input.country, accountType: input.accountType, locale: input.locale ?? localeForCountry(input.country) })
         .returning({ id: users.id });
       await tx.insert(userProfiles).values({ userId: u!.id, handle: input.handle, displayName: input.displayName, interests: input.interests });
       await tx.insert(consents).values([

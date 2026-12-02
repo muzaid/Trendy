@@ -8,12 +8,15 @@ import { serverApi } from "@/lib/server";
 import type { AuditEntry } from "@/lib/types";
 import { loadWorkspace } from "@/lib/workspace";
 import { LocalTime } from "@/components/ui/local-time";
+import { Tr } from "@/components/i18n/tr";
+import { getTr } from "@/lib/i18n/server";
 
 export default async function ActivityPage({ params, searchParams }: { params: Promise<{ businessId: string }>; searchParams: Promise<{ before?: string }> }) {
+  const tr = await getTr();
   const { businessId } = await params;
   const { before } = await searchParams;
   const ws = await loadWorkspace(businessId);
-  const header = <PageHeader title="Activity log" description="An append-only record of privileged actions in this workspace. Entries can't be edited or deleted." />;
+  const header = <PageHeader title={tr("Activity log")} description="An append-only record of privileged actions in this workspace. Entries can't be edited or deleted." />;
   if (!ws.membership.permissions.includes("audit.view")) return <>{header}<PermissionDenied what="the activity log" /></>;
 
   const qs = new URLSearchParams({ limit: "30", ...(before && !Number.isNaN(Date.parse(before)) ? { before } : {}) });
@@ -23,13 +26,13 @@ export default async function ActivityPage({ params, searchParams }: { params: P
     <>
       {header}
       {data.length === 0 ? (
-        <EmptyState icon={<ScrollText className="size-6" aria-hidden />} title="No activity yet">Actions like profile edits and team changes will appear here.</EmptyState>
+        <EmptyState icon={<ScrollText className="size-6" aria-hidden />} title={tr("No activity yet")}><Tr>{"Actions like profile edits and team changes will appear here."}</Tr></EmptyState>
       ) : (
         <Panel>
           <div className="relative overflow-x-auto">
             <table className="w-full text-start text-sm">
               <thead className="text-xs tracking-wide text-ink-500 uppercase">
-                <tr><th scope="col" className="pb-3 font-semibold">Who</th><th scope="col" className="pb-3 font-semibold">What</th><th scope="col" className="pb-3 font-semibold">Details</th><th scope="col" className="pb-3 text-end font-semibold">When</th></tr>
+                <tr><th scope="col" className="pb-3 font-semibold"><Tr>{"Who"}</Tr></th><th scope="col" className="pb-3 font-semibold"><Tr>{"What"}</Tr></th><th scope="col" className="pb-3 font-semibold"><Tr>{"Details"}</Tr></th><th scope="col" className="pb-3 text-end font-semibold"><Tr>{"When"}</Tr></th></tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
                 {data.map((a) => (
@@ -37,10 +40,10 @@ export default async function ActivityPage({ params, searchParams }: { params: P
                     <td className="py-3 pe-4">
                       <span className="flex items-center gap-2.5 whitespace-nowrap">
                         <Avatar name={a.actor?.displayName ?? "System"} size={28} />
-                        <span className="font-medium text-ink-900">{a.actor?.displayName ?? "System"}</span>
+                        <span className="font-medium text-ink-900"><Tr>{a.actor?.displayName ?? "System"}</Tr></span>
                       </span>
                     </td>
-                    <td className="py-3 pe-4 text-ink-700">{auditLabel(a.action)}</td>
+                    <td className="py-3 pe-4 text-ink-700"><Tr>{auditLabel(a.action)}</Tr></td>
                     <td className="py-3 pe-4 text-ink-500">{describe(a)}</td>
                     <td className="py-3 text-end whitespace-nowrap text-ink-500">
                       <LocalTime iso={a.createdAt} />
@@ -52,8 +55,8 @@ export default async function ActivityPage({ params, searchParams }: { params: P
           </div>
           {(nextCursor || before) && (
             <div className="mt-5 flex justify-between border-t border-ink-100 pt-4 text-sm font-semibold">
-              {before ? <Link href={`/studio/${businessId}/activity`} className="text-ink-600 hover:text-ink-900">← Newest</Link> : <span />}
-              {nextCursor && <Link href={`/studio/${businessId}/activity?before=${encodeURIComponent(nextCursor)}`} className="text-ink-600 hover:text-ink-900">Older →</Link>}
+              {before ? <Link href={`/studio/${businessId}/activity`} className="text-ink-600 hover:text-ink-900"><Tr>{"← Newest"}</Tr></Link> : <span />}
+              {nextCursor && <Link href={`/studio/${businessId}/activity?before=${encodeURIComponent(nextCursor)}`} className="text-ink-600 hover:text-ink-900"><Tr>{"Older →"}</Tr></Link>}
             </div>
           )}
         </Panel>

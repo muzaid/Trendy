@@ -35,7 +35,7 @@ export default async function CreatorsPage({ searchParams }: { searchParams: Pro
         <input name="q" defaultValue={sp.q} aria-label={tr("Search creators")} placeholder={tr("Search creators")} className="h-10 rounded-full bg-white/5 px-4 text-sm ring-1 ring-white/15" />
         <select name="category" defaultValue={sp.category ?? ""} aria-label={tr("Category")} className="h-10 rounded-full bg-white/5 px-3 text-sm ring-1 ring-white/15">
           <option value="" className="bg-ink-900">{tr("All categories")}</option>
-          {cats.data.map((c) => <option key={c.slug} value={c.slug} className="bg-ink-900"><bdi>{c.name}</bdi></option>)}
+          {cats.data.map((c) => <option key={c.slug} value={c.slug} className="bg-ink-900"><Tr>{c.name}</Tr></option>)}
         </select>
         <button type="submit" className="h-10 rounded-full bg-white/10 px-4 text-sm font-semibold hover:bg-white/15"><Tr>{"Search"}</Tr></button>
       </form>
@@ -50,7 +50,7 @@ export default async function CreatorsPage({ searchParams }: { searchParams: Pro
                 </span>
                 <span className="mt-3 block text-sm text-ink-200"><bdi>{c.headline}</bdi></span>
                 <span className="mt-3 flex flex-wrap gap-1.5 text-xs">
-                  {c.categories.map((k) => <span key={k} className="rounded-full bg-white/10 px-2 py-0.5 text-ink-200">{catName.get(k) ?? k}</span>)}
+                  {c.categories.map((k) => <span key={k} className="rounded-full bg-white/10 px-2 py-0.5 text-ink-200"><Tr>{catName.get(k) ?? k}</Tr></span>)}
                   <span className="rounded-full bg-white/10 px-2 py-0.5 text-ink-200"><Tr>{c.availability === "open" ? "Open to work" : c.availability === "limited" ? "Limited availability" : "Not taking work"}</Tr></span>
                 </span>
                 {c.stats && <span className="mt-3 block text-xs text-ink-400">{compact(c.stats.views90d)}{" "}<Tr>{"views ·"}</Tr>{" "}{compact(c.stats.likes90d)}{" "}<Tr>{"likes in 90 days"}</Tr></span>}

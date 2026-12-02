@@ -7,6 +7,7 @@ import { STATUS_LABEL, type CompetitionCard as Card } from "@/lib/competition-ty
 import { Countdown } from "./countdown";
 import { PlacesLeft } from "./places-left";
 import { Tr } from "@/components/i18n/tr";
+import { CountryList, CountryName } from "@/components/i18n/country";
 
 export function CompetitionCard({ c }: { c: Card }) {
   const top = c.prizes.find((p) => p.kind === "rank" && p.rank === 1);
@@ -30,7 +31,7 @@ export function CompetitionCard({ c }: { c: Card }) {
         {c.tagline && <p className="mt-1 line-clamp-2 text-sm text-ink-300"><bdi>{c.tagline}</bdi></p>}
         <div className="mt-4 space-y-2 text-sm">
           {top && (
-            <p className="flex items-center gap-2 text-ink-100"><Trophy className="size-4 shrink-0 text-gold-400" aria-hidden /><span className="truncate"><span className="font-semibold"><Tr>{"1st:"}</Tr></span> <bdi><Tr>{String(top.title ?? "")}</Tr></bdi>{places > 1 ? ` · +${places - 1} more place${places > 2 ? "s" : ""}` : ""}</span></p>
+            <p className="flex items-center gap-2 text-ink-100"><Trophy className="size-4 shrink-0 text-gold-400" aria-hidden /><span className="truncate"><span className="font-semibold"><Tr>{"1st:"}</Tr></span> <bdi><Tr>{String(top.title ?? "")}</Tr></bdi>{places > 1 && <>{" · "}<Tr>{`+${places - 1} more place${places > 2 ? "s" : ""}`}</Tr></>}</span></p>
           )}
           {c.reward && (
             <p className="flex items-center gap-2 text-ink-100"><Gift className="size-4 shrink-0 text-volt-400" aria-hidden /><span className="truncate"><span className="font-semibold"><Tr>{"Everyone eligible:"}</Tr></span> <bdi>{c.reward.title}</bdi></span></p>
@@ -39,7 +40,7 @@ export function CompetitionCard({ c }: { c: Card }) {
         <PlacesLeft places={c.places} status={c.status} className="mt-4" />
         <p className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4 text-xs text-ink-400">
           <span className="flex items-center gap-1"><Users className="size-3.5" aria-hidden />{c.entries}{" "}<Tr>{"entr"}</Tr><Tr>{c.entries === 1 ? "y" : "ies"}</Tr></span>
-          <span className="flex items-center gap-1"><Globe2 className="size-3.5" aria-hidden />{c.countries.length > 3 ? `${c.countries.length} countries` : c.countries.map((x) => getCountry(x)?.name ?? x).join(", ")}</span>
+          <span className="flex items-center gap-1"><Globe2 className="size-3.5" aria-hidden /><CountryList codes={c.countries} max={3} /></span>
           {top && <span><Tr>{"Top prize ≈"}</Tr>{" "}{formatMoney(top.valueMinor, c.currency)}</span>}
         </p>
       </div>

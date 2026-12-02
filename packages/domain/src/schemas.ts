@@ -32,6 +32,8 @@ export const registerSchema = z.object({
   interests: z.array(z.string().max(40)).max(12).default([]),
   /** Personal accounts watch, enter and vote; business accounts run competitions in Studio. */
   accountType: z.enum(["personal", "business"]).default("personal"),
+  /** The interface language the person picked before signing up. Without it, the country's main language is used. */
+  locale: z.enum(["en", "ar", "he", "ur"]).optional(),
 });
 export type RegisterInput = z.input<typeof registerSchema>;
 

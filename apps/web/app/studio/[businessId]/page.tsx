@@ -5,14 +5,19 @@ import { Panel, PageHeader } from "@/components/studio/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { VerificationBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
-import { auditLabel, relativeTime } from "@/lib/format";
+import { auditLabel } from "@/lib/format";
+import { LocalTime } from "@/components/ui/local-time";
 import { serverApi } from "@/lib/server";
 import type { Analytics, AuditEntry } from "@/lib/types";
 import { Sparkline } from "@/components/charts/line-chart";
 import { compact } from "@/lib/format";
 import { loadWorkspace } from "@/lib/workspace";
+import { Tr } from "@/components/i18n/tr";
+import { getTr } from "@/lib/i18n/server";
+import { fill } from "@/lib/i18n";
 
 export default async function Overview({ params }: { params: Promise<{ businessId: string }> }) {
+  const tr = await getTr();
   const { businessId } = await params;
   const ws = await loadWorkspace(businessId);
   const b = ws.business;
@@ -36,16 +41,16 @@ export default async function Overview({ params }: { params: Promise<{ businessI
   return (
     <>
       <PageHeader
-        eyebrow={`${ROLE_LABELS[ws.membership.role]} · ${b.category?.name ?? "Business"}`}
-        title={`Good to see you — ${b.name}`}
-        actions={<>{can("content.publish") && b.status === "active" && <ButtonLink href={`/create?business=${businessId}`} size="sm" icon={<Upload className="size-4" aria-hidden />}>Upload video</ButtonLink>}<ButtonLink href={`/studio/${businessId}/content`} variant="outline-light" size="sm" icon={<Clapperboard className="size-4" aria-hidden />}>Content</ButtonLink><ButtonLink href={`/b/${b.slug}`} variant="outline-light" size="sm" icon={<ArrowUpRight className="size-4" aria-hidden />}>Public profile</ButtonLink></>}
+        eyebrow={`${tr(ROLE_LABELS[ws.membership.role] ?? "")} · ${tr(b.category?.name ?? "Business")}`}
+        title={fill(tr("Good to see you — {name}"), { name: b.name })}
+        actions={<>{can("content.publish") && b.status === "active" && <ButtonLink href={`/create?business=${businessId}`} size="sm" icon={<Upload className="size-4" aria-hidden />}><Tr>{"Upload video"}</Tr></ButtonLink>}<ButtonLink href={`/studio/${businessId}/content`} variant="outline-light" size="sm" icon={<Clapperboard className="size-4" aria-hidden />}><Tr>{"Content"}</Tr></ButtonLink><ButtonLink href={`/b/${b.slug}`} variant="outline-light" size="sm" icon={<ArrowUpRight className="size-4" aria-hidden />}><Tr>{"Public profile"}</Tr></ButtonLink></>}
       />
 
       {analytics && (
         <section aria-labelledby="wk" className="mb-6">
           <div className="mb-3 flex items-center justify-between">
-            <h2 id="wk" className="text-sm font-semibold text-ink-500">Last 7 days</h2>
-            <Link href={`/studio/${businessId}/analytics`} className="text-sm font-semibold text-ink-600 hover:text-ink-900">Full analytics →</Link>
+            <h2 id="wk" className="text-sm font-semibold text-ink-500"><Tr>{"Last 7 days"}</Tr></h2>
+            <Link href={`/studio/${businessId}/analytics`} className="text-sm font-semibold text-ink-600 hover:text-ink-900"><Tr>{"Full analytics →"}</Tr></Link>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {([
@@ -56,10 +61,10 @@ export default async function Overview({ params }: { params: Promise<{ businessI
             ] as const).map(([label, value, delta, spark]) => (
               <div key={label} className="flex items-end justify-between gap-3 rounded-2xl bg-white p-5 shadow-card ring-1 ring-ink-100">
                 <div>
-                  <p className="text-sm text-ink-500">{label}</p>
+                  <p className="text-sm text-ink-500"><Tr>{label}</Tr></p>
                   <p className="mt-1 text-2xl font-semibold text-ink-950">{compact(value)}</p>
                   <p className={delta == null ? "text-xs text-ink-400" : delta >= 0 ? "text-xs font-semibold text-[#006300]" : "text-xs font-semibold text-danger-500"}>
-                    {delta == null ? "No prior data" : `${delta >= 0 ? "+" : ""}${delta}% vs prior 7 days`}
+                    <Tr>{delta == null ? "No prior data" : `${delta >= 0 ? "+" : ""}${delta}% vs prior 7 days`}</Tr>
                   </p>
                 </div>
                 <Sparkline values={[...spark]} />
@@ -70,8 +75,8 @@ export default async function Overview({ params }: { params: Promise<{ businessI
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Panel className="lg:col-span-2" title="Launch checklist" action={<span className="text-sm font-semibold text-ink-500">{doneCount}/{checklist.length} complete</span>}>
-          <div className="h-2 overflow-hidden rounded-full bg-ink-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completeness">
+        <Panel className="lg:col-span-2" title={tr("Launch checklist")} action={<span className="text-sm font-semibold text-ink-500">{doneCount}/{checklist.length}{" "}<Tr>{"complete"}</Tr></span>}>
+          <div className="h-2 overflow-hidden rounded-full bg-ink-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={tr("Profile completeness")}>
             <div className="h-full rounded-full bg-ink-900 transition-all" style={{ width: `${pct}%` }} />
           </div>
           <ul className="mt-5 grid grid-cols-1 gap-1 sm:grid-cols-2">
@@ -79,8 +84,8 @@ export default async function Overview({ params }: { params: Promise<{ businessI
               const row = (
                 <>
                   {c.done ? <CheckCircle2 className="size-5 shrink-0 text-success-500" aria-hidden /> : <Circle className="size-5 shrink-0 text-ink-300" aria-hidden />}
-                  <span className={c.done ? "text-ink-400 line-through" : "text-ink-800"}>{c.label}</span>
-                  <span className="sr-only">{c.done ? "(done)" : "(to do)"}</span>
+                  <span className={c.done ? "text-ink-400 line-through" : "text-ink-800"}><Tr>{String(c.label ?? "")}</Tr></span>
+                  <span className="sr-only"><Tr>{c.done ? "(done)" : "(to do)"}</Tr></span>
                 </>
               );
               return (
@@ -101,36 +106,36 @@ export default async function Overview({ params }: { params: Promise<{ businessI
             <Avatar name={b.name} src={b.logoUrl} size={56} square />
             <div className="min-w-0">
               <p className="truncate font-display text-lg font-semibold">{b.name}</p>
-              <p className="truncate text-sm text-ink-500">vybe.business/b/{b.slug}</p>
+              <p className="truncate text-sm text-ink-500"><Tr>{"vybe.business/b/"}</Tr>{b.slug}</p>
             </div>
           </div>
           <div className="mt-4"><VerificationBadge status={b.verificationStatus} /></div>
           <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-ink-100 pt-5">
-            <div><dt className="text-xs text-ink-500">Team members</dt><dd className="font-display text-2xl font-bold">{ws.teamSize}</dd></div>
-            <div><dt className="text-xs text-ink-500">Your permissions</dt><dd className="font-display text-2xl font-bold">{ws.membership.permissions.length}</dd></div>
+            <div><dt className="text-xs text-ink-500"><Tr>{"Team members"}</Tr></dt><dd className="font-display text-2xl font-bold">{ws.teamSize}</dd></div>
+            <div><dt className="text-xs text-ink-500"><Tr>{"Your permissions"}</Tr></dt><dd className="font-display text-2xl font-bold">{ws.membership.permissions.length}</dd></div>
           </dl>
-          <ButtonLink href={`/studio/${businessId}/team`} variant="outline-light" size="sm" className="mt-5 w-full" icon={<Users className="size-4" aria-hidden />}>Manage team</ButtonLink>
+          <ButtonLink href={`/studio/${businessId}/team`} variant="outline-light" size="sm" className="mt-5 w-full" icon={<Users className="size-4" aria-hidden />}><Tr>{"Manage team"}</Tr></ButtonLink>
         </Panel>
 
-        <Panel className="lg:col-span-2" title="Recent activity" action={activity && <Link href={`/studio/${businessId}/activity`} className="text-sm font-semibold text-ink-600 hover:text-ink-900">View all</Link>}>
+        <Panel className="lg:col-span-2" title={tr("Recent activity")} action={activity && <Link href={`/studio/${businessId}/activity`} className="text-sm font-semibold text-ink-600 hover:text-ink-900"><Tr>{"View all"}</Tr></Link>}>
           {activity === null ? (
-            <p className="text-sm text-ink-500">Your role doesn&apos;t include the activity log.</p>
+            <p className="text-sm text-ink-500"><Tr>{"Your role doesn't include the activity log."}</Tr></p>
           ) : activity.length === 0 ? (
-            <p className="text-sm text-ink-500">No activity yet.</p>
+            <p className="text-sm text-ink-500"><Tr>{"No activity yet."}</Tr></p>
           ) : (
             <ul className="space-y-4">
               {activity.map((a) => (
                 <li key={a.id} className="flex items-start gap-3 text-sm">
                   <Avatar name={a.actor?.displayName ?? "System"} size={32} />
-                  <p className="flex-1 text-ink-700"><span className="font-semibold text-ink-900">{a.actor?.displayName ?? "System"}</span> {auditLabel(a.action)}</p>
-                  <time dateTime={a.createdAt} className="shrink-0 text-xs text-ink-400">{relativeTime(a.createdAt)}</time>
+                  <p className="flex-1 text-ink-700"><span className="font-semibold text-ink-900"><Tr>{a.actor?.displayName ?? "System"}</Tr></span> <Tr>{auditLabel(a.action)}</Tr></p>
+                  <LocalTime iso={a.createdAt} style="relative" className="shrink-0 text-xs text-ink-400" />
                 </li>
               ))}
             </ul>
           )}
         </Panel>
 
-        <Panel title="Coming next">
+        <Panel title={tr("Coming next")}>
           <ul className="space-y-4 text-sm">
             {[
               [Users, "Creator collaborations & affiliate offers", "X3"],
@@ -142,8 +147,8 @@ export default async function Overview({ params }: { params: Promise<{ businessI
               return (
                 <li key={label as string} className="flex items-center gap-3">
                   <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-ink-50 text-ink-600"><I className="size-4" aria-hidden /></span>
-                  <span className="flex-1 text-ink-700">{label as string}</span>
-                  <span className="rounded-md bg-ink-100 px-1.5 py-0.5 text-[10px] font-bold text-ink-500">{m as string}</span>
+                  <span className="flex-1 text-ink-700"><Tr>{label as string}</Tr></span>
+                  <span className="rounded-md bg-ink-100 px-1.5 py-0.5 text-[10px] font-bold text-ink-500"><Tr>{m as string}</Tr></span>
                 </li>
               );
             })}

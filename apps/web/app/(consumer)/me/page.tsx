@@ -15,6 +15,7 @@ import { Invitations } from "./invitations";
 import { ResendVerification } from "./settings/security";
 import { Tr } from "@/components/i18n/tr";
 import { getTr } from "@/lib/i18n/server";
+import { CountryList, CountryName } from "@/components/i18n/country";
 
 export const metadata: Metadata = { title: "Your profile" };
 
@@ -52,7 +53,7 @@ export default async function MePage() {
             {me.profile.bio && <p className="mt-3 max-w-2xl leading-relaxed text-ink-200"><bdi>{me.profile.bio}</bdi></p>}
             {interestNames.length > 0 && (
               <ul className="mt-4 flex flex-wrap gap-2" aria-label={tr("Interests")}>
-                {interestNames.map((n) => <li key={n}><Badge tone="dark">{n}</Badge></li>)}
+                {interestNames.map((n) => <li key={n}><Badge tone="dark"><Tr>{n}</Tr></Badge></li>)}
               </ul>
             )}
           </div>
@@ -95,7 +96,7 @@ export default async function MePage() {
                     <Avatar name={m.business.name} src={m.business.logoUrl} size={48} square />
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-1.5 truncate font-semibold"><bdi>{m.business.name}</bdi><VerificationBadge status={m.business.verificationStatus} compact /></p>
-                      <p className="text-sm text-ink-400"><Tr>{String(ROLE_LABELS[m.role] ?? "")}</Tr> · {getCountry(m.business.country)?.name}</p>
+                      <p className="text-sm text-ink-400"><Tr>{String(ROLE_LABELS[m.role] ?? "")}</Tr> · <CountryName code={m.business.country} /></p>
                     </div>
                     {m.business.status === "suspended" && <Badge tone="danger"><Tr>{"Suspended"}</Tr></Badge>}
                     <ArrowUpRight className="size-5 text-ink-500 transition group-hover:text-volt-400" aria-hidden />

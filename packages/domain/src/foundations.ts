@@ -132,6 +132,18 @@ export const LOCALE_INFO: Record<Locale, { name: string; english: string; dir: "
 };
 export const isLocale = (v: unknown): v is Locale => typeof v === "string" && (LOCALES as readonly string[]).includes(v);
 
+/** Countries whose main language has an interface translation. Everywhere else starts in English. */
+const COUNTRY_LOCALE: Record<string, Locale> = {
+  AE: "ar", SA: "ar", QA: "ar", KW: "ar", BH: "ar", OM: "ar", EG: "ar", JO: "ar", LB: "ar", IQ: "ar", MA: "ar", DZ: "ar", TN: "ar", LY: "ar", SD: "ar", YE: "ar", SY: "ar", PS: "ar",
+  IL: "he",
+  PK: "ur",
+};
+
+/** The interface language a person from this country starts with (they can change it at any time). */
+export function localeForCountry(country: string | null | undefined): Locale {
+  return (country && COUNTRY_LOCALE[country.toUpperCase()]) || "en";
+}
+
 /** Pick a supported locale from an Accept-Language header. */
 export function negotiateLocale(header: string | null | undefined): Locale {
   if (!header) return "en";

@@ -21,6 +21,7 @@ import { Tr } from "@/components/i18n/tr";
 import { getTr } from "@/lib/i18n/server";
 import { ShareButton } from "@/components/share/share-button";
 import { getFormatLocale } from "@/lib/i18n/server";
+import { CountryList, CountryName } from "@/components/i18n/country";
 
 async function load(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -204,7 +205,7 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
               <div><dt className="text-ink-400"><Tr>{"Opens"}</Tr></dt><dd className="text-ink-100">{fmt(c.startAt)}</dd></div>
               <div><dt className="text-ink-400"><Tr>{"Closes"}</Tr></dt><dd className="text-ink-100">{fmt(c.endAt)}</dd></div>
               <div><dt className="text-ink-400"><Tr>{"Results by"}</Tr></dt><dd className="text-ink-100">{fmt(c.resultsBy)}</dd></div>
-              <div><dt className="text-ink-400"><Tr>{"Who can enter"}</Tr></dt><dd className="text-ink-100"><Tr>{"Aged"}</Tr>{" "}{c.eligibility.minAge}{c.eligibility.maxAge ? `–${c.eligibility.maxAge}` : "+"}{" "}<Tr>{"in"}</Tr>{" "}{c.eligibility.countries.map((x) => getCountry(x)?.name ?? x).join(", ")}{c.eligibility.mustFollowBusiness ? `, following ${c.business.name}` : ""}{c.eligibility.minAccountAgeDays ? `, account ${c.eligibility.minAccountAgeDays}+ days old` : ""}</dd></div>
+              <div><dt className="text-ink-400"><Tr>{"Who can enter"}</Tr></dt><dd className="text-ink-100"><Tr>{"Aged"}</Tr>{" "}{c.eligibility.minAge}{c.eligibility.maxAge ? `–${c.eligibility.maxAge}` : "+"}{" "}<Tr>{"in"}</Tr>{" "}<CountryList codes={c.eligibility.countries} />{c.eligibility.mustFollowBusiness ? `, following ${c.business.name}` : ""}{c.eligibility.minAccountAgeDays ? `, account ${c.eligibility.minAccountAgeDays}+ days old` : ""}</dd></div>
               <div><dt className="text-ink-400"><Tr>{"Purchase"}</Tr></dt><dd className="text-ink-100"><Tr>{c.eligibility.requiresPurchase ? "Required where legally permitted" : "No purchase necessary"}</Tr></dd></div>
             </dl>
           </section>

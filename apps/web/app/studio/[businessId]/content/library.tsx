@@ -17,6 +17,8 @@ import { api, ApiError } from "@/lib/api";
 import { compact, duration } from "@/lib/format";
 import type { StudioVideo } from "@/lib/types";
 import { LocalTime } from "@/components/ui/local-time";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -27,14 +29,15 @@ const FILTERS = [
 ] as const;
 
 function statusBadge(v: StudioVideo) {
-  if (v.moderationStatus === "rejected") return <Badge tone="danger">Rejected</Badge>;
-  if (v.status === "published" && v.moderationStatus === "flagged") return <Badge tone="warning">In review</Badge>;
-  if (v.status === "published") return <Badge tone="success">{v.visibility === "public" ? "Published" : v.visibility === "followers" ? "Followers only" : "Private"}</Badge>;
-  if (v.status === "draft") return <Badge>Draft</Badge>;
-  return <Badge tone="neutral">Archived</Badge>;
+  if (v.moderationStatus === "rejected") return <Badge tone="danger"><Tr>{"Rejected"}</Tr></Badge>;
+  if (v.status === "published" && v.moderationStatus === "flagged") return <Badge tone="warning"><Tr>{"In review"}</Tr></Badge>;
+  if (v.status === "published") return <Badge tone="success"><Tr>{v.visibility === "public" ? "Published" : v.visibility === "followers" ? "Followers only" : "Private"}</Tr></Badge>;
+  if (v.status === "draft") return <Badge><Tr>{"Draft"}</Tr></Badge>;
+  return <Badge tone="neutral"><Tr>{"Archived"}</Tr></Badge>;
 }
 
 export function ContentLibrary({ businessId, items, canManage }: { businessId: string; items: StudioVideo[]; canManage: boolean }) {
+  const tr = useTr();
   const router = useRouter();
   const toast = useToast();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
@@ -77,10 +80,10 @@ export function ContentLibrary({ businessId, items, canManage }: { businessId: s
       if (action === "delete") await api(`/videos/${v.id}`, { method: "DELETE" });
       else {
         const res = await api<{ video: { moderationStatus: string } }>(`/videos/${v.id}`, { method: "PATCH", body: { status: action === "publish" ? "published" : "archived" } });
-        if (action === "publish" && res.video.moderationStatus === "flagged") toast("success", "Published — held for a quick review before it appears publicly.");
+        if (action === "publish" && res.video.moderationStatus === "flagged") toast("success", tr("Published — held for a quick review before it appears publicly."));
       }
       if (action !== "publish") toast("success", action === "delete" ? "Video deleted" : "Video archived");
-      else toast("success", "Video published");
+      else toast("success", tr("Video published"));
       router.refresh();
     } catch (e) {
       toast("error", e instanceof ApiError ? e.message : "Something went wrong");
@@ -92,10 +95,8 @@ export function ContentLibrary({ businessId, items, canManage }: { businessId: s
 
   if (items.length === 0) {
     return (
-      <EmptyState icon={<Clapperboard className="size-6" aria-hidden />} title="No videos yet"
-        action={canManage ? <ButtonLink href={`/create?business=${businessId}`} icon={<Upload className="size-4" aria-hidden />}>Upload your first video</ButtonLink> : undefined}>
-        Short vertical videos are the fastest way to reach new customers on VYBE.
-      </EmptyState>
+      <EmptyState icon={<Clapperboard className="size-6" aria-hidden />} title={tr("No videos yet")}
+        action={canManage ? <ButtonLink href={`/create?business=${businessId}`} icon={<Upload className="size-4" aria-hidden />}><Tr>{"Upload your first video"}</Tr></ButtonLink> : undefined}><Tr>{"Short vertical videos are the fastest way to reach new customers on VYBE."}</Tr></EmptyState>
     );
   }
 
@@ -112,25 +113,25 @@ export function ContentLibrary({ businessId, items, canManage }: { businessId: s
           ["Engagement", `${compact(totals.likes)} · ${compact(totals.comments)}`, "Likes · comments (all time)"],
         ].map(([label, value, hint]) => (
           <div key={label} className="rounded-2xl bg-white p-5 shadow-card ring-1 ring-ink-100">
-            <p className="text-sm text-ink-500">{label}</p>
+            <p className="text-sm text-ink-500"><Tr>{label}</Tr></p>
             <p className="mt-1 font-display text-3xl font-bold text-ink-950">{value}</p>
-            <p className="mt-1 text-xs text-ink-400">{hint}</p>
+            <p className="mt-1 text-xs text-ink-400"><Tr>{hint}</Tr></p>
           </div>
         ))}
       </div>
-      <p className="text-xs text-ink-400">Seed data includes synthetic view metrics for demonstration. See Analytics for trends over time.</p>
+      <p className="text-xs text-ink-400"><Tr>{"Seed data includes synthetic view metrics for demonstration. See Analytics for trends over time."}</Tr></p>
 
       <Panel>
-        <div className="mb-5 flex flex-wrap gap-1" role="tablist" aria-label="Filter videos">
+        <div className="mb-5 flex flex-wrap gap-1" role="tablist" aria-label={tr("Filter videos")}>
           {FILTERS.map((f) => (
             <button key={f.key} role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)}
               className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", filter === f.key ? "bg-ink-900 text-white" : "text-ink-500 hover:bg-ink-50")}>
-              {f.label}
+              <Tr>{String(f.label ?? "")}</Tr>
             </button>
           ))}
         </div>
         {list.length === 0 ? (
-          <p className="py-10 text-center text-sm text-ink-500">No videos match this filter.</p>
+          <p className="py-10 text-center text-sm text-ink-500"><Tr>{"No videos match this filter."}</Tr></p>
         ) : (
           <ul className="divide-y divide-ink-100">
             {list.map((v) => (
@@ -143,39 +144,38 @@ export function ContentLibrary({ businessId, items, canManage }: { businessId: s
                   {v.durationMs ? <span className="absolute end-1 bottom-1 rounded bg-black/60 px-1 text-[10px] font-semibold text-white">{duration(v.durationMs)}</span> : null}
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">{statusBadge(v)}{v.isSponsored && <Badge tone="info">Paid partnership</Badge>}</div>
-                  <p className="mt-1.5 line-clamp-2 text-sm text-ink-800">{v.caption || <span className="text-ink-400">No caption</span>}</p>
+                  <div className="flex flex-wrap items-center gap-2">{statusBadge(v)}{v.isSponsored && <Badge tone="info"><Tr>{"Paid partnership"}</Tr></Badge>}</div>
+                  <p className="mt-1.5 line-clamp-2 text-sm text-ink-800">{v.caption || <span className="text-ink-400"><Tr>{"No caption"}</Tr></span>}</p>
                   {v.moderationReason && v.moderationStatus !== "approved" && <p className="mt-1 text-xs text-warning-500">{v.moderationReason}</p>}
                   <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-500">
-                    <span>{v.publishedAt ? <>Published <LocalTime iso={v.publishedAt} style="relative" /></> : <>Created <LocalTime iso={v.createdAt} style="relative" /></>}</span>
-                    <span className="flex items-center gap-1"><Eye className="size-3.5" aria-hidden />{compact(v.last28d.views)} <span className="sr-only">views in 28 days</span></span>
+                    <span>{v.publishedAt ? <><Tr>{"Published"}</Tr>{" "}<LocalTime iso={v.publishedAt} style="relative" /></> : <><Tr>{"Created"}</Tr>{" "}<LocalTime iso={v.createdAt} style="relative" /></>}</span>
+                    <span className="flex items-center gap-1"><Eye className="size-3.5" aria-hidden />{compact(v.last28d.views)} <span className="sr-only"><Tr>{"views in 28 days"}</Tr></span></span>
                     <span className="flex items-center gap-1"><Heart className="size-3.5" aria-hidden />{compact(v.counts.likes)}</span>
                     <span className="flex items-center gap-1"><MessageCircle className="size-3.5" aria-hidden />{compact(v.counts.comments)}</span>
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-1.5">
-                  <ButtonLink href={`/v/${v.id}`} size="sm" variant="outline-light" icon={<ExternalLink className="size-3.5" aria-hidden />}>View</ButtonLink>
+                  <ButtonLink href={`/v/${v.id}`} size="sm" variant="outline-light" icon={<ExternalLink className="size-3.5" aria-hidden />}><Tr>{"View"}</Tr></ButtonLink>
                   {v.status === "published" && v.visibility === "public" && (
-                    <Button size="sm" onClick={() => setKitFor(v)} icon={<Share2 className="size-3.5" aria-hidden />}>Share kit</Button>
+                    <Button size="sm" onClick={() => setKitFor(v)} icon={<Share2 className="size-3.5" aria-hidden />}><Tr>{"Share kit"}</Tr></Button>
                   )}
                   {canManage && (
-                    <Button size="sm" variant="outline-light" icon={<ShoppingBag className="size-3.5" aria-hidden />} onClick={() => { setTagging(v); setTagIds(v.products.map((p) => p.id)); }}>
-                      Products{v.products.length ? ` (${v.products.length})` : ""}
+                    <Button size="sm" variant="outline-light" icon={<ShoppingBag className="size-3.5" aria-hidden />} onClick={() => { setTagging(v); setTagIds(v.products.map((p) => p.id)); }}><Tr>{"Products"}</Tr>{v.products.length ? ` (${v.products.length})` : ""}
                     </Button>
                   )}
                   {canManage && v.status !== "published" && v.moderationStatus !== "rejected" && (
-                    <Button size="sm" loading={busy === v.id} onClick={() => act(v, "publish")} icon={<Send className="size-3.5" aria-hidden />}>Publish</Button>
+                    <Button size="sm" loading={busy === v.id} onClick={() => act(v, "publish")} icon={<Send className="size-3.5" aria-hidden />}><Tr>{"Publish"}</Tr></Button>
                   )}
                   {canManage && v.status === "published" && (
-                    <Button size="sm" variant="outline-light" loading={busy === v.id} onClick={() => act(v, "archive")} icon={<Archive className="size-3.5" aria-hidden />}>Archive</Button>
+                    <Button size="sm" variant="outline-light" loading={busy === v.id} onClick={() => act(v, "archive")} icon={<Archive className="size-3.5" aria-hidden />}><Tr>{"Archive"}</Tr></Button>
                   )}
                   {canManage && (confirmDelete === v.id ? (
                     <>
-                      <Button size="sm" variant="danger" loading={busy === v.id} onClick={() => act(v, "delete")}>Delete</Button>
-                      <Button size="sm" variant="ghost" className="text-ink-600" onClick={() => setConfirmDelete(null)}>Cancel</Button>
+                      <Button size="sm" variant="danger" loading={busy === v.id} onClick={() => act(v, "delete")}><Tr>{"Delete"}</Tr></Button>
+                      <Button size="sm" variant="ghost" className="text-ink-600" onClick={() => setConfirmDelete(null)}><Tr>{"Cancel"}</Tr></Button>
                     </>
                   ) : (
-                    <Button size="sm" variant="ghost" className="text-ink-500" onClick={() => setConfirmDelete(v.id)} aria-label="Delete video"><Trash2 className="size-4" aria-hidden /></Button>
+                    <Button size="sm" variant="ghost" className="text-ink-500" onClick={() => setConfirmDelete(v.id)} aria-label={tr("Delete video")}><Trash2 className="size-4" aria-hidden /></Button>
                   ))}
                 </div>
               </li>
@@ -184,14 +184,14 @@ export function ContentLibrary({ businessId, items, canManage }: { businessId: s
         )}
       </Panel>
 
-      <Dialog open={!!tagging} onClose={() => setTagging(null)} title="Tag products" tone="light">
+      <Dialog open={!!tagging} onClose={() => setTagging(null)} title={tr("Tag products")} tone="light">
         {tagging && (
           <div className="space-y-5 p-5">
-            <p className="line-clamp-2 text-sm text-ink-600">{tagging.caption || "Untitled video"}</p>
+            <p className="line-clamp-2 text-sm text-ink-600"><Tr>{tagging.caption || "Untitled video"}</Tr></p>
             <ProductPicker businessId={businessId} value={tagIds} onChange={setTagIds} tone="light" />
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" className="text-ink-600" onClick={() => setTagging(null)}>Cancel</Button>
-              <Button onClick={saveTags} loading={savingTags}>Save tags</Button>
+              <Button variant="ghost" className="text-ink-600" onClick={() => setTagging(null)}><Tr>{"Cancel"}</Tr></Button>
+              <Button onClick={saveTags} loading={savingTags}><Tr>{"Save tags"}</Tr></Button>
             </div>
           </div>
         )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  activeLevels, availabilityFor, canSupport, createProductSchema, customerCanEscalate, evaluateFlag, legacyVerified, negotiateLocale,
+  activeLevels, availabilityFor, canSupport, createProductSchema, customerCanEscalate, evaluateFlag, legacyVerified, localeForCountry, negotiateLocale,
   openSupportCaseSchema, rolloutBucket, statusAfterReply, supportReference, SUPPORT_TRANSITIONS, verificationRequestSchema,
 } from "../src";
 
@@ -40,6 +40,15 @@ describe("locales", () => {
     expect(negotiateLocale("ur-PK")).toBe("ur");
     expect(negotiateLocale("de")).toBe("en");
     expect(negotiateLocale(undefined)).toBe("en");
+  });
+  it("starts people in their country's main language", () => {
+    expect(localeForCountry("AE")).toBe("ar");
+    expect(localeForCountry("sa")).toBe("ar");
+    expect(localeForCountry("PK")).toBe("ur");
+    expect(localeForCountry("IL")).toBe("he");
+    expect(localeForCountry("GB")).toBe("en");
+    expect(localeForCountry("BR")).toBe("en");
+    expect(localeForCountry(null)).toBe("en");
   });
 });
 

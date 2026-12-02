@@ -12,6 +12,8 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import type { TeamMember } from "@/lib/types";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 const ROLE_SUMMARY: Record<BusinessRole, string> = {
   owner: "Everything, including billing and ownership.",
@@ -23,6 +25,7 @@ const ROLE_SUMMARY: Record<BusinessRole, string> = {
 };
 
 export function TeamManager({ businessId, businessName, members, myRole, canManage }: { businessId: string; businessName: string; members: TeamMember[]; myRole: BusinessRole; canManage: boolean }) {
+  const tr = useTr();
   const router = useRouter();
   const toast = useToast();
   const assignable = BUSINESS_ROLES.filter((r) => canAssignRole(myRole, r));
@@ -89,7 +92,7 @@ export function TeamManager({ businessId, businessName, members, myRole, canMana
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="space-y-6">
-        <Panel title={`Members (${active.length})`}>
+        <Panel title={`${tr("Members")} (${active.length})`}>
           <ul className="divide-y divide-ink-100">
             {active.map((m) => {
               const manageable = canManage && !m.isYou && canRemoveMember(myRole, m.role);
@@ -100,30 +103,30 @@ export function TeamManager({ businessId, businessName, members, myRole, canMana
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 font-semibold text-ink-900">
                       {m.displayName}
-                      {m.isYou && <Badge>You</Badge>}
-                      {m.role === "owner" && <Crown className="size-4 text-gold-500" aria-label="Owner" />}
+                      {m.isYou && <Badge><Tr>{"You"}</Tr></Badge>}
+                      {m.role === "owner" && <Crown className="size-4 text-gold-500" aria-label={tr("Owner")} />}
                     </p>
                     <p className="truncate text-sm text-ink-500">@{m.handle}{m.email ? ` · ${m.email}` : ""}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     {manageable && roleOptions.length > 1 ? (
                       <label className="w-48">
-                        <span className="sr-only">Role for {m.displayName}</span>
+                        <span className="sr-only"><Tr>{"Role for"}</Tr>{" "}{m.displayName}</span>
                         <Select tone="light" className="h-10 text-sm" value={m.role} disabled={busy === m.id} onChange={(e) => changeRole(m, e.target.value as BusinessRole)}>
-                          {roleOptions.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                          {roleOptions.map((r) => <option key={r} value={r}><Tr>{String(ROLE_LABELS[r] ?? "")}</Tr></option>)}
                         </Select>
                       </label>
                     ) : (
-                      <Badge tone={m.role === "owner" ? "gold" : "neutral"}>{ROLE_LABELS[m.role]}</Badge>
+                      <Badge tone={m.role === "owner" ? "gold" : "neutral"}><Tr>{String(ROLE_LABELS[m.role] ?? "")}</Tr></Badge>
                     )}
                     {(manageable || (m.isYou && m.role !== "owner")) &&
                       (confirmRemove === m.id ? (
                         <span className="flex gap-1">
-                          <Button size="sm" variant="danger" loading={busy === m.id} onClick={() => remove(m)}>{m.isYou ? "Leave" : "Remove"}</Button>
-                          <Button size="sm" variant="ghost" className="text-ink-600" onClick={() => setConfirmRemove(null)}>Cancel</Button>
+                          <Button size="sm" variant="danger" loading={busy === m.id} onClick={() => remove(m)}><Tr>{m.isYou ? "Leave" : "Remove"}</Tr></Button>
+                          <Button size="sm" variant="ghost" className="text-ink-600" onClick={() => setConfirmRemove(null)}><Tr>{"Cancel"}</Tr></Button>
                         </span>
                       ) : (
-                        <Button size="sm" variant="ghost" className="text-ink-600" onClick={() => setConfirmRemove(m.id)}>{m.isYou ? "Leave team" : "Remove"}</Button>
+                        <Button size="sm" variant="ghost" className="text-ink-600" onClick={() => setConfirmRemove(m.id)}><Tr>{m.isYou ? "Leave team" : "Remove"}</Tr></Button>
                       ))}
                   </div>
                 </li>
@@ -140,10 +143,10 @@ export function TeamManager({ businessId, businessName, members, myRole, canMana
                   <span className="grid size-10 place-items-center rounded-full bg-ink-100 text-ink-500"><Mail className="size-4" aria-hidden /></span>
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-ink-900">{m.displayName}</p>
-                    <p className="text-sm text-ink-500">Invited as {ROLE_LABELS[m.role]}</p>
+                    <p className="text-sm text-ink-500"><Tr>{"Invited as"}</Tr>{" "}<Tr>{String(ROLE_LABELS[m.role] ?? "")}</Tr></p>
                   </div>
                   {canManage && canRemoveMember(myRole, m.role) && (
-                    <Button size="sm" variant="ghost" className="text-ink-600" loading={busy === m.id} onClick={() => remove(m)}>Cancel invite</Button>
+                    <Button size="sm" variant="ghost" className="text-ink-600" loading={busy === m.id} onClick={() => remove(m)}><Tr>{"Cancel invite"}</Tr></Button>
                   )}
                 </li>
               ))}
@@ -154,31 +157,31 @@ export function TeamManager({ businessId, businessName, members, myRole, canMana
 
       <div className="space-y-6">
         {canManage && assignable.length > 0 ? (
-          <Panel title="Invite a teammate">
+          <Panel title={tr("Invite a teammate")}>
             <form onSubmit={invite} noValidate className="space-y-4">
-              <Field tone="light" label="Their VYBE account email" error={inviteError ?? undefined} hint="They must already have a VYBE account. Email invitations arrive in M6.">
-                {(p) => <Input tone="light" {...p} type="email" value={email} onChange={(e) => setEmail(e.target.value)} invalid={!!inviteError} placeholder="name@company.com" />}
+              <Field tone="light" label={tr("Their VYBE account email")} error={inviteError ?? undefined} hint={tr("They must already have a VYBE account. Email invitations arrive in M6.")}>
+                {(p) => <Input tone="light" {...p} type="email" value={email} onChange={(e) => setEmail(e.target.value)} invalid={!!inviteError} placeholder={tr("name@company.com")} />}
               </Field>
-              <Field tone="light" label="Role" hint={ROLE_SUMMARY[role]}>
+              <Field tone="light" label={tr("Role")} hint={ROLE_SUMMARY[role]}>
                 {(p) => (
                   <Select tone="light" {...p} value={role} onChange={(e) => setRole(e.target.value as BusinessRole)}>
-                    {assignable.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
+                    {assignable.map((r) => <option key={r} value={r}><Tr>{String(ROLE_LABELS[r] ?? "")}</Tr></option>)}
                   </Select>
                 )}
               </Field>
-              <Button type="submit" className="w-full" loading={inviting} icon={<UserPlus className="size-4" aria-hidden />}>Send invitation</Button>
+              <Button type="submit" className="w-full" loading={inviting} icon={<UserPlus className="size-4" aria-hidden />}><Tr>{"Send invitation"}</Tr></Button>
             </form>
           </Panel>
         ) : (
-          <Panel title="Inviting teammates">
-            <p className="text-sm text-ink-500">Only owners and admins can invite or change team members.</p>
+          <Panel title={tr("Inviting teammates")}>
+            <p className="text-sm text-ink-500"><Tr>{"Only owners and admins can invite or change team members."}</Tr></p>
           </Panel>
         )}
-        <Panel title="Roles at a glance">
+        <Panel title={tr("Roles at a glance")}>
           <dl className="space-y-3 text-sm">
             {BUSINESS_ROLES.map((r) => (
               <div key={r}>
-                <dt className="font-semibold text-ink-900">{ROLE_LABELS[r]} <span className="font-normal text-ink-400">· {ROLE_PERMISSIONS[r].length} permissions</span></dt>
+                <dt className="font-semibold text-ink-900"><Tr>{String(ROLE_LABELS[r] ?? "")}</Tr> <span className="font-normal text-ink-400">· {ROLE_PERMISSIONS[r].length}{" "}<Tr>{"permissions"}</Tr></span></dt>
                 <dd className="text-ink-500">{ROLE_SUMMARY[r]}</dd>
               </div>
             ))}

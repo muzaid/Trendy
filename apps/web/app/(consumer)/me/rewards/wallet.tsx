@@ -18,6 +18,9 @@ import { copyText } from "@/lib/clipboard";
 import { labelTone, METHOD_LABEL, type MyReward } from "@/lib/fulfillment-types";
 import { Tr } from "@/components/i18n/tr";
 import { useTr } from "@/components/i18n/provider";
+import { CountryList, CountryName } from "@/components/i18n/country";
+import { fill } from "@/lib/i18n";
+import { useCountryName } from "@/components/i18n/provider";
 
 const TONE: Record<ReturnType<typeof labelTone>, string> = {
   success: "bg-success-500/15 text-success-500 ring-success-500/30",
@@ -134,7 +137,7 @@ function StatusBlock({ r, showCode, setShowCode }: { r: MyReward; showCode: bool
       return <p className="text-sm text-ink-200"><Tr>{"Claim by"}</Tr>{" "}<strong><LocalTime iso={r.claimDeadline} /></strong> <span className="text-ink-400">(<Countdown to={r.claimDeadline} compact onDone="closing now" />{" "}<Tr>{"left)"}</Tr></span><Tr>{". Unclaimed prizes pass to the next eligible entrant under the competition rules."}</Tr></p>;
     case "claimed":
     case "preparing":
-      return <p className="text-sm text-ink-200"><Tr>{r.status === "preparing" ? "The sponsor is preparing your prize." : "Claimed — the sponsor has been told."}</Tr> {r.dueAt && <><Tr>{"Promised by"}</Tr>{" "}<strong><LocalTime iso={r.dueAt} style="date" /></strong>.</>} {r.mine?.shipping && <span className="text-ink-400"><Tr>{"Shipping to"}</Tr>{" "}{r.mine.shipping.city}, {getCountry(r.mine.shipping.country)?.name}.</span>}</p>;
+      return <p className="text-sm text-ink-200"><Tr>{r.status === "preparing" ? "The sponsor is preparing your prize." : "Claimed — the sponsor has been told."}</Tr> {r.dueAt && <><Tr>{"Promised by"}</Tr>{" "}<strong><LocalTime iso={r.dueAt} style="date" /></strong>.</>} {r.mine?.shipping && <span className="text-ink-400"><Tr>{"Shipping to"}</Tr>{" "}{r.mine.shipping.city}, <CountryName code={r.mine.shipping.country} />.</span>}</p>;
     case "shipped":
       return <p className="flex flex-wrap items-center gap-1.5 text-sm text-ink-200"><Truck className="size-4 text-info-500" aria-hidden />{" "}<Tr>{"Shipped with"}</Tr>{" "}{r.carrier}{" "}<Tr>{"· tracking"}</Tr>{" "}<code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs">{r.trackingNumber}</code></p>;
     case "delivered":
@@ -173,6 +176,7 @@ function StatusBlock({ r, showCode, setShowCode }: { r: MyReward; showCode: bool
 
 function ClaimDialog({ r, account, onClose }: { r: MyReward; account: { email: string; country: string }; onClose: () => void }) {
   const tr = useTr();
+  const country = useCountryName();
   const router = useRouter();
   const toast = useToast();
   const ship = r.method === "shipping";
@@ -223,7 +227,7 @@ function ClaimDialog({ r, account, onClose }: { r: MyReward; account: { email: s
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label={tr("State / region")} optional>{(p) => (<Input {...p} value={f.region} onChange={set("region")} autoComplete="address-level1" />)}</Field>
-              <Field label={tr("Country")} error={errors.country} hint={`Ships to ${allowed.map((c) => getCountry(c)?.name ?? c).join(", ")}`}>
+              <Field label={tr("Country")} error={errors.country} hint={fill(tr("Ships to {countries}"), { countries: country.list(allowed) })}>
                 {(p) => (<Select {...p} value={f.country} onChange={set("country")} invalid={!!errors.country}>
                   {COUNTRIES.filter((c) => allowed.includes(c.code)).map((c) => <option key={c.code} value={c.code}><bdi>{c.name}</bdi></option>)}
                 </Select>)}

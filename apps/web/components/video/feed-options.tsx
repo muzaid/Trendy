@@ -38,7 +38,7 @@ export function FeedOptions({ v, open, onClose, onReport, signedIn, onHidden }: 
         ) : v.reasons?.length ? (
           <div className="rounded-2xl bg-white/[0.04] p-4 text-sm">
             <p className="flex items-center gap-2 font-semibold"><Info className="size-4 text-volt-400" aria-hidden /><Tr>{"Why you're seeing this"}</Tr></p>
-            <ul className="mt-2 list-disc space-y-1 ps-5 text-ink-200">{v.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-ink-200">{v.reasons.map((r) => <li key={r}><Tr>{r}</Tr></li>)}</ul>
             {signedIn && <Link href="/me/settings/feed" className="mt-2 inline-block text-xs text-ink-300 underline"><Tr>{"Manage your feed"}</Tr></Link>}
           </div>
         ) : null}

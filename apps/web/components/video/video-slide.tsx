@@ -209,7 +209,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
           playsInline
           loop
           muted={cb.muted}
-          aria-label={v.altText || v.caption || `Video by ${name}`}
+          aria-label={v.altText || v.caption || tr(`Video by ${name}`)}
           className="absolute inset-0 size-full object-cover"
           onPlay={() => { setPlaying(true); setFailed(false); }}
           onPause={() => setPlaying(false)}
@@ -362,19 +362,19 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
   function actions() {
     return (
       <>
-        <button className={actionBtn} onClick={() => toggle("like")} aria-pressed={v.viewer.liked} aria-label={`Like, ${compact(v.counts.likes)} likes`}>
+        <button className={actionBtn} onClick={() => toggle("like")} aria-pressed={v.viewer.liked} aria-label={tr(`Like, ${compact(v.counts.likes)} likes`)}>
           <span className={actionIcon}><Heart className={clsx("size-6", v.viewer.liked && "fill-volt-400 text-volt-400")} /></span>
           {compact(v.counts.likes)}
         </button>
-        <button className={actionBtn} onClick={() => cb.onOpenComments(v)} aria-label={`Comments, ${compact(v.counts.comments)}`}>
+        <button className={actionBtn} onClick={() => cb.onOpenComments(v)} aria-label={tr(`Comments, ${compact(v.counts.comments)}`)}>
           <span className={actionIcon}><MessageCircle className="size-6" /></span>
           {compact(v.counts.comments)}
         </button>
-        <button className={actionBtn} onClick={() => toggle("save")} aria-pressed={v.viewer.saved} aria-label={`Save, ${compact(v.counts.saves)} saves`}>
+        <button className={actionBtn} onClick={() => toggle("save")} aria-pressed={v.viewer.saved} aria-label={tr(`Save, ${compact(v.counts.saves)} saves`)}>
           <span className={actionIcon}><Bookmark className={clsx("size-6", v.viewer.saved && "fill-gold-400 text-gold-400")} /></span>
           {compact(v.counts.saves)}
         </button>
-        <button className={actionBtn} onClick={() => setSharing(true)} aria-label={`Share, ${compact(v.counts.shares)} shares`}>
+        <button className={actionBtn} onClick={() => setSharing(true)} aria-label={tr(`Share, ${compact(v.counts.shares)} shares`)}>
           <span className={actionIcon}><Share2 className="size-6" /></span>
           {compact(v.counts.shares)}
         </button>

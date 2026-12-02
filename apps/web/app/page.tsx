@@ -16,6 +16,7 @@ import { getMe, serverApi } from "@/lib/server";
 import type { FeedPage } from "@/lib/types";
 import { Tr } from "@/components/i18n/tr";
 import { getTr } from "@/lib/i18n/server";
+import { CountryList, CountryName } from "@/components/i18n/country";
 
 /** Public lists for the showcase sections. A failure hides that section rather than breaking the page. */
 async function publicList<T>(path: string): Promise<T[]> {
@@ -148,7 +149,7 @@ export default async function Landing() {
               <li key={s.title} className="rounded-3xl bg-white/[0.03] p-6 ring-1 ring-white/10">
                 <span className="grid size-11 place-items-center rounded-2xl bg-volt-400/10 text-volt-400 [&>svg]:size-5" aria-hidden>{s.icon}</span>
                 <p className="mt-4 font-display text-lg font-bold"><span className="text-ink-500">{i + 1}.</span> <bdi><Tr>{String(s.title ?? "")}</Tr></bdi></p>
-                <p className="mt-1 leading-relaxed text-ink-400"><bdi>{s.body}</bdi></p>
+                <p className="mt-1 leading-relaxed text-ink-400"><Tr>{s.body}</Tr></p>
               </li>
             ))}
           </ol>
@@ -176,7 +177,7 @@ export default async function Landing() {
                   "A first-class participation reward: exact completion criteria, cap and expiry shown up front.",
                   "Scoring is versioned and auditable, with tie-break rules published in advance.",
                 ].map((t) => (
-                  <li key={t} className="flex gap-3"><BadgeCheck className="mt-0.5 size-5 shrink-0 text-volt-400" aria-hidden /><span>{t}</span></li>
+                  <li key={t} className="flex gap-3"><BadgeCheck className="mt-0.5 size-5 shrink-0 text-volt-400" aria-hidden /><span><Tr>{t}</Tr></span></li>
                 ))}
               </ul>
             </div>
@@ -187,8 +188,8 @@ export default async function Landing() {
                 { rank: "3rd", prize: "Signature spice hamper", meta: "AED 180 · tracked shipping in UAE" },
               ].map((p) => (
                 <div key={p.rank} className="flex items-center gap-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-gold-400 font-display text-sm font-extrabold text-ink-950">{p.rank}</span>
-                  <div><p className="font-semibold">{p.prize}</p><p className="text-sm text-ink-400">{p.meta}</p></div>
+                  <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-gold-400 font-display text-sm font-extrabold text-ink-950"><Tr>{p.rank}</Tr></span>
+                  <div><p className="font-semibold"><Tr>{p.prize}</Tr></p><p className="text-sm text-ink-400"><Tr>{p.meta}</Tr></p></div>
                 </div>
               ))}
               <div className="flex items-center gap-4 rounded-2xl bg-volt-400 p-4 text-ink-950">
@@ -214,8 +215,8 @@ export default async function Landing() {
             ].map(([t, d], i) => (
               <li key={t} className="relative rounded-2xl bg-white/[0.03] p-5 ring-1 ring-white/10">
                 <span className="font-display text-sm font-bold text-volt-400">0{i + 1}</span>
-                <p className="mt-2 font-display text-lg font-semibold">{t}</p>
-                <p className="mt-1 text-sm leading-relaxed text-ink-400">{d}</p>
+                <p className="mt-2 font-display text-lg font-semibold"><Tr>{t}</Tr></p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-400"><Tr>{d}</Tr></p>
               </li>
             ))}
           </ol>
@@ -236,7 +237,7 @@ export default async function Landing() {
             </div>
             <ul className="flex max-w-md flex-wrap gap-2">
               {COUNTRIES.map((c) => (
-                <li key={c.code} className="rounded-full bg-ink-50 px-3.5 py-1.5 text-sm font-medium ring-1 ring-ink-200"><bdi>{c.name}</bdi></li>
+                <li key={c.code} className="rounded-full bg-ink-50 px-3.5 py-1.5 text-sm font-medium ring-1 ring-ink-200"><CountryName code={c.code} /></li>
               ))}
             </ul>
           </div>
@@ -267,7 +268,6 @@ export default async function Landing() {
 
 function FeaturedCompetition({ c }: { c: Card }) {
   const ranked = c.prizes.filter((p) => p.kind === "rank" && p.rank !== null).sort((a, b) => a.rank! - b.rank!).slice(0, 3);
-  const countries = c.countries.length > 4 ? `${c.countries.length} countries` : c.countries.map((x) => getCountry(x)?.name ?? x).join(", ");
   return (
     <section aria-labelledby="featured-title" className="mx-auto max-w-7xl px-5 sm:px-8">
       <div className="grid grid-cols-1 items-center gap-5 rounded-3xl bg-white/[0.04] p-5 ring-1 ring-white/10 sm:p-6 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
@@ -291,7 +291,7 @@ function FeaturedCompetition({ c }: { c: Card }) {
               <Gift className="size-4 shrink-0" aria-hidden /><Tr>{"Every accepted entry:"}</Tr>{" "}<bdi>{c.reward.title}</bdi>
             </p>
           )}
-          <p className="mt-2 text-xs text-ink-400"><Tr>{"Ends in"}</Tr>{" "}<Countdown to={c.endAt} compact /> · {c.entries}{" "}<Tr>{"entr"}</Tr><Tr>{c.entries === 1 ? "y" : "ies"}</Tr> · {countries}
+          <p className="mt-2 text-xs text-ink-400"><Tr>{"Ends in"}</Tr>{" "}<Countdown to={c.endAt} compact /> · {c.entries}{" "}<Tr>{"entr"}</Tr><Tr>{c.entries === 1 ? "y" : "ies"}</Tr> · <CountryList codes={c.countries} max={4} />
           </p>
         </div>
         <div className="flex flex-wrap gap-2 lg:flex-col">
@@ -307,10 +307,10 @@ function ShelfHeading({ id, eyebrow, title, href, link }: { id: string; eyebrow:
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-sm font-semibold tracking-wide text-volt-400 uppercase">{eyebrow}</p>
-        <h2 id={id} className="mt-2 font-display text-2xl font-bold text-balance sm:text-3xl">{title}</h2>
+        <p className="text-sm font-semibold tracking-wide text-volt-400 uppercase"><Tr>{eyebrow}</Tr></p>
+        <h2 id={id} className="mt-2 font-display text-2xl font-bold text-balance sm:text-3xl"><Tr>{title}</Tr></h2>
       </div>
-      <Link href={href} className="flex items-center gap-1 text-sm font-semibold text-volt-300 hover:text-volt-200">{link}<ArrowRight className="size-4" aria-hidden /></Link>
+      <Link href={href} className="flex items-center gap-1 text-sm font-semibold text-volt-300 hover:text-volt-200"><Tr>{link}</Tr><ArrowRight className="size-4" aria-hidden /></Link>
     </div>
   );
 }
@@ -318,8 +318,8 @@ function ShelfHeading({ id, eyebrow, title, href, link }: { id: string; eyebrow:
 function SectionHeading({ eyebrow, title, align = "center" }: { eyebrow: string; title: string; align?: "center" | "left" }) {
   return (
     <div className={align === "center" ? "mx-auto max-w-3xl text-center" : ""}>
-      <p className="text-sm font-semibold tracking-wide text-volt-400 uppercase">{eyebrow}</p>
-      <h2 className="mt-3 font-display text-3xl font-bold text-balance sm:text-[44px] sm:leading-[1.08]">{title}</h2>
+      <p className="text-sm font-semibold tracking-wide text-volt-400 uppercase"><Tr>{eyebrow}</Tr></p>
+      <h2 className="mt-3 font-display text-3xl font-bold text-balance sm:text-[44px] sm:leading-[1.08]"><Tr>{title}</Tr></h2>
     </div>
   );
 }
@@ -328,7 +328,7 @@ function Pillar({ icon, title, body, accent }: { icon: React.ReactNode; title: s
   return (
     <div className={`group rounded-3xl p-7 ring-1 transition-colors ${accent ? "bg-volt-400 text-ink-950 ring-volt-400" : "bg-white/[0.03] ring-white/10 hover:bg-white/[0.05]"}`}>
       <span className={`grid size-12 place-items-center rounded-2xl [&>svg]:size-6 ${accent ? "bg-ink-950 text-volt-400" : "bg-white/5 text-volt-400"}`}>{icon}</span>
-      <h3 className="mt-6 font-display text-xl font-bold">{title}</h3>
+      <h3 className="mt-6 font-display text-xl font-bold"><Tr>{title}</Tr></h3>
       <p className={`mt-2 leading-relaxed ${accent ? "text-ink-800" : "text-ink-400"}`}>{body}</p>
     </div>
   );
@@ -338,7 +338,7 @@ function TrustNote({ icon, title, body }: { icon: React.ReactNode; title: string
   return (
     <div className="flex gap-4 rounded-2xl p-5 ring-1 ring-white/10">
       <span className="text-volt-400 [&>svg]:size-6">{icon}</span>
-      <div><p className="font-semibold">{title}</p><p className="mt-1 text-sm leading-relaxed text-ink-400">{body}</p></div>
+      <div><p className="font-semibold"><Tr>{title}</Tr></p><p className="mt-1 text-sm leading-relaxed text-ink-400"><Tr>{body}</Tr></p></div>
     </div>
   );
 }

@@ -16,6 +16,8 @@ import { api, ApiError } from "@/lib/api";
 import type { ProductDto } from "@/lib/types";
 import { Tr } from "@/components/i18n/tr";
 import { useTr } from "@/components/i18n/provider";
+import { fill } from "@/lib/i18n";
+import { useCountryName } from "@/components/i18n/provider";
 
 const REASON: Record<string, string> = {
   out_of_stock: "Sold out right now.",
@@ -111,6 +113,8 @@ function ServicePanel({ product: p, preview }: { product: ProductDto; preview: b
 }
 
 function ProductPanel({ product: p, preview }: { product: ProductDto; preview: boolean }) {
+  const tr = useTr();
+  const country = useCountryName();
   const toast = useToast();
   const firstAvailable = p.variants.find((v) => v.available) ?? p.variants[0];
   const [variantId, setVariantId] = useState(firstAvailable?.id);
@@ -172,7 +176,7 @@ function ProductPanel({ product: p, preview }: { product: ProductDto; preview: b
         {!p.availability.available && p.availability.reason && <p className="text-sm text-ink-300" role="status">{REASON[p.availability.reason]}</p>}
         <p className="flex items-start gap-2 text-xs text-ink-400">
           <Truck className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <Tr>{p.shipsTo ? `Ships to ${p.shipsTo.map((c) => getCountry(c)?.name ?? c).join(", ")}.` : "Ships to all VYBE countries."}</Tr>{" "}<Tr>{"Checkout happens on the seller's website."}</Tr></p>
+          {p.shipsTo ? fill(tr("Ships to {countries}."), { countries: country.list(p.shipsTo) }) : tr("Ships to all VYBE countries.")}{" "}<Tr>{"Checkout happens on the seller's website."}</Tr></p>
         {p.fulfillmentOptions.length > 0 && (
           <p className="flex items-start gap-2 text-xs text-ink-400">
             <Store className="mt-0.5 size-4 shrink-0" aria-hidden />

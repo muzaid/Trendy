@@ -27,6 +27,7 @@ const AUDIT_LABELS: Record<string, string> = {
   "member.left": "left the team",
   "member.invitation_accepted": "accepted an invitation",
   "member.invitation_declined": "declined an invitation",
+  "competition.participant_limit_changed": "changed a competition's participant limit",
 };
 
 export function auditLabel(action: string) {

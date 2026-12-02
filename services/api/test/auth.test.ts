@@ -20,6 +20,20 @@ const valid = {
 };
 
 describe("registration", () => {
+  it("starts the account in the language picked before sign-up, or the country's language", async () => {
+    const reg = (over: object) => ctx.app.inject({ method: "POST", url: "/api/v1/auth/register", payload: { ...valid, ...over } });
+    const uae = await reg({ email: "lang.ae@example.com", handle: "lang.ae", country: "AE" });
+    expect(uae.json().user.locale).toBe("ar");
+    const pk = await reg({ email: "lang.pk@example.com", handle: "lang.pk", country: "PK" });
+    expect(pk.json().user.locale).toBe("ur");
+    const gb = await reg({ email: "lang.gb@example.com", handle: "lang.gb", country: "GB" });
+    expect(gb.json().user.locale).toBe("en");
+    // A language chosen before signing up wins over the country.
+    const picked = await reg({ email: "lang.pick@example.com", handle: "lang.pick", country: "AE", locale: "en" });
+    expect(picked.json().user.locale).toBe("en");
+    expect((await reg({ email: "lang.bad@example.com", handle: "lang.bad", locale: "fr" })).statusCode).toBe(400);
+  });
+
   it("creates an account, sets an httpOnly session cookie and returns the profile", async () => {
     const res = await ctx.app.inject({ method: "POST", url: "/api/v1/auth/register", payload: valid });
     expect(res.statusCode).toBe(201);

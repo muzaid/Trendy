@@ -12,6 +12,8 @@ import { Field, Input, Select, Textarea, controlClass } from "@/components/ui/fi
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import type { Category, Country, ProductDto } from "@/lib/types";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 interface VariantRow { id?: string; title: string; sku: string; price: string; compareAtPrice: string; inventory: string }
 const blankVariant = (): VariantRow => ({ title: "", sku: "", price: "", compareAtPrice: "", inventory: "" });
@@ -19,6 +21,7 @@ const blankVariant = (): VariantRow => ({ title: "", sku: "", price: "", compare
 export function ProductEditor({ businessId, categories, countries, defaultCurrency, defaultCategory, product, readOnly = false }: {
   businessId: string; categories: Category[]; countries: Country[]; defaultCurrency: string; defaultCategory: string | null; product?: ProductDto; readOnly?: boolean;
 }) {
+  const tr = useTr();
   const router = useRouter();
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -128,44 +131,44 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <fieldset disabled={readOnly} className="min-w-0 space-y-6">
         {formError && <Alert kind="danger">{formError}</Alert>}
-        {product?.policyStatus === "pending_review" && <Alert kind="warning" title="In policy review">{product.policyReason ?? "This product is being reviewed."} It won&apos;t appear publicly until approved.</Alert>}
-        {readOnly && <Alert kind="info">You can view this product, but your role can&apos;t edit the catalog.</Alert>}
+        {product?.policyStatus === "pending_review" && <Alert kind="warning" title={tr("In policy review")}><Tr>{product.policyReason ?? "This product is being reviewed."}</Tr>{" "}<Tr>{"It won't appear publicly until approved."}</Tr></Alert>}
+        {readOnly && <Alert kind="info"><Tr>{"You can view this product, but your role can't edit the catalog."}</Tr></Alert>}
 
-        <Panel title="Details">
+        <Panel title={tr("Details")}>
           <div className="space-y-5">
             <fieldset>
-              <legend className="text-sm font-medium text-ink-800">Type</legend>
+              <legend className="text-sm font-medium text-ink-800"><Tr>{"Type"}</Tr></legend>
               <div className="mt-2 flex gap-2">
                 {(["product", "service"] as const).map((k) => (
                   <button key={k} type="button" aria-pressed={v.kind === k} onClick={() => set("kind", k)}
                     className={clsx("rounded-full px-4 py-2 text-sm font-semibold ring-1", v.kind === k ? "bg-ink-900 text-white ring-ink-900" : "text-ink-700 ring-ink-200 hover:bg-ink-50")}>
-                    {k === "product" ? "Product" : "Service"}
+                    <Tr>{k === "product" ? "Product" : "Service"}</Tr>
                   </button>
                 ))}
               </div>
-              <p className="mt-1.5 text-[13px] text-ink-500">{isService ? "Something you do for customers, like a class, appointment or consultation. Customers message you to book." : "Something customers buy and receive, sold on your website."}</p>
+              <p className="mt-1.5 text-[13px] text-ink-500"><Tr>{isService ? "Something you do for customers, like a class, appointment or consultation. Customers message you to book." : "Something customers buy and receive, sold on your website."}</Tr></p>
             </fieldset>
-            <Field tone="light" label="Title" error={err("title")}>{(p) => <Input tone="light" {...p} value={v.title} onChange={(e) => set("title", e.target.value)} maxLength={120} invalid={!!err("title")} placeholder="Trail Shell 3L Jacket" />}</Field>
-            <Field tone="light" label="Description" optional error={err("description")} hint={`${v.description.length}/5000`}>{(p) => <Textarea tone="light" {...p} value={v.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} className="min-h-32" />}</Field>
+            <Field tone="light" label={tr("Title")} error={err("title")}>{(p) => <Input tone="light" {...p} value={v.title} onChange={(e) => set("title", e.target.value)} maxLength={120} invalid={!!err("title")} placeholder={tr("Trail Shell 3L Jacket")} />}</Field>
+            <Field tone="light" label={tr("Description")} optional error={err("description")} hint={`${v.description.length}/5000`}>{(p) => <Textarea tone="light" {...p} value={v.description} onChange={(e) => set("description", e.target.value)} maxLength={5000} className="min-h-32" />}</Field>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <Field tone="light" label="Category" hint={categories.find((c) => c.slug === v.categorySlug)?.restricted ? "Restricted category — products are reviewed before going live." : undefined}>
+              <Field tone="light" label={tr("Category")} hint={tr(categories.find((c) => c.slug === v.categorySlug)?.restricted ? "Restricted category — products are reviewed before going live." : undefined)}>
                 {(p) => (
                   <Select tone="light" {...p} value={v.categorySlug} onChange={(e) => set("categorySlug", e.target.value)}>
                     {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}{c.restricted ? " (restricted)" : ""}</option>)}
                   </Select>
                 )}
               </Field>
-              <Field tone="light" label="Currency" error={err("currency")} hint={product ? "Changing currency requires re-entering prices." : undefined}>
+              <Field tone="light" label={tr("Currency")} error={err("currency")} hint={tr(product ? "Changing currency requires re-entering prices." : undefined)}>
                 {(p) => <Select tone="light" {...p} value={v.currency} onChange={(e) => set("currency", e.target.value)}>{SUPPORTED_CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}</Select>}
               </Field>
             </div>
-            <Field tone="light" label="Tags" optional error={err("tags") ?? err("tags.0")} hint="Comma-separated, up to 10 — helps people find this in search.">
-              {(p) => <Input tone="light" {...p} value={v.tags} onChange={(e) => set("tags", e.target.value)} placeholder="gift, vegan, handmade" />}
+            <Field tone="light" label={tr("Tags")} optional error={err("tags") ?? err("tags.0")} hint={tr("Comma-separated, up to 10 — helps people find this in search.")}>
+              {(p) => <Input tone="light" {...p} value={v.tags} onChange={(e) => set("tags", e.target.value)} placeholder={tr("gift, vegan, handmade")} />}
             </Field>
           </div>
         </Panel>
 
-        <Panel title="Images" action={<span className="text-xs text-ink-500">{images.length}/8 · first image is the cover</span>}>
+        <Panel title={tr("Images")} action={<span className="text-xs text-ink-500">{images.length}<Tr>{"/8 · first image is the cover"}</Tr></span>}>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
             {images.map((img, i) => (
               <div key={img.assetId} className="group relative aspect-square overflow-hidden rounded-xl bg-ink-100 ring-1 ring-ink-100">
@@ -174,10 +177,10 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
                 {!readOnly && (
                   <div className="absolute inset-x-1 bottom-1 flex justify-between opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
                     <span className="flex gap-1">
-                      <button type="button" disabled={i === 0} onClick={() => setImages((a) => { const b = [...a]; [b[i - 1], b[i]] = [b[i]!, b[i - 1]!]; return b; })} className="grid size-7 place-items-center rounded-full bg-white/90 text-ink-800 disabled:opacity-40" aria-label="Move image earlier"><ArrowLeft className="size-3.5" /></button>
-                      <button type="button" disabled={i === images.length - 1} onClick={() => setImages((a) => { const b = [...a]; [b[i + 1], b[i]] = [b[i]!, b[i + 1]!]; return b; })} className="grid size-7 place-items-center rounded-full bg-white/90 text-ink-800 disabled:opacity-40" aria-label="Move image later"><ArrowRight className="size-3.5" /></button>
+                      <button type="button" disabled={i === 0} onClick={() => setImages((a) => { const b = [...a]; [b[i - 1], b[i]] = [b[i]!, b[i - 1]!]; return b; })} className="grid size-7 place-items-center rounded-full bg-white/90 text-ink-800 disabled:opacity-40" aria-label={tr("Move image earlier")}><ArrowLeft className="size-3.5" /></button>
+                      <button type="button" disabled={i === images.length - 1} onClick={() => setImages((a) => { const b = [...a]; [b[i + 1], b[i]] = [b[i]!, b[i + 1]!]; return b; })} className="grid size-7 place-items-center rounded-full bg-white/90 text-ink-800 disabled:opacity-40" aria-label={tr("Move image later")}><ArrowRight className="size-3.5" /></button>
                     </span>
-                    <button type="button" onClick={() => setImages((a) => a.filter((x) => x.assetId !== img.assetId))} className="grid size-7 place-items-center rounded-full bg-white/90 text-danger-500" aria-label="Remove image"><X className="size-3.5" /></button>
+                    <button type="button" onClick={() => setImages((a) => a.filter((x) => x.assetId !== img.assetId))} className="grid size-7 place-items-center rounded-full bg-white/90 text-danger-500" aria-label={tr("Remove image")}><X className="size-3.5" /></button>
                   </div>
                 )}
               </div>
@@ -185,16 +188,16 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
             {!readOnly && images.length < 8 && (
               <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
                 className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ink-200 text-sm text-ink-500 hover:border-ink-400 hover:text-ink-800 disabled:opacity-60">
-                <ImagePlus className="size-6" aria-hidden />{uploading ? "Uploading…" : "Add images"}
+                <ImagePlus className="size-6" aria-hidden /><Tr>{uploading ? "Uploading…" : "Add images"}</Tr>
               </button>
             )}
           </div>
-          <input ref={fileRef} type="file" multiple accept={MEDIA_LIMITS.image.mimeTypes.join(",")} className="sr-only" aria-label="Upload product images" onChange={(e) => { if (e.target.files) void addImages(e.target.files); e.target.value = ""; }} />
+          <input ref={fileRef} type="file" multiple accept={MEDIA_LIMITS.image.mimeTypes.join(",")} className="sr-only" aria-label={tr("Upload product images")} onChange={(e) => { if (e.target.files) void addImages(e.target.files); e.target.value = ""; }} />
           {err("imageAssetIds") && <p className="mt-2 text-[13px] font-medium text-danger-500">{err("imageAssetIds")}</p>}
         </Panel>
 
-        <Panel title="Options & pricing" action={!readOnly && <Button size="sm" variant="outline-light" icon={<Plus className="size-4" aria-hidden />} onClick={() => setVariants((r) => [...r, blankVariant()])} disabled={variants.length >= 50}>Add option</Button>}>
-          <p className="mb-4 text-sm text-ink-500">Each option (size, colour, bundle…) has its own SKU, price and stock. Leave stock empty if you don&apos;t track it. A “was” price shows the item as on sale.</p>
+        <Panel title={tr("Options & pricing")} action={!readOnly && <Button size="sm" variant="outline-light" icon={<Plus className="size-4" aria-hidden />} onClick={() => setVariants((r) => [...r, blankVariant()])} disabled={variants.length >= 50}><Tr>{"Add option"}</Tr></Button>}>
+          <p className="mb-4 text-sm text-ink-500"><Tr>{"Each option (size, colour, bundle…) has its own SKU, price and stock. Leave stock empty if you don't track it. A “was” price shows the item as on sale."}</Tr></p>
           {err("variants") && <p className="mb-3 text-[13px] font-medium text-danger-500">{err("variants")}</p>}
           <div className="space-y-3">
             {variants.map((r, i) => (
@@ -229,40 +232,40 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
         </Panel>
 
         {isService ? (
-        <Panel title="Service details">
+        <Panel title={tr("Service details")}>
           <div className="space-y-5">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <Field tone="light" label="Duration (minutes)" error={err("durationMinutes")}>
+              <Field tone="light" label={tr("Duration (minutes)")} error={err("durationMinutes")}>
                 {(p) => <Input tone="light" {...p} type="number" min={5} max={1440} step={5} value={v.durationMinutes} onChange={(e) => set("durationMinutes", e.target.value)} invalid={!!err("durationMinutes")} placeholder="60" />}
               </Field>
-              <Field tone="light" label="Where it happens" error={err("serviceLocation")}>
+              <Field tone="light" label={tr("Where it happens")} error={err("serviceLocation")}>
                 {(p) => (
                   <Select tone="light" {...p} value={v.serviceLocation} onChange={(e) => set("serviceLocation", e.target.value as typeof v.serviceLocation)}>
-                    <option value="">Choose…</option>
-                    {SERVICE_LOCATIONS.map((l) => <option key={l} value={l}>{SERVICE_LOCATION_LABELS[l]}</option>)}
+                    <option value="">{tr("Choose…")}</option>
+                    {SERVICE_LOCATIONS.map((l) => <option key={l} value={l}><Tr>{String(SERVICE_LOCATION_LABELS[l] ?? "")}</Tr></option>)}
                   </Select>
                 )}
               </Field>
             </div>
-            <Field tone="light" label="Booking link" optional error={err("checkoutUrl")} hint="If you take bookings on your own website. Without one, customers message you on VYBE. Online booking on VYBE arrives in a later release.">
+            <Field tone="light" label={tr("Booking link")} optional error={err("checkoutUrl")} hint={tr("If you take bookings on your own website. Without one, customers message you on VYBE. Online booking on VYBE arrives in a later release.")}>
               {(p) => <Input tone="light" {...p} type="url" value={v.checkoutUrl} onChange={(e) => set("checkoutUrl", e.target.value)} invalid={!!err("checkoutUrl")} placeholder="https://yourbusiness.com/book" />}
             </Field>
-            <Field tone="light" label="Cancellation policy" optional>{(p) => <Input tone="light" {...p} value={v.returnsPolicy} maxLength={1000} onChange={(e) => set("returnsPolicy", e.target.value)} placeholder="Free cancellation up to 24 hours before" />}</Field>
+            <Field tone="light" label={tr("Cancellation policy")} optional>{(p) => <Input tone="light" {...p} value={v.returnsPolicy} maxLength={1000} onChange={(e) => set("returnsPolicy", e.target.value)} placeholder={tr("Free cancellation up to 24 hours before")} />}</Field>
           </div>
         </Panel>
         ) : (
-        <Panel title="Checkout & delivery">
+        <Panel title={tr("Checkout & delivery")}>
           <div className="space-y-5">
-            <Field tone="light" label="Checkout link" error={err("checkoutUrl")} hint="Where “Buy on merchant site” sends customers. Must start with https://. Required to publish.">
+            <Field tone="light" label={tr("Checkout link")} error={err("checkoutUrl")} hint={tr("Where “Buy on merchant site” sends customers. Must start with https://. Required to publish.")}>
               {(p) => <Input tone="light" {...p} type="url" value={v.checkoutUrl} onChange={(e) => set("checkoutUrl", e.target.value)} invalid={!!err("checkoutUrl")} placeholder="https://yourshop.com/products/…" />}
             </Field>
             <fieldset>
-              <legend className="text-sm font-medium text-ink-800">Ships to</legend>
+              <legend className="text-sm font-medium text-ink-800"><Tr>{"Ships to"}</Tr></legend>
               <div className="mt-2 flex gap-2">
                 {[true, false].map((all) => (
                   <button key={String(all)} type="button" aria-pressed={v.shipsEverywhere === all} onClick={() => set("shipsEverywhere", all)}
                     className={clsx("rounded-full px-4 py-2 text-sm font-semibold ring-1", v.shipsEverywhere === all ? "bg-ink-900 text-white ring-ink-900" : "text-ink-700 ring-ink-200 hover:bg-ink-50")}>
-                    {all ? "All VYBE countries" : "Selected countries"}
+                    <Tr>{all ? "All VYBE countries" : "Selected countries"}</Tr>
                   </button>
                 ))}
               </div>
@@ -282,27 +285,27 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
               {err("shipsTo") && <p className="mt-2 text-[13px] font-medium text-danger-500">{err("shipsTo")}</p>}
             </fieldset>
             <fieldset>
-              <legend className="text-sm font-medium text-ink-800">How customers get it <span className="font-normal text-ink-500">(optional)</span></legend>
+              <legend className="text-sm font-medium text-ink-800"><Tr>{"How customers get it"}</Tr>{" "}<span className="font-normal text-ink-500"><Tr>{"(optional)"}</Tr></span></legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {FULFILLMENT_OPTIONS.map((o) => {
                   const on = v.fulfillmentOptions.includes(o);
                   return (
                     <button key={o} type="button" aria-pressed={on} onClick={() => set("fulfillmentOptions", on ? v.fulfillmentOptions.filter((x) => x !== o) : [...v.fulfillmentOptions, o])}
                       className={clsx("rounded-full px-3 py-1.5 text-sm ring-1", on ? "bg-ink-100 font-semibold text-ink-900 ring-ink-300" : "text-ink-600 ring-ink-200 hover:bg-ink-50")}>
-                      {FULFILLMENT_OPTION_LABELS[o]}
+                      <Tr>{String(FULFILLMENT_OPTION_LABELS[o] ?? "")}</Tr>
                     </button>
                   );
                 })}
               </div>
             </fieldset>
             {v.fulfillmentOptions.includes("pickup") && (
-              <Field tone="light" label="Pickup details" error={err("pickupNote")} hint="Where and when customers can collect.">
-                {(p) => <Input tone="light" {...p} value={v.pickupNote} maxLength={200} onChange={(e) => set("pickupNote", e.target.value)} invalid={!!err("pickupNote")} placeholder="Our shop at 12 Market St, 10:00–18:00" />}
+              <Field tone="light" label={tr("Pickup details")} error={err("pickupNote")} hint={tr("Where and when customers can collect.")}>
+                {(p) => <Input tone="light" {...p} value={v.pickupNote} maxLength={200} onChange={(e) => set("pickupNote", e.target.value)} invalid={!!err("pickupNote")} placeholder={tr("Our shop at 12 Market St, 10:00–18:00")} />}
               </Field>
             )}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <Field tone="light" label="Delivery estimate" optional>{(p) => <Input tone="light" {...p} value={v.deliveryEstimate} maxLength={80} onChange={(e) => set("deliveryEstimate", e.target.value)} placeholder="3–5 business days" />}</Field>
-              <Field tone="light" label="Returns policy" optional>{(p) => <Input tone="light" {...p} value={v.returnsPolicy} maxLength={1000} onChange={(e) => set("returnsPolicy", e.target.value)} placeholder="Free returns within 30 days" />}</Field>
+              <Field tone="light" label={tr("Delivery estimate")} optional>{(p) => <Input tone="light" {...p} value={v.deliveryEstimate} maxLength={80} onChange={(e) => set("deliveryEstimate", e.target.value)} placeholder={tr("3–5 business days")} />}</Field>
+              <Field tone="light" label={tr("Returns policy")} optional>{(p) => <Input tone="light" {...p} value={v.returnsPolicy} maxLength={1000} onChange={(e) => set("returnsPolicy", e.target.value)} placeholder={tr("Free returns within 30 days")} />}</Field>
             </div>
           </div>
         </Panel>
@@ -312,17 +315,17 @@ export function ProductEditor({ businessId, categories, countries, defaultCurren
       {!readOnly && (
         <aside className="space-y-3 lg:sticky lg:top-8 lg:self-start">
           <Panel>
-            <p className="text-sm text-ink-500">Status</p>
-            <p className="mt-1 font-display text-lg font-semibold text-ink-950">{!product ? "New product" : product.status === "active" ? "Live" : product.status === "archived" ? "Archived" : "Draft"}</p>
+            <p className="text-sm text-ink-500"><Tr>{"Status"}</Tr></p>
+            <p className="mt-1 font-display text-lg font-semibold text-ink-950"><Tr>{!product ? "New product" : product.status === "active" ? "Live" : product.status === "archived" ? "Archived" : "Draft"}</Tr></p>
             <div className="mt-5 space-y-2">
-              <Button className="w-full" loading={saving === "publish"} disabled={!!saving} onClick={() => save("active", "publish")}>{live ? "Save changes" : "Publish"}</Button>
-              {!live && <Button className="w-full" variant="outline-light" loading={saving === "draft"} disabled={!!saving} onClick={() => save(product?.status === "archived" ? "draft" : "draft", "draft")}>{product?.status === "archived" ? "Restore as draft" : "Save draft"}</Button>}
-              {live && <Button className="w-full" variant="outline-light" loading={saving === "unpublish"} disabled={!!saving} onClick={() => save("draft", "unpublish")}>Unpublish</Button>}
+              <Button className="w-full" loading={saving === "publish"} disabled={!!saving} onClick={() => save("active", "publish")}><Tr>{live ? "Save changes" : "Publish"}</Tr></Button>
+              {!live && <Button className="w-full" variant="outline-light" loading={saving === "draft"} disabled={!!saving} onClick={() => save(product?.status === "archived" ? "draft" : "draft", "draft")}><Tr>{product?.status === "archived" ? "Restore as draft" : "Save draft"}</Tr></Button>}
+              {live && <Button className="w-full" variant="outline-light" loading={saving === "unpublish"} disabled={!!saving} onClick={() => save("draft", "unpublish")}><Tr>{"Unpublish"}</Tr></Button>}
               {product && product.status !== "archived" && (
-                <Button className="w-full text-ink-600" variant="ghost" loading={saving === "archive"} disabled={!!saving} onClick={() => save("archived", "archive")}>Archive</Button>
+                <Button className="w-full text-ink-600" variant="ghost" loading={saving === "archive"} disabled={!!saving} onClick={() => save("archived", "archive")}><Tr>{"Archive"}</Tr></Button>
               )}
             </div>
-            <p className="mt-4 text-xs leading-relaxed text-ink-500">Archived products disappear from your shop and from videos they&apos;re tagged in. Purchases happen on your own checkout; VYBE never handles payment details.</p>
+            <p className="mt-4 text-xs leading-relaxed text-ink-500"><Tr>{"Archived products disappear from your shop and from videos they're tagged in. Purchases happen on your own checkout; VYBE never handles payment details."}</Tr></p>
           </Panel>
         </aside>
       )}

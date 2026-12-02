@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Tr } from "@/components/i18n/tr";
 
 /**
  * Single-axis line chart following the VYBE dataviz spec:
@@ -141,7 +142,7 @@ export function LineChart({
               <li key={s.key} className="flex items-center gap-2">
                 <span className="h-0.5 w-3 shrink-0 rounded-full" style={{ background: s.color }} aria-hidden />
                 <span className="text-[13px] font-semibold tabular-nums">{format(s.values[hover] ?? 0)}</span>
-                <span className="truncate text-[11px] text-ink-300">{s.label}</span>
+                <span className="truncate text-[11px] text-ink-300"><Tr>{String(s.label ?? "")}</Tr></span>
               </li>
             ))}
           </ul>

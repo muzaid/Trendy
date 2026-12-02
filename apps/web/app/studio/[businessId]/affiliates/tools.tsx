@@ -10,6 +10,8 @@ import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
 import type { ProductDto } from "@/lib/types";
 import type { OfferDto } from "@/lib/x3-types";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 function useCall() {
   const router = useRouter();
@@ -25,6 +27,7 @@ function useCall() {
 }
 
 export function OfferForm({ businessId, products }: { businessId: string; products: ProductDto[] }) {
+  const tr = useTr();
   const { busy, call } = useCall();
   const [v, setV] = useState({ title: "", description: "", pct: "10", attributionDays: 30, holdDays: 30, productId: "", autoApprove: true, terms: "" });
   const [e, setE] = useState<Record<string, string>>({});
@@ -38,17 +41,17 @@ export function OfferForm({ businessId, products }: { businessId: string; produc
   }
   return (
     <form onSubmit={save} noValidate className="space-y-3">
-      <p className="text-sm font-semibold text-ink-900">New offer</p>
-      <Field tone="light" label="Title" error={e.title}>{(p) => <Input {...p} tone="light" value={v.title} onChange={(ev) => setV({ ...v, title: ev.target.value })} placeholder="10% on the Trail Shell" />}</Field>
+      <p className="text-sm font-semibold text-ink-900"><Tr>{"New offer"}</Tr></p>
+      <Field tone="light" label={tr("Title")} error={e.title}>{(p) => <Input {...p} tone="light" value={v.title} onChange={(ev) => setV({ ...v, title: ev.target.value })} placeholder={tr("10% on the Trail Shell")} />}</Field>
       <div className="grid grid-cols-3 gap-2">
-        <Field tone="light" label="Commission %" error={e.commissionBps}>{(p) => <Input {...p} tone="light" inputMode="decimal" value={v.pct} onChange={(ev) => setV({ ...v, pct: ev.target.value })} />}</Field>
-        <Field tone="light" label="Window (days)">{(p) => <Input {...p} tone="light" type="number" min={1} max={90} value={v.attributionDays} onChange={(ev) => setV({ ...v, attributionDays: Number(ev.target.value) || 1 })} />}</Field>
-        <Field tone="light" label="Hold (days)" hint="Returns window">{(p) => <Input {...p} tone="light" type="number" min={0} max={120} value={v.holdDays} onChange={(ev) => setV({ ...v, holdDays: Number(ev.target.value) || 0 })} />}</Field>
+        <Field tone="light" label={tr("Commission %")} error={e.commissionBps}>{(p) => <Input {...p} tone="light" inputMode="decimal" value={v.pct} onChange={(ev) => setV({ ...v, pct: ev.target.value })} />}</Field>
+        <Field tone="light" label={tr("Window (days)")}>{(p) => <Input {...p} tone="light" type="number" min={1} max={90} value={v.attributionDays} onChange={(ev) => setV({ ...v, attributionDays: Number(ev.target.value) || 1 })} />}</Field>
+        <Field tone="light" label={tr("Hold (days)")} hint={tr("Returns window")}>{(p) => <Input {...p} tone="light" type="number" min={0} max={120} value={v.holdDays} onChange={(ev) => setV({ ...v, holdDays: Number(ev.target.value) || 0 })} />}</Field>
       </div>
-      <Field tone="light" label="Products">{(p) => <Select {...p} tone="light" value={v.productId} onChange={(ev) => setV({ ...v, productId: ev.target.value })}><option value="">Whole catalog</option>{products.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}</Select>}</Field>
-      <Field tone="light" label="Terms" error={e.terms} hint="What counts as a sale, returns, when commission is confirmed">{(p) => <Textarea {...p} tone="light" rows={3} value={v.terms} onChange={(ev) => setV({ ...v, terms: ev.target.value })} />}</Field>
-      <Checkbox tone="light" label="Approve creators automatically" checked={v.autoApprove} onChange={(ev) => setV({ ...v, autoApprove: ev.target.checked })} />
-      <Button type="submit" loading={busy === "save"}>Publish offer</Button>
+      <Field tone="light" label={tr("Products")}>{(p) => <Select {...p} tone="light" value={v.productId} onChange={(ev) => setV({ ...v, productId: ev.target.value })}><option value="">{tr("Whole catalog")}</option>{products.map((x) => <option key={x.id} value={x.id}><Tr>{String(x.title ?? "")}</Tr></option>)}</Select>}</Field>
+      <Field tone="light" label={tr("Terms")} error={e.terms} hint={tr("What counts as a sale, returns, when commission is confirmed")}>{(p) => <Textarea {...p} tone="light" rows={3} value={v.terms} onChange={(ev) => setV({ ...v, terms: ev.target.value })} />}</Field>
+      <Checkbox tone="light" label={tr("Approve creators automatically")} checked={v.autoApprove} onChange={(ev) => setV({ ...v, autoApprove: ev.target.checked })} />
+      <Button type="submit" loading={busy === "save"}><Tr>{"Publish offer"}</Tr></Button>
     </form>
   );
 }
@@ -56,16 +59,16 @@ export function OfferForm({ businessId, products }: { businessId: string; produc
 export function OfferStatus({ offer }: { offer: OfferDto }) {
   const { busy, call } = useCall();
   const next = offer.status === "active" ? "paused" : "active";
-  if (offer.status === "ended") return <span className="text-xs text-ink-600">Ended</span>;
-  return <Button size="sm" variant="outline-light" loading={!!busy} onClick={() => call("s", "PATCH", `/affiliate-offers/${offer.id}`, { status: next }, next === "paused" ? "Offer paused" : "Offer active")}>{offer.status === "active" ? "Pause" : "Resume"}</Button>;
+  if (offer.status === "ended") return <span className="text-xs text-ink-600"><Tr>{"Ended"}</Tr></span>;
+  return <Button size="sm" variant="outline-light" loading={!!busy} onClick={() => call("s", "PATCH", `/affiliate-offers/${offer.id}`, { status: next }, next === "paused" ? "Offer paused" : "Offer active")}><Tr>{offer.status === "active" ? "Pause" : "Resume"}</Tr></Button>;
 }
 
 export function LinkDecision({ id }: { id: string }) {
   const { busy, call } = useCall();
   return (
     <span className="flex gap-1">
-      <Button size="sm" loading={busy === "a"} onClick={() => call("a", "POST", `/affiliate-links/${id}/approve`, undefined, "Approved")}>Approve</Button>
-      <Button size="sm" variant="ghost" loading={busy === "r"} onClick={() => call("r", "POST", `/affiliate-links/${id}/reject`, undefined, "Rejected")}>Reject</Button>
+      <Button size="sm" loading={busy === "a"} onClick={() => call("a", "POST", `/affiliate-links/${id}/approve`, undefined, "Approved")}><Tr>{"Approve"}</Tr></Button>
+      <Button size="sm" variant="ghost" loading={busy === "r"} onClick={() => call("r", "POST", `/affiliate-links/${id}/reject`, undefined, "Rejected")}><Tr>{"Reject"}</Tr></Button>
     </span>
   );
 }
@@ -75,19 +78,19 @@ export function PostbackKey({ businessId, current, canManage }: { businessId: st
   const [secret, setSecret] = useState<string | null>(null);
   return (
     <div className="space-y-2 text-sm">
-      <p className="text-ink-700">{current ? <>Signing secret ending <code className="rounded bg-ink-100 px-1">…{current.lastFour}</code>, created {new Date(current.createdAt).toLocaleDateString()}.</> : "No signing secret yet."}</p>
+      <p className="text-ink-700"><Tr>{current ? <><Tr>{"Signing secret ending"}</Tr>{" "}<code className="rounded bg-ink-100 px-1">…{current.lastFour}</code><Tr>{", created"}</Tr>{" "}{new Date(current.createdAt).toLocaleDateString()}.</> : "No signing secret yet."}</Tr></p>
       {secret && (
         <div className="rounded-2xl bg-warning-500/10 p-3 ring-1 ring-warning-500/30" role="status">
-          <p className="font-semibold text-ink-900">Copy this now — it won&apos;t be shown again:</p>
+          <p className="font-semibold text-ink-900"><Tr>{"Copy this now — it won't be shown again:"}</Tr></p>
           <code className="mt-1 block break-all text-xs text-ink-900">{secret}</code>
         </div>
       )}
       {canManage ? (
         <Button size="sm" variant="outline-light" icon={<KeyRound className="size-4" aria-hidden />} loading={!!busy}
           onClick={async () => { if (current && !window.confirm("Replace the current secret? Postbacks signed with the old one will stop working.")) return; const r = await call<{ secret: string }>("k", "POST", `/businesses/${businessId}/postback-key`); if (r) setSecret(r.secret); }}>
-          {current ? "Rotate secret" : "Create signing secret"}
+          <Tr>{current ? "Rotate secret" : "Create signing secret"}</Tr>
         </Button>
-      ) : <p className="text-xs text-ink-600">Only owners and admins can create or rotate the secret.</p>}
+      ) : <p className="text-xs text-ink-600"><Tr>{"Only owners and admins can create or rotate the secret."}</Tr></p>}
     </div>
   );
 }

@@ -37,14 +37,14 @@ export function Field({ label, hint, error, tone = "dark", optional, className, 
   return (
     <div className={clsx("space-y-1.5", className)}>
       <label htmlFor={id} className={clsx("flex items-baseline justify-between text-sm font-medium", tone === "dark" ? "text-ink-100" : "text-ink-800")}>
-        {label}
+        <Tr>{label}</Tr>
         {optional && <span className={clsx("text-xs font-normal", tone === "dark" ? "text-ink-400" : "text-ink-400")}><Tr>{"Optional"}</Tr></span>}
       </label>
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": error || hint ? descId : undefined })}
       {error ? (
-        <p id={descId} className="text-[13px] font-medium text-danger-500" role="alert">{error}</p>
+        <p id={descId} className="text-[13px] font-medium text-danger-500" role="alert"><Tr>{error}</Tr></p>
       ) : hint ? (
-        <p id={descId} className={clsx("text-[13px]", tone === "dark" ? "text-ink-400" : "text-ink-500")}>{hint}</p>
+        <p id={descId} className={clsx("text-[13px]", tone === "dark" ? "text-ink-400" : "text-ink-500")}><Tr>{hint}</Tr></p>
       ) : null}
     </div>
   );
@@ -86,9 +86,9 @@ export function Checkbox({ label, tone = "dark", error, ...rest }: Omit<Componen
           aria-invalid={error ? true : undefined}
           {...rest}
         />
-        <span className={tone === "dark" ? "text-ink-200" : "text-ink-700"}>{label}</span>
+        <span className={tone === "dark" ? "text-ink-200" : "text-ink-700"}><Tr>{label}</Tr></span>
       </label>
-      {error && <p className="mt-1 ps-8 text-[13px] font-medium text-danger-500" role="alert">{error}</p>}
+      {error && <p className="mt-1 ps-8 text-[13px] font-medium text-danger-500" role="alert"><Tr>{error}</Tr></p>}
     </div>
   );
 }

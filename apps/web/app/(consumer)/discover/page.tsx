@@ -16,6 +16,7 @@ import type { Category, FeedPage, ProductDto, VideoDto } from "@/lib/types";
 import { ProductCard } from "@/components/product/product-card";
 import { Tr } from "@/components/i18n/tr";
 import { getTr } from "@/lib/i18n/server";
+import { CountryList, CountryName } from "@/components/i18n/country";
 
 export const metadata: Metadata = { title: "Discover" };
 
@@ -188,7 +189,7 @@ function HashtagChip({ tag, videos }: { tag: string; videos: number }) {
 function BusinessList({ items, title = "Businesses" }: { items: BizResult[]; title?: string }) {
   return (
     <section aria-labelledby="h-biz">
-      <h2 id="h-biz" className="mb-4 font-display text-xl font-semibold">{title}</h2>
+      <h2 id="h-biz" className="mb-4 font-display text-xl font-semibold"><Tr>{title}</Tr></h2>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((b) => (
           <li key={b.id} className="min-w-0">
@@ -196,8 +197,8 @@ function BusinessList({ items, title = "Businesses" }: { items: BizResult[]; tit
               <Avatar name={b.name} src={b.logoUrl} size={52} square />
               <div className="min-w-0">
                 <p className="flex items-center gap-1 truncate font-semibold"><bdi>{b.name}</bdi><VerificationBadge status={b.verificationStatus} compact /></p>
-                <p className="truncate text-sm text-ink-400">{b.tagline ?? b.category?.name}</p>
-                <p className="mt-1 flex items-center gap-1 text-xs text-ink-400"><Users className="size-3.5" aria-hidden />{compact(b.followers)}{" "}<Tr>{"followers ·"}</Tr>{" "}{getCountry(b.country)?.name}</p>
+                <p className="truncate text-sm text-ink-400">{b.tagline ?? <Tr>{b.category?.name}</Tr>}</p>
+                <p className="mt-1 flex items-center gap-1 text-xs text-ink-400"><Users className="size-3.5" aria-hidden />{compact(b.followers)}{" "}<Tr>{"followers ·"}</Tr>{" "}<CountryName code={b.country} /></p>
               </div>
             </Link>
           </li>

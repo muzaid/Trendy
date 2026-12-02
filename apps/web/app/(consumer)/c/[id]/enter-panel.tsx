@@ -87,7 +87,7 @@ export function EnterPanel({ detail }: { detail: CompetitionDetail }) {
         ) : !v.eligibility.eligible ? (
           <div>
             <p className="flex items-center gap-2 font-semibold"><Lock className="size-4 text-ink-400" aria-hidden /><Tr>{"You can't enter this one"}</Tr></p>
-            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-ink-300">{v.eligibility.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul>
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-ink-300">{v.eligibility.reasons.map((r) => <li key={r.code}><Tr>{r.message}</Tr></li>)}</ul>
           </div>
         ) : canAddMore ? (
           c.judgingMethod === "objective" ? (

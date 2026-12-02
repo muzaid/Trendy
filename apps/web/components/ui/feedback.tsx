@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
+import { Tr } from "@/components/i18n/tr";
 
 type AlertKind = "info" | "success" | "warning" | "danger";
 const alertStyles: Record<AlertKind, { box: string; icon: ReactNode }> = {
@@ -16,8 +17,8 @@ export function Alert({ kind = "info", title, children, className }: { kind?: Al
     <div role={kind === "danger" ? "alert" : "status"} className={clsx("flex gap-3 rounded-xl px-4 py-3 text-sm ring-1", s.box, className)}>
       <span className="mt-0.5 shrink-0">{s.icon}</span>
       <div className="space-y-0.5">
-        {title && <p className="font-semibold">{title}</p>}
-        {children && <div className="text-ink-600">{children}</div>}
+        {title && <p className="font-semibold"><Tr>{title}</Tr></p>}
+        {children && <div className="text-ink-600"><Tr>{children}</Tr></div>}
       </div>
     </div>
   );
@@ -39,8 +40,8 @@ export function EmptyState({
           {icon}
         </div>
       )}
-      <h3 className={clsx("font-display text-lg font-semibold", tone === "light" ? "text-ink-900" : "text-ink-50")}>{title}</h3>
-      {children && <p className={clsx("mt-1.5 max-w-sm text-sm leading-relaxed", tone === "light" ? "text-ink-500" : "text-ink-300")}>{children}</p>}
+      <h3 className={clsx("font-display text-lg font-semibold", tone === "light" ? "text-ink-900" : "text-ink-50")}><Tr>{title}</Tr></h3>
+      {children && <p className={clsx("mt-1.5 max-w-sm text-sm leading-relaxed", tone === "light" ? "text-ink-500" : "text-ink-300")}><Tr>{children}</Tr></p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

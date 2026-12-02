@@ -62,7 +62,7 @@ export function BusinessActions({ businessId, name, subscribed: initial, canMess
         <button onClick={message} className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold text-ink-100 ring-1 ring-white/15 hover:bg-white/5">
           <MessageCircle className="size-4" aria-hidden /><Tr>{"Message"}</Tr></button>
       )}
-      <Dialog open={composer} onClose={() => setComposer(false)} title={`Message ${name}`}>
+      <Dialog open={composer} onClose={() => setComposer(false)} title={tr(`Message ${name}`)}>
         <form onSubmit={send} className="space-y-4 p-5">
           <p className="text-sm text-ink-400"><Tr>{"Your message goes to"}</Tr>{" "}{name}<Tr>{"'s team inbox. They'll reply here on VYBE — you can block them at any time."}</Tr></p>
           <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={2000} required aria-label={tr("Message")}

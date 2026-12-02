@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { labelTone, type WinnerCard } from "@/lib/fulfillment-types";
 import { Tr } from "@/components/i18n/tr";
 import { useTr } from "@/components/i18n/provider";
+import { CountryName } from "@/components/i18n/country";
 
 const TONE: Record<ReturnType<typeof labelTone>, string> = {
   success: "bg-success-500/15 text-success-500 ring-success-500/30",
@@ -57,7 +58,7 @@ function Card({ w }: { w: WinnerCard }) {
         <span className={clsx("absolute top-3 start-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold", w.rank === 1 ? "bg-gold-400 text-ink-950" : "bg-ink-950/80 text-gold-400 ring-1 ring-gold-500/40")}>
           <Trophy className="size-3.5" aria-hidden /><Tr>{place}</Tr>
         </span>
-        {w.video && <Link href={`/v/${w.video.id}`} className="absolute inset-0" aria-label={`Watch ${w.displayName}'s winning video`} />}
+        {w.video && <Link href={`/v/${w.video.id}`} className="absolute inset-0" aria-label={tr(`Watch ${w.displayName}'s winning video`)} />}
       </div>
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-center gap-3">
@@ -65,7 +66,7 @@ function Card({ w }: { w: WinnerCard }) {
           <div className="min-w-0">
             <p className="truncate font-semibold"><bdi>{w.displayName}</bdi></p>
             <p className="flex items-center gap-1 text-xs text-ink-400">
-              <Tr>{w.location ? <><MapPin className="size-3" aria-hidden />{w.location.region ? `${w.location.region}, ` : ""}{w.location.country}</> : "Location private"}</Tr>
+              <Tr>{w.location ? <><MapPin className="size-3" aria-hidden />{w.location.region ? `${w.location.region}, ` : ""}<CountryName code={w.location.countryCode} /></> : "Location private"}</Tr>
             </p>
           </div>
         </div>
@@ -74,7 +75,7 @@ function Card({ w }: { w: WinnerCard }) {
           <Link href={`/c/${w.competition.id}`} className="hover:underline"><bdi>{w.competition.title}</bdi></Link> · <Link href={`/b/${w.business.slug}`} className="inline-flex items-center gap-0.5 hover:underline"><bdi>{w.business.name}</bdi>{w.business.verified && <BadgeCheck className="size-3.5 fill-volt-400 text-ink-950" aria-label={tr("Verified business")} />}</Link>
         </p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-          <span className={clsx("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1", TONE[labelTone(w.status)])}>{w.status}</span>
+          <span className={clsx("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1", TONE[labelTone(w.status)])}><Tr>{w.status}</Tr></span>
           <span className="text-xs text-ink-500"><LocalTime iso={w.publishedAt} style="date" /></span>
         </div>
       </div>

@@ -21,7 +21,7 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 export function StatusPill({ status, label }: { status: string; label: string }) {
-  return <span className={clsx("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", STATUS_TONE[status] ?? "bg-ink-500/15")}>{label}</span>;
+  return <span className={clsx("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", STATUS_TONE[status] ?? "bg-ink-500/15")}><Tr>{label}</Tr></span>;
 }
 
 /**

@@ -84,7 +84,7 @@ export function YourData() {
             {check.kept.length > 0 && (
               <div className="text-sm text-ink-300">
                 <p><Tr>{"Some records are kept because other people rely on them. They will no longer show your name:"}</Tr></p>
-                <ul className="mt-1 list-disc space-y-0.5 ps-5">{check.kept.map((k) => <li key={k}>{k}</li>)}</ul>
+                <ul className="mt-1 list-disc space-y-0.5 ps-5">{check.kept.map((k) => <li key={k}><Tr>{k}</Tr></li>)}</ul>
               </div>
             )}
             <Field label={tr("Password")} error={errors.password}>{(p) => <Input {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} invalid={!!errors.password} />}</Field>

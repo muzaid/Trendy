@@ -7,6 +7,7 @@ import { LocalTime } from "@/components/ui/local-time";
 import { serverApi } from "@/lib/server";
 import { Tr } from "@/components/i18n/tr";
 import { getTr } from "@/lib/i18n/server";
+import { CountryList, CountryName } from "@/components/i18n/country";
 
 export const metadata: Metadata = { title: "Ad library" };
 
@@ -56,7 +57,7 @@ export default async function AdLibraryPage({ searchParams }: { searchParams: Pr
                 <p className="mt-1 line-clamp-2 text-ink-300"><bdi>{a.creative.caption}</bdi></p>
                 <dl className="mt-2 space-y-0.5 text-xs text-ink-400">
                   <div><dt className="inline"><Tr>{"Ran:"}</Tr>{" "}</dt><dd className="inline"><LocalTime iso={a.startAt} style="date" /> – <LocalTime iso={a.endAt} style="date" /> <Tr>{a.status === "active" ? "(running)" : ""}</Tr></dd></div>
-                  <div><dt className="inline"><Tr>{"Shown in:"}</Tr>{" "}</dt><dd className="inline">{a.countries.map((c) => getCountry(c)?.name ?? c).join(", ")}{" "}<Tr>{"· ages"}</Tr>{" "}{a.minAge}+</dd></div>
+                  <div><dt className="inline"><Tr>{"Shown in:"}</Tr>{" "}</dt><dd className="inline"><CountryList codes={a.countries} />{" "}<Tr>{"· ages"}</Tr>{" "}{a.minAge}+</dd></div>
                   <div><dt className="inline"><Tr>{"Goal:"}</Tr>{" "}</dt><dd className="inline"><Tr>{String(AD_OBJECTIVE_LABEL[a.objective] ?? "")}</Tr></dd></div>
                   <div><dt className="inline"><Tr>{"Impressions:"}</Tr>{" "}</dt><dd className="inline">{a.impressions}</dd></div>
                 </dl>

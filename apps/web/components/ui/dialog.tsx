@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useTr } from "@/components/i18n/provider";
+import { Tr } from "@/components/i18n/tr";
 
 /**
  * Accessible modal built on the native <dialog> element (focus trap, Esc to close, inert background).
@@ -42,7 +43,7 @@ export function Dialog({
       {open && (
         <div className="flex h-full max-h-[inherit] flex-col">
           <div className={clsx("flex items-center justify-between border-b px-5 py-4", tone === "dark" ? "border-white/10" : "border-ink-100")}>
-            <h2 className="font-display text-lg font-semibold">{title}</h2>
+            <h2 className="font-display text-lg font-semibold"><Tr>{title}</Tr></h2>
             <button onClick={onClose} className="rounded-full p-1.5 opacity-70 hover:bg-current/10 hover:opacity-100" aria-label={tr("Close")}>
               <X className="size-5" />
             </button>

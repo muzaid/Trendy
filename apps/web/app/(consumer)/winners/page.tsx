@@ -8,6 +8,7 @@ import { WinnerGrid } from "./grid";
 import { Tr } from "@/components/i18n/tr";
 import { getTr } from "@/lib/i18n/server";
 import { getFormatLocale } from "@/lib/i18n/server";
+import { CountryName } from "@/components/i18n/country";
 
 export const metadata: Metadata = { title: "Winners & Rewards Center", description: "Real winners of VYBE competitions, with delivery status verified by carriers and winners." };
 
@@ -46,9 +47,9 @@ export default async function WinnersPage({ searchParams }: { searchParams: Prom
         <Stat icon={<Globe2 className="size-5 text-info-500" aria-hidden />} label={tr("Countries")} value={stats.countries.length} />
         <div className="rounded-3xl bg-white/[0.03] p-5 ring-1 ring-white/10">
           <p className="text-sm text-ink-400"><Tr>{"New winners per week"}</Tr></p>
-          <div className="mt-3 flex h-16 items-end gap-1.5" role="img" aria-label={`Weekly winners, last 8 weeks: ${stats.trend.map((t) => t.winners).join(", ")}`}>
+          <div className="mt-3 flex h-16 items-end gap-1.5" role="img" aria-label={tr(`Weekly winners, last 8 weeks: ${stats.trend.map((t) => t.winners).join(", ")}`)}>
             {stats.trend.map((t, i) => (
-              <div key={t.weekEnding} className="flex flex-1 flex-col items-center gap-1" title={`Week ending ${t.weekEnding}: ${t.winners}`}>
+              <div key={t.weekEnding} className="flex flex-1 flex-col items-center gap-1" title={tr(`Week ending ${t.weekEnding}: ${t.winners}`)}>
                 <div className="w-full rounded-t-md" style={{ height: `${Math.max(4, (t.winners / maxWeek) * 52)}px`, background: i === stats.trend.length - 1 ? "#c8ff3c" : "rgb(161 167 195 / 0.45)" }} />
               </div>
             ))}
@@ -71,7 +72,7 @@ export default async function WinnersPage({ searchParams }: { searchParams: Prom
               const p = new URLSearchParams(query);
               p.set("country", c.code);
               p.delete("region");
-              return <li key={c.code}><a href={`/winners?${p}`} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-3 py-1.5 text-sm ring-1 ring-white/10 hover:bg-white/10"><bdi>{c.name}</bdi><span className="font-semibold text-ink-200 tabular-nums">{c.winners}</span></a></li>;
+              return <li key={c.code}><a href={`/winners?${p}`} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-3 py-1.5 text-sm ring-1 ring-white/10 hover:bg-white/10"><CountryName code={c.code} /><span className="font-semibold text-ink-200 tabular-nums">{c.winners}</span></a></li>;
             })}
           </ul>
         </section>

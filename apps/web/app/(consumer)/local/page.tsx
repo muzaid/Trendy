@@ -69,7 +69,7 @@ export default async function LocalPage({ searchParams }: { searchParams: Promis
                     <Avatar name={b.name} src={b.logoUrl} size={44} square />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1 font-semibold text-white"><bdi>{b.name}</bdi><VerificationBadge status={b.verificationStatus} compact /></span>
-                      <span className="block truncate text-xs text-ink-300">{b.category}{b.city && ` · ${b.city}`}{b.km > 0 && ` · ${b.km} km`}</span>
+                      <span className="block truncate text-xs text-ink-300"><Tr>{b.category}</Tr>{b.city && ` · ${b.city}`}{b.km > 0 && ` · ${b.km} km`}</span>
                     </span>
                   </Link>
                 </li>

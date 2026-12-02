@@ -14,6 +14,9 @@ import { Field, Input, Select } from "@/components/ui/field";
 import { LocalTime } from "@/components/ui/local-time";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
+import { CountryList, CountryName } from "@/components/i18n/country";
 
 interface Campaign {
   id: string; name: string; objective: keyof typeof AD_OBJECTIVE_LABEL; currency: string; budgetMinor: number; spentMinor: number; startAt: string; endAt: string;
@@ -36,6 +39,7 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
   businessId: string; data: AdsData; videos: { id: string; caption: string; posterUrl: string | null }[];
   verificationStatus: string; canRequestVerification: boolean; smart: boolean;
 }) {
+  const tr = useTr();
   const router = useRouter();
   const toast = useToast();
   const now = new Date();
@@ -51,7 +55,7 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
     setBusy("create"); setErrors({});
     try {
       await api(`/businesses/${businessId}/ads`, { method: "POST", body: { name: f.name, objective: f.objective, videoId: f.videoId, currency: f.currency, budget: f.budget, startAt: new Date(f.start).toISOString(), endAt: new Date(f.end).toISOString(), countries: f.countries, minAge: Number(f.minAge) } });
-      toast("success", "Submitted for review — we'll notify you");
+      toast("success", tr("Submitted for review — we'll notify you"));
       setF({ ...f, name: "" });
       router.refresh();
     } catch (e) {
@@ -66,29 +70,29 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
 
   return (
     <div className="space-y-6">
-      <Alert kind="info" title="Billing isn't connected yet">Spend is calculated and shown here and on your Billing statements, but nothing is charged until a payment provider is connected. Pricing in this version: a fixed rate per 1,000 impressions.</Alert>
+      <Alert kind="info" title={tr("Billing isn't connected yet")}><Tr>{"Spend is calculated and shown here and on your Billing statements, but nothing is charged until a payment provider is connected. Pricing in this version: a fixed rate per 1,000 impressions."}</Tr></Alert>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[420px_1fr]">
-        <Panel title="New campaign">
+        <Panel title={tr("New campaign")}>
           {!eligible ? (
             <div className="space-y-3 text-sm text-ink-700">
-              {!data.eligibility.verified && <p>Only businesses with a current <strong>registered business</strong> check can advertise, so people know who&apos;s paying. {verificationStatus === "pending" ? "Your verification request is being reviewed." : ""}</p>}
-              {data.eligibility.restrictedCategory && <p>Businesses in restricted categories can&apos;t run ads yet.</p>}
-              {!data.eligibility.active && <p>Your business is restricted, so it can&apos;t advertise.</p>}
+              {!data.eligibility.verified && <p><Tr>{"Only businesses with a current"}</Tr>{" "}<strong><Tr>{"registered business"}</Tr></strong>{" "}<Tr>{"check can advertise, so people know who's paying."}</Tr>{" "}<Tr>{verificationStatus === "pending" ? "Your verification request is being reviewed." : ""}</Tr></p>}
+              {data.eligibility.restrictedCategory && <p><Tr>{"Businesses in restricted categories can't run ads yet."}</Tr></p>}
+              {!data.eligibility.active && <p><Tr>{"Your business is restricted, so it can't advertise."}</Tr></p>}
               {!data.eligibility.verified && canRequestVerification && (
-                <ButtonLink href={`/studio/${businessId}/verification`} variant="primary">Go to verification</ButtonLink>
+                <ButtonLink href={`/studio/${businessId}/verification`} variant="primary"><Tr>{"Go to verification"}</Tr></ButtonLink>
               )}
             </div>
-          ) : videos.length === 0 ? <p className="text-sm text-ink-600">Publish a public video first — ads promote one of your videos.</p> : smart ? (
+          ) : videos.length === 0 ? <p className="text-sm text-ink-600"><Tr>{"Publish a public video first — ads promote one of your videos."}</Tr></p> : smart ? (
             <div className="space-y-3 text-sm text-ink-700">
-              <p>The campaign builder walks you through a goal, your video and button, who should see it, when, and the budget. You&apos;ll see labelled estimates and confirm the amount before anything is submitted for review.</p>
-              <ButtonLink href={`/studio/${businessId}/ads/new`} icon={<Plus className="size-4" aria-hidden />}>Create a campaign</ButtonLink>
+              <p><Tr>{"The campaign builder walks you through a goal, your video and button, who should see it, when, and the budget. You'll see labelled estimates and confirm the amount before anything is submitted for review."}</Tr></p>
+              <ButtonLink href={`/studio/${businessId}/ads/new`} icon={<Plus className="size-4" aria-hidden />}><Tr>{"Create a campaign"}</Tr></ButtonLink>
             </div>
           ) : (
             <div className="space-y-4">
-              <Field tone="light" label="Campaign name" error={errors.name}>{(p) => <Input {...p} tone="light" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} />}</Field>
-              <Field tone="light" label="Goal">{(p) => <Select {...p} tone="light" value={f.objective} onChange={(e) => setF({ ...f, objective: e.target.value })}>{AD_OBJECTIVES.map((o) => <option key={o} value={o}>{AD_OBJECTIVE_LABEL[o]}</option>)}</Select>}</Field>
+              <Field tone="light" label={tr("Campaign name")} error={errors.name}>{(p) => <Input {...p} tone="light" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} />}</Field>
+              <Field tone="light" label={tr("Goal")}>{(p) => <Select {...p} tone="light" value={f.objective} onChange={(e) => setF({ ...f, objective: e.target.value })}>{AD_OBJECTIVES.map((o) => <option key={o} value={o}><Tr>{String(AD_OBJECTIVE_LABEL[o] ?? "")}</Tr></option>)}</Select>}</Field>
               <fieldset>
-                <legend className="mb-1.5 text-sm font-medium text-ink-800">Video to promote</legend>
+                <legend className="mb-1.5 text-sm font-medium text-ink-800"><Tr>{"Video to promote"}</Tr></legend>
                 <div className="flex gap-2 overflow-x-auto pb-1">
                   {videos.map((v) => (
                     <button type="button" key={v.id} onClick={() => setF({ ...f, videoId: v.id })} aria-pressed={f.videoId === v.id} title={v.caption}
@@ -100,16 +104,16 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
                 </div>
               </fieldset>
               <div className="grid grid-cols-[1fr_110px] gap-3">
-                <Field tone="light" label="Total budget" error={errors.budget}>{(p) => <Input {...p} tone="light" inputMode="decimal" value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} />}</Field>
-                <Field tone="light" label="Currency">{(p) => <Select {...p} tone="light" value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>{Object.keys(data.cpm).map((c) => <option key={c}>{c}</option>)}</Select>}</Field>
+                <Field tone="light" label={tr("Total budget")} error={errors.budget}>{(p) => <Input {...p} tone="light" inputMode="decimal" value={f.budget} onChange={(e) => setF({ ...f, budget: e.target.value })} />}</Field>
+                <Field tone="light" label={tr("Currency")}>{(p) => <Select {...p} tone="light" value={f.currency} onChange={(e) => setF({ ...f, currency: e.target.value })}>{Object.keys(data.cpm).map((c) => <option key={c}>{c}</option>)}</Select>}</Field>
               </div>
-              <p className="text-xs text-ink-500">≈ {impressions.toLocaleString("en")} impressions at {formatMoney(cpm, f.currency)} per 1,000. Spend is spread evenly across the days.</p>
+              <p className="text-xs text-ink-500">≈ {impressions.toLocaleString("en")}{" "}<Tr>{"impressions at"}</Tr>{" "}{formatMoney(cpm, f.currency)}{" "}<Tr>{"per 1,000. Spend is spread evenly across the days."}</Tr></p>
               <div className="grid grid-cols-2 gap-3">
-                <Field tone="light" label="Starts" error={errors.startAt}>{(p) => <Input {...p} tone="light" type="datetime-local" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} />}</Field>
-                <Field tone="light" label="Ends" error={errors.endAt}>{(p) => <Input {...p} tone="light" type="datetime-local" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} />}</Field>
+                <Field tone="light" label={tr("Starts")} error={errors.startAt}>{(p) => <Input {...p} tone="light" type="datetime-local" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} />}</Field>
+                <Field tone="light" label={tr("Ends")} error={errors.endAt}>{(p) => <Input {...p} tone="light" type="datetime-local" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} />}</Field>
               </div>
               <fieldset>
-                <legend className="mb-1.5 text-sm font-medium text-ink-800">Countries {errors.countries && <span className="text-danger-500">— {errors.countries}</span>}</legend>
+                <legend className="mb-1.5 text-sm font-medium text-ink-800"><Tr>{"Countries"}</Tr>{" "}{errors.countries && <span className="text-danger-500">— {errors.countries}</span>}</legend>
                 <div className="flex flex-wrap gap-1.5">
                   {COUNTRIES.map((c) => {
                     const on = f.countries.includes(c.code);
@@ -118,13 +122,13 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
                   })}
                 </div>
               </fieldset>
-              <Field tone="light" label="Minimum age" hint="Ads are never shown to anyone under 18.">{(p) => <Select {...p} tone="light" value={f.minAge} onChange={(e) => setF({ ...f, minAge: e.target.value })}>{[18, 21, 25, 30].map((a) => <option key={a} value={a}>{a}+</option>)}</Select>}</Field>
-              <Button className="w-full" loading={busy === "create"} disabled={f.name.trim().length < 3 || !f.videoId || !f.countries.length} onClick={create}>Submit for review</Button>
+              <Field tone="light" label={tr("Minimum age")} hint={tr("Ads are never shown to anyone under 18.")}>{(p) => <Select {...p} tone="light" value={f.minAge} onChange={(e) => setF({ ...f, minAge: e.target.value })}>{[18, 21, 25, 30].map((a) => <option key={a} value={a}>{a}+</option>)}</Select>}</Field>
+              <Button className="w-full" loading={busy === "create"} disabled={f.name.trim().length < 3 || !f.videoId || !f.countries.length} onClick={create}><Tr>{"Submit for review"}</Tr></Button>
             </div>
           )}
         </Panel>
-        <Panel title="Campaigns" action={<Link href="/ads/library" target="_blank" className="inline-flex items-center gap-1 text-sm font-semibold text-ink-700 underline">Public ad library <ExternalLink className="size-3.5" aria-hidden /></Link>}>
-          {data.data.length === 0 ? <EmptyState icon={<BadgeDollarSign className="size-6" aria-hidden />} title="No campaigns yet" /> : (
+        <Panel title={tr("Campaigns")} action={<Link href="/ads/library" target="_blank" className="inline-flex items-center gap-1 text-sm font-semibold text-ink-700 underline"><Tr>{"Public ad library"}</Tr>{" "}<ExternalLink className="size-3.5" aria-hidden /></Link>}>
+          {data.data.length === 0 ? <EmptyState icon={<BadgeDollarSign className="size-6" aria-hidden />} title={tr("No campaigns yet")} /> : (
             <ul className="space-y-4">
               {data.data.map((c) => {
                 const max = Math.max(1, ...c.daily.map((d) => d.impressions));
@@ -133,24 +137,24 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-semibold text-ink-950">{c.name}</p>
                       <Badge tone={STATUS[c.status]?.tone ?? "neutral"}>{STATUS[c.status]?.label ?? c.status}</Badge>
-                      <span className="text-xs text-ink-500">{AD_OBJECTIVE_LABEL[c.objective]} · {c.countries.map((x) => getCountry(x)?.name ?? x).join(", ")} · {c.minAge}+</span>
+                      <span className="text-xs text-ink-500"><Tr>{String(AD_OBJECTIVE_LABEL[c.objective] ?? "")}</Tr> · <CountryList codes={c.countries} /> · {c.minAge}+</span>
                       {(c.status === "active" || c.status === "paused") && (
                         <Button size="sm" variant="outline-light" className="ms-auto" loading={busy === c.id} icon={c.status === "active" ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />} onClick={() => toggle(c)}>
-                          {c.status === "active" ? "Pause" : "Resume"}
+                          <Tr>{c.status === "active" ? "Pause" : "Resume"}</Tr>
                         </Button>
                       )}
                     </div>
-                    {c.reviewNote && <p className="mt-1 text-sm text-ink-600">Review note: {c.reviewNote}</p>}
+                    {c.reviewNote && <p className="mt-1 text-sm text-ink-600"><Tr>{"Review note:"}</Tr>{" "}{c.reviewNote}</p>}
                     {c.smart && (
                       <p className="mt-1 text-xs text-ink-500">
-                        {c.formatLabel} · “{c.ctaLabel}”{c.interests.length > 0 && <> · Interests: {c.interests.join(", ")}</>}
+                        {c.formatLabel} · “{c.ctaLabel}”{c.interests.length > 0 && <>{" "}<Tr>{"· Interests:"}</Tr>{" "}{c.interests.join(", ")}</>}
                         {c.schedule && <> · {c.schedule.days.map((d) => WEEKDAYS[d]).join(", ")} {String(c.schedule.startHour).padStart(2, "0")}:00–{String(c.schedule.endHour).padStart(2, "0")}:00 ({c.schedule.timeZone})</>}
                       </p>
                     )}
                     <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
                       {[["Spent", `${formatMoney(c.spentMinor, c.currency)} of ${formatMoney(c.budgetMinor, c.currency)}`], ["Impressions", c.impressions.toLocaleString("en")], ["Clicks", c.clicks.toLocaleString("en")], ["CTR", c.ctr != null ? `${c.ctr}%` : "—"], ["Daily cap", formatMoney(c.dailyBudgetMinor, c.currency)],
                         ...(c.objective === "conversions" ? [["Reported purchases", c.conversions.toLocaleString("en")], ["Reported value", formatMoney(c.conversionValueMinor, c.currency)], ["Cost per purchase", c.metrics.costPerConversionMinor != null ? formatMoney(c.metrics.costPerConversionMinor, c.currency) : "—"], ["Purchase rate", c.metrics.conversionRate != null ? `${c.metrics.conversionRate}%` : "—"]] : [])].map(([k, v]) => (
-                        <div key={k}><dt className="text-xs text-ink-500">{k}</dt><dd className="font-semibold text-ink-900 tabular-nums">{v}</dd></div>
+                        <div key={k}><dt className="text-xs text-ink-500"><Tr>{k}</Tr></dt><dd className="font-semibold text-ink-900 tabular-nums">{v}</dd></div>
                       ))}
                     </dl>
                     {c.daily.length > 0 && (
@@ -158,8 +162,8 @@ export function StudioAds({ businessId, data, videos, verificationStatus, canReq
                         {c.daily.map((d, i) => <div key={d.day} title={`${d.day}: ${d.impressions} impressions`} className="flex-1 rounded-t" style={{ height: `${Math.max(6, (d.impressions / max) * 100)}%`, background: i === c.daily.length - 1 ? "#2a78d6" : "#a1a7c3" }} />)}
                       </div>
                     )}
-                    {c.estimate && <p className="mt-2 text-xs text-ink-500">At launch we estimated up to {c.estimate.impressionsMax.toLocaleString("en")} impressions and an audience of {c.estimate.audience.toLowerCase()} (an estimate, not a guarantee).</p>}
-                    <p className="mt-2 text-xs text-ink-500"><LocalTime iso={c.startAt} style="date" /> → <LocalTime iso={c.endAt} style="date" />{c.video && <> · <Link href={`/v/${c.video.id}`} className="underline">creative</Link></>}</p>
+                    {c.estimate && <p className="mt-2 text-xs text-ink-500"><Tr>{"At launch we estimated up to"}</Tr>{" "}{c.estimate.impressionsMax.toLocaleString("en")}{" "}<Tr>{"impressions and an audience of"}</Tr>{" "}{c.estimate.audience.toLowerCase()}{" "}<Tr>{"(an estimate, not a guarantee)."}</Tr></p>}
+                    <p className="mt-2 text-xs text-ink-500"><LocalTime iso={c.startAt} style="date" /> → <LocalTime iso={c.endAt} style="date" />{c.video && <> · <Link href={`/v/${c.video.id}`} className="underline"><Tr>{"creative"}</Tr></Link></>}</p>
                   </li>
                 );
               })}

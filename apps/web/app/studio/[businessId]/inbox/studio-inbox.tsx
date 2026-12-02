@@ -15,6 +15,8 @@ import { Input, Select, Textarea } from "@/components/ui/field";
 import { LocalTime } from "@/components/ui/local-time";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
+import { Tr } from "@/components/i18n/tr";
+import { useTr } from "@/components/i18n/provider";
 
 export interface InboxList {
   counts: Record<string, number>;
@@ -33,6 +35,7 @@ const fmtMinutes = (m: number | null) => m == null ? "—" : m < 60 ? `${m} min`
 export function StudioInbox({ businessId, view, list, thread, savedReplies, meId }: {
   businessId: string; view: string; list: InboxList; thread: ThreadData | null; savedReplies: { id: string; title: string; body: string }[]; meId: string;
 }) {
+  const tr = useTr();
   const router = useRouter();
   const toast = useToast();
   const [replies, setReplies] = useState(savedReplies);
@@ -61,29 +64,29 @@ export function StudioInbox({ businessId, view, list, thread, savedReplies, meId
 
   return (
     <div className="space-y-6">
-      <section aria-label="Inbox health" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Stat icon={<MessageSquareReply className="size-4" aria-hidden />} label="Waiting for a first reply" value={String(list.metrics.awaitingReply)} warn={list.metrics.awaitingReply > 0} />
-        <Stat icon={<Timer className="size-4" aria-hidden />} label="Median first response (30 days)" value={fmtMinutes(list.metrics.medianFirstResponseMinutes)} hint={list.metrics.medianFirstResponseMinutes == null ? "Shown after 3 answered conversations" : `${list.metrics.answered30d} answered`} />
-        <Stat icon={<AlertOctagon className="size-4" aria-hidden />} label="Escalated" value={String(list.counts.escalated ?? 0)} />
+      <section aria-label={tr("Inbox health")} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Stat icon={<MessageSquareReply className="size-4" aria-hidden />} label={tr("Waiting for a first reply")} value={String(list.metrics.awaitingReply)} warn={list.metrics.awaitingReply > 0} />
+        <Stat icon={<Timer className="size-4" aria-hidden />} label={tr("Median first response (30 days)")} value={fmtMinutes(list.metrics.medianFirstResponseMinutes)} hint={tr(list.metrics.medianFirstResponseMinutes == null ? "Shown after 3 answered conversations" : `${list.metrics.answered30d} answered`)} />
+        <Stat icon={<AlertOctagon className="size-4" aria-hidden />} label={tr("Escalated")} value={String(list.counts.escalated ?? 0)} />
       </section>
 
       {/* Views are links (each is its own URL), so this is navigation with aria-current rather than ARIA tabs. */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <nav aria-label="Inbox views" className="flex flex-wrap gap-1.5">
+        <nav aria-label={tr("Inbox views")} className="flex flex-wrap gap-1.5">
         {VIEWS.map((v) => (
           <Link scroll={false} key={v.key} href={`${base}?view=${v.key}`} aria-current={view === v.key ? "page" : undefined}
             className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", view === v.key ? "bg-ink-950 text-white" : "bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50")}>
-            {v.label} <span className="tabular-nums opacity-70">{list.counts[v.key] ?? 0}</span>
+            <Tr>{String(v.label ?? "")}</Tr> <span className="tabular-nums opacity-70">{list.counts[v.key] ?? 0}</span>
           </Link>
         ))}
         </nav>
-        <Button size="sm" variant="outline-light" className="ms-auto" onClick={() => setManageReplies(true)}>Saved replies ({replies.length})</Button>
+        <Button size="sm" variant="outline-light" className="ms-auto" onClick={() => setManageReplies(true)}><Tr>{"Saved replies ("}</Tr>{replies.length})</Button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[320px_1fr]">
         <Panel className="!p-0 overflow-hidden">
           {list.data.length === 0 ? (
-            <EmptyState className="m-4" icon={<CheckCircle2 className="size-6" aria-hidden />} title="Nothing here">{view === "requests" ? "No new conversations." : "No conversations in this view."}</EmptyState>
+            <EmptyState className="m-4" icon={<CheckCircle2 className="size-6" aria-hidden />} title={tr("Nothing here")}><Tr>{view === "requests" ? "No new conversations." : "No conversations in this view."}</Tr></EmptyState>
           ) : (
             <ul className="max-h-[40dvh] divide-y divide-ink-100 overflow-y-auto xl:max-h-[70dvh]">
               {list.data.map((x) => (
@@ -95,9 +98,9 @@ export function StudioInbox({ businessId, view, list, thread, savedReplies, meId
                     </span>
                     <span className="block truncate text-sm font-normal text-ink-500">{x.preview ? `${x.preview.side === "business" ? "You: " : ""}${x.preview.body}` : ""}</span>
                     <span className="mt-1 flex flex-wrap gap-1">
-                      {x.unread && <Badge tone="info">Unread</Badge>}
-                      {x.escalated && <Badge tone="danger">Escalated</Badge>}
-                      {x.assignedTo && <Badge>{x.assignedTo === meId ? "You" : list.team.find((t) => t.userId === x.assignedTo)?.name ?? "Assigned"}</Badge>}
+                      {x.unread && <Badge tone="info"><Tr>{"Unread"}</Tr></Badge>}
+                      {x.escalated && <Badge tone="danger"><Tr>{"Escalated"}</Tr></Badge>}
+                      {x.assignedTo && <Badge><Tr>{x.assignedTo === meId ? "You" : list.team.find((t) => t.userId === x.assignedTo)?.name ?? "Assigned"}</Tr></Badge>}
                       {x.labels.filter((l) => l !== "escalated").map((l) => <Badge key={l}>{l}</Badge>)}
                     </span>
                   </Link>
@@ -112,21 +115,21 @@ export function StudioInbox({ businessId, view, list, thread, savedReplies, meId
             <header className="flex flex-wrap items-center gap-2 border-b border-ink-100 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-ink-950">{c.customer?.displayName} <span className="font-normal text-ink-400">@{c.customer?.handle}</span></p>
-                <p className="text-xs text-ink-500">Started <LocalTime iso={c.createdAt} /> · {c.status === "request" ? "awaiting first reply" : c.status}</p>
+                <p className="text-xs text-ink-500"><Tr>{"Started"}</Tr>{" "}<LocalTime iso={c.createdAt} /> · <Tr>{c.status === "request" ? "awaiting first reply" : c.status}</Tr></p>
               </div>
               <label className="flex items-center gap-1 text-xs text-ink-500"><UserRound className="size-3.5" aria-hidden />
-                <Select tone="light" className="!h-8 w-40 text-xs" value={c.assignedTo ?? ""} aria-label="Assign to" onChange={(e) => void patch({ assignedTo: e.target.value || null }, "Assignment updated")}>
-                  <option value="">Unassigned</option>
+                <Select tone="light" className="!h-8 w-40 text-xs" value={c.assignedTo ?? ""} aria-label={tr("Assign to")} onChange={(e) => void patch({ assignedTo: e.target.value || null }, "Assignment updated")}>
+                  <option value="">{tr("Unassigned")}</option>
                   {list.team.map((t) => <option key={t.userId} value={t.userId}>{t.userId === meId ? `${t.name} (you)` : t.name}</option>)}
                 </Select>
               </label>
               {c.status !== "blocked" && (c.status === "closed"
-                ? <Button size="sm" variant="outline-light" icon={<RotateCcw className="size-4" aria-hidden />} onClick={() => void patch({ status: "open" }, "Reopened")}>Reopen</Button>
-                : <Button size="sm" variant="outline-light" icon={<CheckCircle2 className="size-4" aria-hidden />} onClick={() => void patch({ status: "closed" }, "Closed")}>Close</Button>)}
-              {!c.escalatedAt && c.status !== "blocked" && <Button size="sm" variant="outline-light" icon={<AlertOctagon className="size-4" aria-hidden />} onClick={() => setEscalate(true)}>Escalate</Button>}
+                ? <Button size="sm" variant="outline-light" icon={<RotateCcw className="size-4" aria-hidden />} onClick={() => void patch({ status: "open" }, "Reopened")}><Tr>{"Reopen"}</Tr></Button>
+                : <Button size="sm" variant="outline-light" icon={<CheckCircle2 className="size-4" aria-hidden />} onClick={() => void patch({ status: "closed" }, "Closed")}><Tr>{"Close"}</Tr></Button>)}
+              {!c.escalatedAt && c.status !== "blocked" && <Button size="sm" variant="outline-light" icon={<AlertOctagon className="size-4" aria-hidden />} onClick={() => setEscalate(true)}><Tr>{"Escalate"}</Tr></Button>}
               <Button size="sm" variant="ghost" className="text-ink-500" icon={<Ban className="size-4" aria-hidden />}
                 onClick={() => void post(c.status === "blocked" ? "unblock" : "block", {}, c.status === "blocked" ? "Customer unblocked" : "Customer blocked — they can't message you")}>
-                {c.status === "blocked" ? "Unblock" : "Block"}
+                <Tr>{c.status === "blocked" ? "Unblock" : "Block"}</Tr>
               </Button>
             </header>
             <div className="flex flex-wrap items-center gap-1.5 border-b border-ink-100 px-4 py-2">
@@ -135,28 +138,28 @@ export function StudioInbox({ businessId, view, list, thread, savedReplies, meId
                 <button key={l} onClick={() => void patch({ labels: c.labels.filter((x) => x !== l) }, "Label removed")} className="rounded-full bg-ink-100 px-2 py-0.5 text-xs text-ink-700 hover:bg-danger-50 hover:text-danger-500" aria-label={`Remove label ${l}`}>{l} ×</button>
               ))}
               <form onSubmit={(e) => { e.preventDefault(); if (labelInput.trim()) { void patch({ labels: [...c.labels, labelInput.trim()] }, "Label added"); setLabelInput(""); } }}>
-                <Input tone="light" value={labelInput} onChange={(e) => setLabelInput(e.target.value)} placeholder="Add label" aria-label="Add label" maxLength={24} className="!h-7 w-28 text-xs" />
+                <Input tone="light" value={labelInput} onChange={(e) => setLabelInput(e.target.value)} placeholder={tr("Add label")} aria-label={tr("Add label")} maxLength={24} className="!h-7 w-28 text-xs" />
               </form>
             </div>
             <Thread key={c.id} id={c.id} initial={thread} tone="light" onChange={(d) => { const v = d.conversation.status === "request" ? "requests" : d.conversation.status; if (v !== view) router.replace(`${base}?view=${v}&c=${d.conversation.id}`, { scroll: false }); router.refresh(); }}
               composerExtra={(insert) => replies.length ? (
                 <div className="mb-2 flex flex-wrap gap-1.5">
-                  {replies.map((r) => <button type="button" key={r.id} onClick={() => insert(r.body)} className="rounded-full bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-700 ring-1 ring-ink-200 hover:bg-ink-100">{r.title}</button>)}
+                  {replies.map((r) => <button type="button" key={r.id} onClick={() => insert(r.body)} className="rounded-full bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-700 ring-1 ring-ink-200 hover:bg-ink-100"><Tr>{String(r.title ?? "")}</Tr></button>)}
                 </div>
               ) : null} />
           </Panel>
         ) : (
-          <Panel><p className="py-16 text-center text-sm text-ink-500">Select a conversation.</p></Panel>
+          <Panel><p className="py-16 text-center text-sm text-ink-500"><Tr>{"Select a conversation."}</Tr></p></Panel>
         )}
       </div>
 
-      <Dialog open={escalate} onClose={() => setEscalate(false)} title="Escalate to owners & admins" tone="light">
+      <Dialog open={escalate} onClose={() => setEscalate(false)} title={tr("Escalate to owners & admins")} tone="light">
         <div className="space-y-3 p-5">
-          <p className="text-sm text-ink-500">Use for refunds, legal threats, safety concerns or anything you can&apos;t resolve. Owners and admins are notified.</p>
-          <Textarea tone="light" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What needs attention?" aria-label="Escalation note" />
+          <p className="text-sm text-ink-500"><Tr>{"Use for refunds, legal threats, safety concerns or anything you can't resolve. Owners and admins are notified."}</Tr></p>
+          <Textarea tone="light" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr("What needs attention?")} aria-label={tr("Escalation note")} />
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setEscalate(false)}>Cancel</Button>
-            <Button disabled={note.trim().length < 5} onClick={async () => { if (await post("escalate", { note }, "Escalated")) { setEscalate(false); setNote(""); } }}>Escalate</Button>
+            <Button variant="ghost" onClick={() => setEscalate(false)}><Tr>{"Cancel"}</Tr></Button>
+            <Button disabled={note.trim().length < 5} onClick={async () => { if (await post("escalate", { note }, "Escalated")) { setEscalate(false); setNote(""); } }}><Tr>{"Escalate"}</Tr></Button>
           </div>
         </div>
       </Dialog>
@@ -171,28 +174,29 @@ function Stat({ icon, label, value, hint, warn }: { icon: React.ReactNode; label
     <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-ink-100">
       <p className="flex items-center gap-1.5 text-sm text-ink-500">{icon}{label}</p>
       <p className={clsx("mt-1 font-display text-3xl font-bold tabular-nums", warn ? "text-warning-500" : "text-ink-950")}>{value}</p>
-      {hint && <p className="mt-1 text-xs text-ink-400">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-ink-400"><Tr>{hint}</Tr></p>}
     </div>
   );
 }
 
 function SavedReplies({ open, onClose, businessId, replies, setReplies }: { open: boolean; onClose: () => void; businessId: string; replies: { id: string; title: string; body: string }[]; setReplies: (r: { id: string; title: string; body: string }[]) => void }) {
+  const tr = useTr();
   const toast = useToast();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   return (
-    <Dialog open={open} onClose={onClose} title="Saved replies" tone="light" variant="sheet">
+    <Dialog open={open} onClose={onClose} title={tr("Saved replies")} tone="light" variant="sheet">
       <div className="space-y-5 p-5">
         <ul className="space-y-3">
           {replies.map((r) => (
             <li key={r.id} className="rounded-2xl p-3 ring-1 ring-ink-100">
-              <div className="flex items-center justify-between gap-2"><p className="font-semibold text-ink-900">{r.title}</p>
-                <Button size="sm" variant="ghost" className="text-danger-500" onClick={async () => { await api(`/saved-replies/${r.id}`, { method: "DELETE" }); setReplies(replies.filter((x) => x.id !== r.id)); }}>Delete</Button>
+              <div className="flex items-center justify-between gap-2"><p className="font-semibold text-ink-900"><Tr>{String(r.title ?? "")}</Tr></p>
+                <Button size="sm" variant="ghost" className="text-danger-500" onClick={async () => { await api(`/saved-replies/${r.id}`, { method: "DELETE" }); setReplies(replies.filter((x) => x.id !== r.id)); }}><Tr>{"Delete"}</Tr></Button>
               </div>
               <p className="mt-1 text-sm whitespace-pre-wrap text-ink-600">{r.body}</p>
             </li>
           ))}
-          {replies.length === 0 && <p className="text-sm text-ink-500">No saved replies yet.</p>}
+          {replies.length === 0 && <p className="text-sm text-ink-500"><Tr>{"No saved replies yet."}</Tr></p>}
         </ul>
         <form className="space-y-2 rounded-2xl bg-ink-50 p-3" onSubmit={async (e) => {
           e.preventDefault();
@@ -201,10 +205,10 @@ function SavedReplies({ open, onClose, businessId, replies, setReplies }: { open
             setReplies([...replies, r.reply]); setTitle(""); setBody("");
           } catch (err) { toast("error", err instanceof ApiError ? err.message : "Couldn't save"); }
         }}>
-          <p className="text-sm font-semibold text-ink-900">New saved reply</p>
-          <Input tone="light" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (e.g. Delivery times)" aria-label="Title" maxLength={60} />
-          <Textarea tone="light" rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Reply text" aria-label="Reply text" />
-          <Button type="submit" size="sm" disabled={title.trim().length < 2 || body.trim().length < 2}>Save reply</Button>
+          <p className="text-sm font-semibold text-ink-900"><Tr>{"New saved reply"}</Tr></p>
+          <Input tone="light" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr("Title (e.g. Delivery times)")} aria-label={tr("Title")} maxLength={60} />
+          <Textarea tone="light" rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder={tr("Reply text")} aria-label={tr("Reply text")} />
+          <Button type="submit" size="sm" disabled={title.trim().length < 2 || body.trim().length < 2}><Tr>{"Save reply"}</Tr></Button>
         </form>
       </div>
     </Dialog>

@@ -112,7 +112,7 @@ export default async function BusinessProfile({ params, searchParams }: { params
         {order.map((k) => (
           <Link scroll={false} key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined}
             className={clsx("-mb-px shrink-0 border-b-2 px-4 py-3 text-sm font-semibold", tab === k ? "border-volt-400 text-white" : "border-transparent text-ink-400 hover:text-white")}>
-            {BUSINESS_PROFILE_TABS[k]}
+            <Tr>{BUSINESS_PROFILE_TABS[k]}</Tr>
           </Link>
         ))}
       </nav>
@@ -207,8 +207,8 @@ export default async function BusinessProfile({ params, searchParams }: { params
                       <BadgeCheck className="mt-0.5 size-4 shrink-0 text-success-500" aria-hidden />
                       <span>
                         <span className="font-semibold text-white"><Tr>{String(v.label ?? "")}</Tr></span>
-                        <span className="block text-[13px] leading-relaxed text-ink-300">{v.verifies}</span>
-                        <span className="block text-[12px] text-ink-400"><Tr>{"Not checked:"}</Tr>{" "}{v.doesNotVerify}{v.expiresAt && <>{" "}<Tr>{"· valid until"}</Tr>{" "}{new Date(v.expiresAt).toLocaleDateString(loc, { month: "short", year: "numeric" })}</>}</span>
+                        <span className="block text-[13px] leading-relaxed text-ink-300"><Tr>{v.verifies}</Tr></span>
+                        <span className="block text-[12px] text-ink-400"><Tr>{"Not checked:"}</Tr>{" "}<Tr>{v.doesNotVerify}</Tr>{v.expiresAt && <>{" "}<Tr>{"· valid until"}</Tr>{" "}{new Date(v.expiresAt).toLocaleDateString(loc, { month: "short", year: "numeric" })}</>}</span>
                       </span>
                     </li>
                   ))}

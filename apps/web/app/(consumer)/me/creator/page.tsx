@@ -40,7 +40,7 @@ export default async function CreatorHub({ searchParams }: { searchParams: Promi
       <nav className="mt-6 flex flex-wrap gap-1" aria-label={tr("Creator hub")}>
         {TABS.map(([k, label]) => (
           <Link scroll={false} key={k} href={`?tab=${k}`} aria-current={tab === k ? "page" : undefined}
-            className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", tab === k ? "bg-white text-ink-950" : "text-ink-300 hover:bg-white/10")}>{label}</Link>
+            className={clsx("rounded-full px-3.5 py-1.5 text-sm font-semibold", tab === k ? "bg-white text-ink-950" : "text-ink-300 hover:bg-white/10")}><Tr>{label}</Tr></Link>
         ))}
       </nav>
 

@@ -34,8 +34,9 @@ const rel = (p) => path.relative(ROOT, p).replace(/\\/g, "/");
 // The brand wordmark (components/brand) is never translated.
 const IN_SCOPE = (r) => !r.startsWith("components/brand/") &&
   r.endsWith(".tsx") &&
-  (r.startsWith("app/(consumer)/") || r.startsWith("app/(auth)/") || ["app/page.tsx", "app/not-found.tsx", "app/error.tsx"].includes(r) ||
-    (r.startsWith("components/") && !r.startsWith("components/studio/") && !r.startsWith("components/admin/") && !r.startsWith("components/i18n/") && !r.startsWith("components/charts/"))) &&
+  // Business Studio is translated too; the staff-only admin area stays in English.
+  (r.startsWith("app/(consumer)/") || r.startsWith("app/(auth)/") || r.startsWith("app/studio/") || ["app/page.tsx", "app/not-found.tsx", "app/error.tsx"].includes(r) ||
+    (r.startsWith("components/") && !r.startsWith("components/admin/") && !r.startsWith("components/i18n/"))) &&
   !/opengraph-image|icon\.tsx|apple-icon/.test(r);
 
 // ── client/server classification via the import graph ──
@@ -77,6 +78,7 @@ function mode(p) {
 
 // ── helpers ──
 const ATTRS = new Set(["placeholder", "aria-label", "title", "alt", "label", "hint", "aria-description"]);
+const SELF_TRANSLATED = new Set(["title", "description", "eyebrow", "what", "link", "body"]);
 const hasWords = (s) => /[A-Za-z]{2,}/.test(s) && !/^[a-z0-9_.-]+$/.test(s) && !/^https?:|^\/|^#|^@/.test(s.trim());
 const ENT = { "&apos;": "'", "&quot;": '"', "&amp;": "&", "&lt;": "<", "&gt;": ">", "&nbsp;": " ", "&ldquo;": "“", "&rdquo;": "”", "&lsquo;": "‘", "&rsquo;": "’", "&mdash;": "—", "&ndash;": "–", "&hellip;": "…", "&middot;": "·", "&times;": "×", "&rarr;": "→" };
 const decode = (s) => s.replace(/&[a-z]+;|&#(\d+);/g, (m, n) => (n ? String.fromCharCode(Number(n)) : ENT[m] ?? m));
@@ -194,6 +196,11 @@ function transform(p) {
       const fn = canUseFn(node);
       if (fn) { const v = node.arguments[0].text; edits.push({ start: node.arguments[0].getStart(sf), end: node.arguments[0].end, text: `tr(${lit(v)})` }); needTr.add(fn); phrases.add(v); }
     }
+    // Props that shared components translate themselves (PageHeader, Panel, Alert, EmptyState…): collect only.
+    if (ts.isJsxAttribute(node) && node.initializer && SELF_TRANSLATED.has(node.name.getText(sf))) {
+      if (ts.isStringLiteral(node.initializer) && hasWords(node.initializer.text)) phrases.add(node.initializer.text);
+      else if (ts.isJsxExpression(node.initializer) && node.initializer.expression) for (const l of literalLeaves(node.initializer.expression)) phrases.add(l);
+    }
     // attributes
     if (ts.isJsxAttribute(node) && node.initializer && ts.isStringLiteral(node.initializer)) {
       const name = node.name.getText(sf);
@@ -211,7 +218,15 @@ function transform(p) {
       if (fn && hasWords(v)) { edits.push({ start: node.arguments[1].getStart(sf), end: node.arguments[1].end, text: `tr(${lit(v)})` }); needTr.add(fn); phrases.add(v); }
     }
     // Labels in local constant lists: collect for translators (rendered via <Tr>{x.label}</Tr>).
-    if (ts.isPropertyAssignment(node) && /^(label|title|help|description)$/.test(node.name.getText(sf)) && ts.isStringLiteral(node.initializer) && hasWords(node.initializer.text)) phrases.add(node.initializer.text);
+    if (ts.isPropertyAssignment(node) && /^(label|title|help|description|body|meta|prize|rank)$/.test(node.name.getText(sf)) && ts.isStringLiteral(node.initializer) && hasWords(node.initializer.text)) phrases.add(node.initializer.text);
+    // Labels in tuple lists like [["upcoming", "Upcoming"], …] or [Icon, "Title", "Status"]: collect capitalised text.
+    if (ts.isArrayLiteralExpression(node) && node.elements.length >= 2 && node.elements.length <= 4) {
+      for (const el of node.elements) {
+        if (!ts.isStringLiteral(el)) continue;
+        const v = el.text.trim();
+        if (/^[A-Z][^]*[a-z]/.test(v) && hasWords(v) && !/^[\w-]+:|^\/|https?:|\b[a-z]+-[a-z0-9]+\b.*\b[a-z]+-[a-z0-9]+\b/.test(v)) phrases.add(el.text);
+      }
+    }
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && /LABEL|_TEXT|NAMES/.test(node.name.text) && node.initializer) {
       const obj = ts.isAsExpression(node.initializer) ? node.initializer.expression : node.initializer;
       if (ts.isObjectLiteralExpression(obj)) for (const pr of obj.properties) if (ts.isPropertyAssignment(pr) && ts.isStringLiteral(pr.initializer) && hasWords(pr.initializer.text)) phrases.add(pr.initializer.text);
@@ -263,6 +278,12 @@ function transform(p) {
 
 let changed = 0;
 for (const p of ALL) if (IN_SCOPE(rel(p)) && transform(p)) changed++;
+// User-facing labels and explanations defined in the shared domain package (shown via <Tr>).
+const DOMAIN_DIR = path.resolve(ROOT, "../../packages/domain/src");
+const DOMAIN_PROP = /\b(label|help|title|description|verifies|doesntVerify|doesNotVerify|note|explanation|summary)\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+for (const f of fs.readdirSync(DOMAIN_DIR).filter((n) => n.endsWith(".ts"))) {
+  for (const m of fs.readFileSync(path.join(DOMAIN_DIR, f), "utf8").matchAll(DOMAIN_PROP)) if (/[A-Za-z]{2,}/.test(m[2])) phrases.add(JSON.parse(`"${m[2]}"`));
+}
 // Phrases that reach the screen from data or shared label maps (category names, statuses) — see extra.json.
 for (const p of JSON.parse(fs.readFileSync(path.join(ROOT, "lib/i18n/phrases/extra.json"), "utf8"))) phrases.add(p);
 const list = [...phrases].sort((a, b) => a.localeCompare(b));
