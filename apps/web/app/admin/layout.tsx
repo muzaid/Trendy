@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requireMe, serverApi } from "@/lib/server";
 import { AdminNav } from "./nav";
+import { LogoutButton } from "@/components/shell/logout-button";
 import { StaffMfaGate } from "./mfa-gate";
 
 export const metadata = { title: { default: "Admin", template: "%s · VYBE Admin" } };
@@ -20,6 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin/moderation" className="flex items-center gap-2"><LogoMark size={26} /><span className="font-display font-extrabold">VYBE <span className="text-[10px] tracking-[0.2em] text-gold-400 uppercase">Trust &amp; Safety</span></span></Link>
           <AdminNav />
           <span className="ms-auto text-xs text-ink-400">{me.profile.displayName} ({me.platformRole}){!mfa.requiredForStaff && " · staff MFA not enforced (development)"}</span>
+          <LogoutButton className="text-ink-200 hover:text-white" />
         </div>
       </header>
       <main id="main" className="mx-auto max-w-6xl px-5 py-8">

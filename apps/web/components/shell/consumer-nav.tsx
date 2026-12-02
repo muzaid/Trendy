@@ -8,6 +8,7 @@ import { Logo } from "@/components/brand/logo";
 import { useT } from "@/components/i18n/provider";
 import type { MessageKey } from "@/lib/i18n";
 import type { LayoutItem } from "@vybe/domain";
+import { LogoutButton } from "./logout-button";
 import { NotificationBell } from "./notification-bell";
 
 type NavKey = LayoutItem<"primaryNav">;
@@ -40,6 +41,7 @@ export function ConsumerNav({ hasStudio, signedIn, order }: { hasStudio: boolean
             <Link href="/support" aria-label={t("nav.support")} className="hidden size-10 place-items-center rounded-full text-ink-100 hover:bg-white/10 sm:grid"><LifeBuoy className="size-5" aria-hidden /></Link>
             <Link href="/inbox" aria-label={t("nav.inbox")} className="grid size-10 place-items-center rounded-full text-ink-100 hover:bg-white/10"><MessageCircle className="size-5" aria-hidden /></Link>
             <NotificationBell />
+            <LogoutButton iconOnly />
             <Link href="/studio" className="rounded-full bg-white/5 px-4 py-2 text-sm font-semibold text-ink-100 ring-1 ring-white/10 hover:bg-white/10">
               {hasStudio ? t("nav.studio") : t("nav.forBusiness")}
             </Link>

@@ -14,6 +14,7 @@ import type { MessageKey } from "@/lib/i18n";
 import type { FeatureFlagKey } from "@vybe/domain";
 import { NotificationBell } from "./notification-bell";
 import { Tr } from "@/components/i18n/tr";
+import { LogoutButton } from "./logout-button";
 import { useTr } from "@/components/i18n/provider";
 
 interface Item { label: MessageKey; icon: typeof Activity; href?: string; milestone?: string; flag?: FeatureFlagKey }
@@ -119,6 +120,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
             <span className="font-display text-base font-extrabold"><Tr>{"VYBE"}</Tr>{" "}<span className="text-[10px] font-bold tracking-[0.2em] text-volt-400 uppercase"><Tr>{"Studio"}</Tr></span></span>
           </Link>
           <NotificationBell />
+          <LogoutButton iconOnly />
         </div>
         <Link href="/studio" className={clsx("mt-4 flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3 ring-1 ring-white/10", multi ? "hover:bg-white/[0.07]" : "pointer-events-none")} aria-label={tr(multi ? "Switch business" : undefined)}>
           <Avatar name={name} src={logoUrl} size={36} square />
@@ -136,6 +138,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
             </div>
           ))}
         </nav>
+        <LogoutButton className="mt-4 w-full justify-start text-ink-300 hover:text-white" />
       </aside>
 
       <div className="theme-dark sticky top-0 z-20 bg-ink-950 text-ink-100 lg:hidden">
@@ -143,6 +146,7 @@ export function StudioSidebar({ businessId, name, logoUrl, role, multi }: { busi
           <Link href="/me" aria-label={tr("VYBE Studio — back to your profile")}><LogoMark size={28} /></Link>
           <Link href="/studio" className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</Link>
           <NotificationBell />
+          <LogoutButton iconOnly />
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3" aria-label={tr("Studio")}>
           {[...GROUPS[0]!.items, ...GROUPS[1]!.items, ...GROUPS[2]!.items.filter((i) => i.href !== undefined)].filter(visible).map((it) => link(it, true))}
