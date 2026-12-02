@@ -16,6 +16,7 @@ const DEMO = [
   { email: "omar@saffronandsalt.example", who: "Content editor · Saffron & Salt" },
   { email: "jake@northwindoutdoor.example", who: "Business owner · Northwind Outdoor" },
   { email: "sofia@example.com", who: "Consumer · Brazil" },
+  { email: "compete@example.com", who: "Ready to compete · no entries yet" },
 ];
 
 export function LoginForm({ next, showDemo }: { next: string; showDemo: boolean }) {

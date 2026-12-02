@@ -12,6 +12,7 @@
     "db:migrate": "pnpm --filter @vybe/db migrate",
     "db:seed": "pnpm --filter @vybe/db seed",
     "db:reset": "pnpm --filter @vybe/db reset",
+    "db:demo-competitor": "pnpm --filter @vybe/db demo-competitor",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
     "build": "pnpm -r --if-present build"

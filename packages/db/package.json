@@ -17,6 +17,7 @@
     "migrate": "tsx --env-file-if-exists=../../.env src/cli.ts migrate",
     "seed": "tsx --env-file-if-exists=../../.env src/cli.ts seed",
     "reset": "tsx --env-file-if-exists=../../.env src/cli.ts reset",
+    "demo-competitor": "tsx --env-file-if-exists=../../.env src/cli.ts demo-competitor",
     "media:generate": "tsx scripts/generate-seed-media.ts",
     "typecheck": "tsc --noEmit"
   },

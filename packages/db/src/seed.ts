@@ -208,6 +208,40 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
     await seedX4(db, userIds, log);
     await seedX5(db, userIds, log);
   }
+  await ensureDemoCompetitor(db, log);
+}
+
+/**
+ * A fresh demo account that can enter every demo competition: an adult in GB (allowed by all of them), a verified email,
+ * an account older than any minimum account age, following every business, and no entries yet.
+ */
+export const DEMO_COMPETITOR = {
+  email: "compete@example.com", handle: "sam.competes", displayName: "Sam Rivera", birthDate: "1995-04-22", country: "GB",
+  bio: "Here to enter every challenge going.", interests: ["food-drink", "fitness", "beauty", "fashion", "gaming"],
+};
+
+/** Adds the demo competitor if it isn't there yet. Safe to run against a database that already has data. */
+export async function ensureDemoCompetitor(db: Db, log: (msg: string) => void = () => {}): Promise<void> {
+  const u = DEMO_COMPETITOR;
+  const [found] = await db.select({ id: users.id }).from(users).where(eq(users.email, u.email)).limit(1);
+  if (found) {
+    log(`Demo competitor ${u.email} already exists.`);
+    return;
+  }
+  const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const [row] = await db
+    .insert(users)
+    .values({ email: u.email, passwordHash: await hashPassword(DEMO_PASSWORD), birthDate: u.birthDate, country: u.country, platformRole: "user", emailVerifiedAt: monthAgo, createdAt: monthAgo })
+    .returning({ id: users.id });
+  await db.insert(userProfiles).values({ userId: row!.id, handle: u.handle, displayName: u.displayName, bio: u.bio, interests: u.interests });
+  await db.insert(consents).values([
+    { userId: row!.id, kind: "terms", granted: true, documentVersion: "2026-11" },
+    { userId: row!.id, kind: "privacy", granted: true, documentVersion: "2026-11" },
+  ]);
+  // Some competitions require following the business.
+  const bizRows = await db.select({ id: businesses.id }).from(businesses);
+  for (const b of bizRows) await db.insert(businessFollows).values({ userId: row!.id, businessId: b.id }).onConflictDoNothing();
+  log(`Added demo competitor ${u.email} (password: ${DEMO_PASSWORD}).`);
 }
 
 /** Deterministic pseudo-random so seeds are reproducible. */

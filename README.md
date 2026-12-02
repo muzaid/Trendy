@@ -41,6 +41,7 @@ All use the password `VybeDemo2026!` (defined in [packages/db/src/seed.ts](packa
 | jake@northwindoutdoor.example | Owner · Northwind Outdoor (US) |
 | priya@lumenskin.example | Owner · Lumen Skin Lab (UK, verification pending) |
 | arjun@example.com | Consumer + Analyst at Pixel Forge |
+| compete@example.com | Consumer ready to compete: UK adult, verified, follows every business, no entries yet, so it can enter every demo competition. Add it to an older local database with `pnpm db:demo-competitor`. |
 | sofia@example.com, maya@example.com | Consumers |
 | ben@example.com | Consumer · won 3rd place in Trail Story (unclaimed — try claiming it) |
 | tom@example.com | 15-year-old consumer (age-gated features) |
