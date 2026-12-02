@@ -50,6 +50,12 @@ Business owners (Layla, Jake, Priya, Hamza, Lena) have **business accounts**: th
 | trust@vybe.example | VYBE moderator (moderation queue, competition review, disputes, ads review) |
 | ops@vybe.example | VYBE admin (can change country policy; reviews appeals of the moderator's decisions) |
 | lena@pixelforge.example | Owner · Pixel Forge (try Inbox and Audience & broadcasts) |
+| marco@brewlab.example | Owner · Brew Lab Coffee (UK) · runs the Latte Art Showdown (public vote) |
+| aisha@fitpulse.example | Owner · FitPulse Studio (UAE) · runs the 60-Second Plank Challenge (jury, two entries to review) |
+| daniel@voltgadgets.example | Owner · Volt Gadgets (US) · Desk Setup Tour is finished, with winners |
+| ananya@bloomhome.example | Owner · Bloom Home (India) · Small Space Makeover (jury + public vote) closes within a day |
+| fatima@example.com | Consumer + content editor at FitPulse |
+| zara@, diego@, liam@, ravi@, emma@, kofi@, isabela@example.com | Consumers with posts and entries across the new competitions |
 
 Emails in development go to the **mock mailbox at http://localhost:3000/dev/mail** (or your web port). Nothing is really sent.
 
@@ -62,6 +68,7 @@ Emails in development go to the **mock mailbox at http://localhost:3000/dev/mail
 | `pnpm typecheck` | TypeScript across all packages |
 | `pnpm db:generate` | Generate a SQL migration after changing `packages/db/src/schema.ts` |
 | `pnpm db:migrate` / `db:seed` / `db:reset` | Apply migrations / seed an empty DB / drop everything and reseed |
+| `pnpm db:demo-more` | Add the second demo batch (12 accounts, 4 businesses, 35 videos, 5 competitions) to a database seeded before it existed. Stop the API first. |
 
 ## Repository layout
 

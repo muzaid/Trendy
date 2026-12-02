@@ -13,12 +13,12 @@ import { eq } from "drizzle-orm";
 import type { Db } from "./client";
 import {
   assuranceEvidence, businesses, competitionAwards, competitionEntries, competitionPrizes, competitionProducts, competitionResults,
-  competitionRuleVersions, competitions, mediaAssets, participantRewards, videos,
+  competitionRuleVersions, competitions, competitionVotes, mediaAssets, participantRewards, videos,
 } from "./schema";
 
 const H = 3_600_000;
 
-interface SeedComp {
+export interface SeedComp {
   business: string;
   status: "draft" | "review_pending" | "scheduled" | "active" | "finalized";
   startOffsetH: number; // relative to now (negative = past)
@@ -26,7 +26,7 @@ interface SeedComp {
   draft: Omit<CompetitionDraftInput, "startAt" | "endAt" | "resultsBy">;
   assurance: "verified" | "evidence_submitted" | "none";
   products?: string[];
-  entries?: { clip: string; user: string; status: "submitted" | "accepted" | "rejected"; consent: boolean; reason?: string; product?: string }[];
+  entries?: { clip: string; user: string; status: "submitted" | "accepted" | "rejected"; consent: boolean; reason?: string; product?: string; votes?: string[] }[];
 }
 
 const COMPS: SeedComp[] = [
@@ -126,15 +126,19 @@ const COMPS: SeedComp[] = [
   },
 ];
 
-export async function seedCompetitions(
-  db: Db,
-  refs: { userIds: Map<string, string>; videoIdByClip: Map<string, string>; productIdByKey: Map<string, string> },
-  log: (m: string) => void,
-) {
+export interface SeedCompRefs { userIds: Map<string, string>; videoIdByClip: Map<string, string>; productIdByKey: Map<string, string> }
+
+export async function seedCompetitions(db: Db, refs: SeedCompRefs, log: (m: string) => void) {
+  const count = await seedCompetitionList(db, COMPS, refs);
+  log(`Seeded ${count} competitions (active, finalized, scheduled, in review, draft) with entries, evidence and results.`);
+}
+
+/** Creates each competition with its prizes, rewards, evidence, rules, entries, public votes and (when finalized) results. */
+export async function seedCompetitionList(db: Db, comps: SeedComp[], refs: SeedCompRefs): Promise<number> {
   const now = Date.now();
   const bizRows = await db.select().from(businesses);
   let count = 0;
-  for (const sc of COMPS) {
+  for (const sc of comps) {
     const biz = bizRows.find((b) => b.slug === sc.business);
     if (!biz) continue;
     const startAt = new Date(now + sc.startOffsetH * H);
@@ -155,7 +159,7 @@ export async function seedCompetitions(
     const [comp] = await db.insert(competitions).values({
       businessId: biz.id, title: draft.title, tagline: draft.tagline, description: draft.description, format: draft.format,
       status: sc.status === "finalized" ? "judging" : sc.status, startAt, endAt, resultsBy, currency: draft.currency,
-      judgingMethod: draft.judgingMethod, engagementMetric: draft.engagementMetric, rubric: draft.rubric, eligibility: draft.eligibility, entryRules: draft.entryRules,
+      judgingMethod: draft.judgingMethod, engagementMetric: draft.engagementMetric, rubric: draft.rubric, judgingConfig: draft.judgingConfig as unknown as Record<string, unknown>, eligibility: draft.eligibility, entryRules: draft.entryRules,
       rulesVersion: sc.status === "draft" ? 0 : 1, liabilityMinor: lia.totalMinor, riskTier: lia.overallTier,
       submittedBy: sc.status === "draft" ? null : owner, submittedAt: sc.status === "draft" ? null : new Date(startAt.getTime() - 48 * H),
       publishedAt: published ? new Date(startAt.getTime() - 24 * H) : null,
@@ -218,6 +222,13 @@ export async function seedCompetitions(
         metricSnapshot: sc.status === "finalized" ? { likes: v!.likeCount, views: v!.viewCount, at: endAt.toISOString() } : null,
       }).returning();
       entryRows.push(row!);
+      // Public votes from real accounts, cast after the entry went in.
+      for (const [i, voter] of (e.votes ?? []).entries()) {
+        const voterUserId = refs.userIds.get(voter);
+        if (voterUserId && voterUserId !== userId) {
+          await db.insert(competitionVotes).values({ competitionId: cid, entryId: row!.id, voterUserId, createdAt: new Date(Math.min(now - H, submittedAt.getTime() + (i + 1) * 3 * H)) });
+        }
+      }
     }
 
     // Finalised results: rank by the frozen metric (domain ranking), award prizes and capped participant rewards.
@@ -242,5 +253,5 @@ export async function seedCompetitions(
     }
     count++;
   }
-  log(`Seeded ${count} competitions (active, finalized, scheduled, in review, draft) with entries, evidence and results.`);
+  return count;
 }

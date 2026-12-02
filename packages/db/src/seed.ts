@@ -15,8 +15,10 @@ import {
   productMetricsDaily, businessMetricsDaily,
 } from "./schema";
 import { SEED_CLIPS } from "./seed-clips";
+import { DEMO_PASSWORD, insertClipVideo, insertSeedBusinesses, insertSeedUsers, rng, type SeedBusiness, type SeedUser } from "./seed-lib";
 import { SEED_PRODUCTS } from "./seed-products";
 import { seedCompetitions } from "./seed-competitions";
+import { seedMoreDemo } from "./seed-more";
 import { seedFulfillment } from "./seed-fulfillment";
 import { seedMessaging } from "./seed-messaging";
 import { seedTrust } from "./seed-trust";
@@ -26,7 +28,7 @@ import { seedX3 } from "./seed-x3";
 import { seedX4 } from "./seed-x4";
 import { seedX5 } from "./seed-x5";
 
-export const DEMO_PASSWORD = "VybeDemo2026!";
+export { DEMO_PASSWORD };
 
 export const SEED_CATEGORIES = [
   { slug: "food-drink", name: "Food & Drink", icon: "utensils" },
@@ -53,20 +55,7 @@ const SEED_REGIONS: Record<string, [string, string][]> = {
   BR: [["SP", "São Paulo"], ["RJ", "Rio de Janeiro"], ["MG", "Minas Gerais"]],
 };
 
-interface SeedUser {
-  key: string;
-  email: string;
-  handle: string;
-  displayName: string;
-  birthDate: string;
-  country: string;
-  bio: string;
-  interests: string[];
-  platformRole?: "user" | "moderator" | "admin";
-  accountType?: "personal" | "business";
-}
-
-const SEED_USERS: SeedUser[] = [
+export const SEED_USERS: SeedUser[] = [
   { key: "layla", email: "layla@saffronandsalt.example", handle: "layla.haddad", displayName: "Layla Haddad", birthDate: "1988-03-14", country: "AE", bio: "Chef-owner at Saffron & Salt. Cooking the Levant, one short video at a time.", interests: ["food-drink", "travel"], accountType: "business" },
   { key: "omar", email: "omar@saffronandsalt.example", handle: "omar.creates", displayName: "Omar Siddiqui", birthDate: "1996-11-02", country: "AE", bio: "Content lead @ Saffron & Salt.", interests: ["food-drink"] },
   { key: "jake", email: "jake@northwindoutdoor.example", handle: "jake.northwind", displayName: "Jake Morales", birthDate: "1985-07-21", country: "US", bio: "Founder, Northwind Outdoor. Built for trails.", interests: ["fitness", "travel"], accountType: "business" },
@@ -86,38 +75,38 @@ const SEED_USERS: SeedUser[] = [
   { key: "admin", email: "ops@vybe.example", handle: "vybe.ops", displayName: "VYBE Operations", birthDate: "1984-10-10", country: "GB", bio: "Platform operations.", interests: [], platformRole: "admin" },
 ];
 
-const SEED_BUSINESSES = [
+export const SEED_BUSINESSES: SeedBusiness[] = [
   {
     owner: "layla", slug: "saffron-and-salt", name: "Saffron & Salt Kitchen", category: "food-drink", country: "AE",
     tagline: "Modern Levantine kitchen in the heart of Dubai",
     description: "Family recipes, wood-fired bread and a menu that changes with the season. Follow for behind-the-pass videos, weekly tasting competitions and early access to new dishes.",
-    websiteUrl: "https://saffronandsalt.example", verification: "verified" as const,
-    members: [{ user: "omar", role: "content_editor" as const }],
+    websiteUrl: "https://saffronandsalt.example", verification: "verified",
+    members: [{ user: "omar", role: "content_editor" }],
   },
   {
     owner: "jake", slug: "northwind-outdoor", name: "Northwind Outdoor", category: "fitness", country: "US",
     tagline: "Trail-tested gear for people who go further",
     description: "Packs, shells and camp kits designed in Seattle and tested on the Cascades. We run seasonal trail challenges with real gear prizes for every finisher.",
-    websiteUrl: "https://northwindoutdoor.example", verification: "verified" as const, members: [],
+    websiteUrl: "https://northwindoutdoor.example", verification: "verified", members: [],
   },
   {
     owner: "priya", slug: "lumen-skin-lab", name: "Lumen Skin Lab", category: "beauty", country: "GB",
     tagline: "Clinically minded skincare, made in London",
     description: "Small-batch serums formulated by cosmetic chemists. Ingredient-first education, honest routines, and community review challenges.",
-    websiteUrl: "https://lumenskin.example", verification: "pending" as const, members: [],
+    websiteUrl: "https://lumenskin.example", verification: "pending", members: [],
   },
   {
     owner: "hamza", slug: "karachi-threads", name: "Karachi Threads", category: "fashion", country: "PK",
     tagline: "Handwoven textiles, modern silhouettes",
     description: "Working with artisan weavers across Sindh to bring handloom fabrics to everyday wardrobes.",
-    websiteUrl: "https://karachithreads.example", verification: "unverified" as const, members: [],
+    websiteUrl: "https://karachithreads.example", verification: "unverified", members: [],
   },
   {
     owner: "lena", slug: "pixel-forge", name: "Pixel Forge", category: "gaming", country: "DE",
     tagline: "Independent game studio from Berlin",
     description: "Cosy strategy games and live speed-build competitions every month.",
-    websiteUrl: "https://pixelforge.example", verification: "verified" as const,
-    members: [{ user: "arjun", role: "analyst" as const }],
+    websiteUrl: "https://pixelforge.example", verification: "verified",
+    members: [{ user: "arjun", role: "analyst" }],
   },
 ];
 
@@ -156,44 +145,10 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
   log(`Seeded ${COUNTRIES.length} countries, ${SEED_CATEGORIES.length} categories and policies.`);
 
   const passwordHash = await hashPassword(DEMO_PASSWORD);
-  const userIds = new Map<string, string>();
-  for (const u of SEED_USERS) {
-    const [row] = await db
-      .insert(users)
-      .values({
-        email: u.email, passwordHash, birthDate: u.birthDate, country: u.country,
-        platformRole: u.platformRole ?? "user", accountType: u.accountType ?? "personal", emailVerifiedAt: new Date(),
-      })
-      .returning({ id: users.id });
-    userIds.set(u.key, row!.id);
-    await db.insert(userProfiles).values({ userId: row!.id, handle: u.handle, displayName: u.displayName, bio: u.bio || null, interests: u.interests });
-    await db.insert(consents).values([
-      { userId: row!.id, kind: "terms", granted: true, documentVersion: "2026-11" },
-      { userId: row!.id, kind: "privacy", granted: true, documentVersion: "2026-11" },
-    ]);
-  }
+  const userIds = await insertSeedUsers(db, SEED_USERS, passwordHash);
   log(`Seeded ${SEED_USERS.length} users (password: ${DEMO_PASSWORD}).`);
 
-  const cats = await db.select().from(categories);
-  for (const b of SEED_BUSINESSES) {
-    const ownerId = userIds.get(b.owner)!;
-    const [biz] = await db
-      .insert(businesses)
-      .values({
-        ownerUserId: ownerId, name: b.name, slug: b.slug, tagline: b.tagline, description: b.description,
-        categoryId: cats.find((c) => c.slug === b.category)?.id, country: b.country, websiteUrl: b.websiteUrl,
-        verificationStatus: b.verification,
-        timeZone: ({ AE: "Asia/Dubai", US: "America/New_York", GB: "Europe/London", PK: "Asia/Karachi", DE: "Europe/Berlin", IN: "Asia/Kolkata", BR: "America/Sao_Paulo" } as Record<string, string>)[b.country] ?? "UTC",
-      })
-      .returning({ id: businesses.id });
-    await db.insert(businessMembers).values({ businessId: biz!.id, userId: ownerId, role: "owner", acceptedAt: new Date() });
-    for (const m of b.members) {
-      await db.insert(businessMembers).values({
-        businessId: biz!.id, userId: userIds.get(m.user)!, role: m.role, invitedBy: ownerId, acceptedAt: new Date(),
-      });
-    }
-    await db.insert(auditLogs).values({ actorId: ownerId, businessId: biz!.id, action: "business.created", targetType: "business", targetId: biz!.id, metadata: { source: "seed" } });
-  }
+  await insertSeedBusinesses(db, SEED_BUSINESSES, userIds);
   log(`Seeded ${SEED_BUSINESSES.length} businesses with team members.`);
 
   if (opts.mediaDir && opts.rootDir) {
@@ -208,6 +163,7 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
     await seedX3(db, userIds, log);
     await seedX4(db, userIds, log);
     await seedX5(db, userIds, log);
+    await seedMoreDemo(db, { mediaDir: opts.mediaDir, rootDir: opts.rootDir, log });
   }
   await ensureDemoCompetitor(db, log);
 }
@@ -245,26 +201,6 @@ export async function ensureDemoCompetitor(db: Db, log: (msg: string) => void = 
   log(`Added demo competitor ${u.email} (password: ${DEMO_PASSWORD}).`);
 }
 
-/** Deterministic pseudo-random so seeds are reproducible. */
-function rng(seedValue: number) {
-  let s = seedValue >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 2 ** 32;
-  };
-}
-
-const SEED_COMMENTS = [
-  "This looks incredible, saving for the weekend!",
-  "Where can I find this? Do you ship to my country?",
-  "The colours in this one are so good.",
-  "Tried it last week, can confirm it's worth it.",
-  "More of these please!",
-  "Honest review appreciated. Thank you!",
-  "How long did this take you?",
-  "Just followed. Can't wait for the next one.",
-];
-
 async function seedContent(db: Db, userIds: Map<string, string>, mediaRoot: string, log: (m: string) => void): Promise<Map<string, string>> {
   const videoIdByClip = new Map<string, string>();
   const srcDir = resolve(dirname(fileURLToPath(import.meta.url)), "../seed-media");
@@ -289,69 +225,13 @@ async function seedContent(db: Db, userIds: Map<string, string>, mediaRoot: stri
     for (const b of picks) await db.insert(businessFollows).values({ userId: uid, businessId: b.id }).onConflictDoNothing();
   }
 
-  const today = new Date();
+  const ctx = { userIds, engagers: consumers, mediaRoot, rand, now: new Date() };
   let videoCount = 0;
   for (const clip of SEED_CLIPS) {
-    const ownerId = userIds.get(clip.owner);
-    if (!ownerId) continue;
-    const biz = clip.business ? bizBySlug.get(clip.business) : undefined;
-    const videoFile = join(srcDir, `${clip.file}.mp4`);
-    const posterFile = join(srcDir, `${clip.file}.jpg`);
-    if (!existsSync(videoFile)) continue;
-
-    copyFileSync(videoFile, join(mediaRoot, "seed", `${clip.file}.mp4`));
-    let posterId: string | null = null;
-    if (existsSync(posterFile)) {
-      copyFileSync(posterFile, join(mediaRoot, "seed", `${clip.file}.jpg`));
-      const [poster] = await db.insert(mediaAssets).values({
-        ownerUserId: ownerId, businessId: biz?.id ?? null, kind: "image", status: "ready", mimeType: "image/jpeg",
-        declaredBytes: statSync(posterFile).size, byteSize: statSync(posterFile).size, provider: "local-disk",
-        storageKey: `seed/${clip.file}.jpg`, width: 540, height: 960,
-      }).returning({ id: mediaAssets.id });
-      posterId = poster!.id;
-    }
-    const size = statSync(videoFile).size;
-    const [asset] = await db.insert(mediaAssets).values({
-      ownerUserId: ownerId, businessId: biz?.id ?? null, kind: "video", status: "ready", mimeType: "video/mp4",
-      declaredBytes: size, byteSize: size, provider: "local-disk", storageKey: `seed/${clip.file}.mp4`,
-      width: 540, height: 960, durationMs: clip.seconds * 1000, posterAssetId: posterId,
-    }).returning({ id: mediaAssets.id });
-
-    const publishedAt = new Date(today.getTime() - clip.ageHours * 3_600_000);
-    const [video] = await db.insert(videos).values({
-      ownerUserId: ownerId, businessId: biz?.id ?? null, mediaAssetId: asset!.id, caption: clip.caption,
-      hashtags: extractHashtags(clip.caption), visibility: "public", status: "published", moderationStatus: "approved",
-      isSponsored: clip.sponsored ?? false, country: biz?.country ?? countryOf.get(ownerId) ?? "US", publishedAt, createdAt: publishedAt,
-    }).returning({ id: videos.id });
-    const vid = video!.id;
+    const vid = await insertClipVideo(db, clip, ctx);
+    if (!vid) continue;
     videoIdByClip.set(clip.file, vid);
     videoCount++;
-
-    // Engagement from real seed accounts (counts stay consistent with rows).
-    let likes = 0, saves = 0, commentsN = 0;
-    for (const uid of consumers) {
-      if (uid === ownerId) continue;
-      if (rand() < 0.6) { await db.insert(videoLikes).values({ userId: uid, videoId: vid, createdAt: publishedAt }); likes++; }
-      if (rand() < 0.25) { await db.insert(videoSaves).values({ userId: uid, videoId: vid, createdAt: publishedAt }); saves++; }
-      if (rand() < 0.22) {
-        await db.insert(comments).values({ videoId: vid, userId: uid, body: SEED_COMMENTS[Math.floor(rand() * SEED_COMMENTS.length)]!, createdAt: new Date(publishedAt.getTime() + rand() * 3_600_000 * Math.max(1, clip.ageHours - 1)) });
-        commentsN++;
-      }
-    }
-
-    // Synthetic anonymous view metrics per day since publishing (labelled as seed data in docs).
-    let views = 0;
-    const days = Math.max(1, Math.ceil(clip.ageHours / 24));
-    for (let d = 0; d < days; d++) {
-      const dayViews = Math.round(40 + rand() * 260 * (1 / (d + 1)));
-      views += dayViews;
-      const day = new Date(today.getTime() - d * 86_400_000).toISOString().slice(0, 10);
-      await db.insert(videoMetricsDaily).values({
-        videoId: vid, day, views: dayViews, uniqueViewers: Math.round(dayViews * 0.82), watchMs: Math.round(dayViews * (4200 + rand() * 2500)),
-        completions: Math.round(dayViews * (0.35 + rand() * 0.3)), likes: d === 0 ? likes : 0, saves: d === 0 ? saves : 0, comments: d === 0 ? commentsN : 0,
-      });
-    }
-    await db.update(videos).set({ likeCount: likes, saveCount: saves, commentCount: commentsN, viewCount: views }).where(eq(videos.id, vid));
   }
   log(`Seeded ${videoCount} videos with follows, likes, saves, comments and view metrics.`);
   return videoIdByClip;

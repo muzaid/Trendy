@@ -132,10 +132,17 @@ describe("catalog management", () => {
 
 describe("shopping surfaces", () => {
   it("seeded videos carry their tagged products", async () => {
-    const { data } = (await req("GET", "/feed?tab=for_you&limit=20")).json();
-    const tagged = data.filter((v: { products: unknown[] }) => v.products.length > 0);
+    // Read the whole feed (pages of 20): newer untagged videos can fill the first page.
+    const data: { products: { price: { min: number } }[] }[] = [];
+    let cursor: string | null = null;
+    for (let i = 0; i < 5; i++) {
+      const page: { data: typeof data; nextCursor: string | null } = (await req("GET", `/feed?tab=for_you&limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`)).json();
+      data.push(...page.data);
+      if (!(cursor = page.nextCursor)) break;
+    }
+    const tagged = data.filter((v) => v.products.length > 0);
     expect(tagged.length).toBeGreaterThan(5);
-    expect(tagged[0].products[0].price.min).toBeGreaterThan(0);
+    expect(tagged[0]!.products[0]!.price.min).toBeGreaterThan(0);
   });
 
   it("Deals tab only contains videos tagging an on-sale product", async () => {

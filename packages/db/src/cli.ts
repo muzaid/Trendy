@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { createDbFromEnv, REPO_ROOT } from "./client";
 import { ensureDemoCompetitor, seed } from "./seed";
+import { seedMoreDemo } from "./seed-more";
 
 const command = process.argv[2];
 
@@ -11,7 +12,7 @@ const command = process.argv[2];
  */
 export function guardCommand(cmd: string | undefined, env: NodeJS.ProcessEnv = process.env) {
   if (env.NODE_ENV !== "production") return;
-  if ((cmd === "seed" || cmd === "reset" || cmd === "demo-competitor") && env.ALLOW_DEMO_SEED !== "true")
+  if ((cmd === "seed" || cmd === "reset" || cmd === "demo-competitor" || cmd === "demo-more") && env.ALLOW_DEMO_SEED !== "true")
     throw new Error(`Refusing to ${cmd} with NODE_ENV=production. Demo data is for staging: set ALLOW_DEMO_SEED=true there, never in production.`);
   if (cmd === "reset" && env.ALLOW_DB_RESET !== "drop-everything")
     throw new Error("Refusing to reset (drop all tables) with NODE_ENV=production. Set ALLOW_DB_RESET=drop-everything if you really mean it.");
@@ -40,8 +41,13 @@ async function main() {
       // Adds the ready-to-compete demo account to a database seeded before it existed.
       await ensureDemoCompetitor(handle.db, log);
     }
-    if (!["migrate", "seed", "reset", "demo-competitor"].includes(command ?? "")) {
-      console.error("Usage: cli.ts <migrate|seed|reset|demo-competitor>");
+    if (command === "demo-more") {
+      // Adds the second demo batch (more people, businesses, videos and competitions) to an existing database.
+      await seedMoreDemo(handle.db, { log, mediaDir: process.env.MEDIA_DIR || ".data/media", rootDir: REPO_ROOT });
+      await ensureDemoCompetitor(handle.db, log);
+    }
+    if (!["migrate", "seed", "reset", "demo-competitor", "demo-more"].includes(command ?? "")) {
+      console.error("Usage: cli.ts <migrate|seed|reset|demo-competitor|demo-more>");
       process.exitCode = 1;
     }
   } finally {
