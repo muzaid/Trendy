@@ -35,6 +35,34 @@ test("shopper pages fit a phone screen", async ({ page }) => {
   ])).toEqual([]);
 });
 
+test("Studio sections open from a side menu on the reading-start edge", async ({ page, baseURL }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 1024, "The desktop sidebar is always visible");
+  await signInApi(page, USERS.jake);
+  const me = await (await page.request.get("/api/v1/me")).json();
+  const id = me.user.memberships[0].business.id as string;
+  const vw = page.viewportSize()!.width;
+
+  // English: opens from the left, and picking a section goes there and closes the menu.
+  await page.goto(`/studio/${id}`);
+  await page.getByRole("button", { name: "Open Studio menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Studio menu" });
+  await expect(menu).toBeVisible();
+  await expect.poll(async () => (await menu.boundingBox())?.x).toBe(0);
+  await menu.getByRole("link", { name: "Team & roles" }).click();
+  await expect(page).toHaveURL(new RegExp(`/studio/${id}/team$`));
+  await expect(menu).toBeHidden();
+
+  // Arabic (right-to-left): the same menu opens from the right.
+  await page.context().addCookies([{ name: "vybe_locale", value: "ar", url: baseURL! }]);
+  await page.goto(`/studio/${id}`);
+  await page.getByRole("button", { name: "افتح قائمة الاستوديو" }).dispatchEvent("click");
+  const arMenu = page.getByRole("dialog", { name: "قائمة الاستوديو" });
+  await expect(arMenu).toBeVisible();
+  await expect.poll(async () => { const b = await arMenu.boundingBox(); return b ? Math.round(b.x + b.width) : null; }).toBe(vw);
+  await page.keyboard.press("Escape");
+  await expect(arMenu).toBeHidden();
+});
+
 test("Studio pages fit a phone screen", async ({ page }) => {
   test.setTimeout(180_000);
   await signInApi(page, USERS.jake);

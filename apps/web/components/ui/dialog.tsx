@@ -8,10 +8,11 @@ import { useTr } from "@/components/i18n/provider";
 /**
  * Accessible modal built on the native <dialog> element (focus trap, Esc to close, inert background).
  * `variant="sheet"` slides up from the bottom on small screens and docks to the right on desktop.
+ * `variant="drawer"` is a full-height side menu on the reading-start edge: left in English, right in Arabic, Hebrew and Urdu.
  */
 export function Dialog({
   open, onClose, title, children, variant = "center", tone = "dark", className,
-}: { open: boolean; onClose: () => void; title: string; children: ReactNode; variant?: "center" | "sheet"; tone?: "dark" | "light"; className?: string }) {
+}: { open: boolean; onClose: () => void; title: string; children: ReactNode; variant?: "center" | "sheet" | "drawer"; tone?: "dark" | "light"; className?: string }) {
   const tr = useTr();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -32,7 +33,9 @@ export function Dialog({
         tone === "dark" ? "theme-dark bg-ink-900 text-ink-50 ring-1 ring-white/10" : "bg-white text-ink-900",
         variant === "sheet"
           ? "fixed inset-x-0 top-auto bottom-0 h-[78dvh] w-full rounded-t-3xl md:inset-y-0 md:end-0 md:start-auto md:h-dvh md:w-[420px] md:rounded-none md:rounded-s-3xl"
-          : "fixed inset-0 m-auto h-fit max-h-[90dvh] w-[min(92vw,440px)] rounded-3xl",
+          : variant === "drawer"
+            ? "drawer fixed inset-y-0 start-0 end-auto h-dvh w-[min(86vw,340px)] rounded-e-3xl"
+            : "fixed inset-0 m-auto h-fit max-h-[90dvh] w-[min(92vw,440px)] rounded-3xl",
         className,
       )}
     >

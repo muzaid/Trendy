@@ -136,3 +136,10 @@ html:lang(ar), html:lang(ur) {
 [dir="rtl"] :is(.lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-right, .lucide-arrow-left, .lucide-arrow-up-right, .lucide-chevrons-right, .lucide-chevrons-left) {
   transform: scaleX(-1);
 }
+
+/* Side drawer (Dialog variant="drawer"): slides in from the reading-start edge, so from the right in RTL. */
+dialog.drawer[open] { animation: drawer-in 0.28s var(--ease-out-expo) both; }
+dialog.drawer[open]::backdrop { animation: drawer-fade 0.28s ease-out both; }
+@keyframes drawer-in { from { transform: translateX(var(--drawer-from, -100%)); } to { transform: translateX(0); } }
+@keyframes drawer-fade { from { opacity: 0; } to { opacity: 1; } }
+[dir="rtl"] dialog.drawer { --drawer-from: 100%; }
