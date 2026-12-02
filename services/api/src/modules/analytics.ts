@@ -1,6 +1,5 @@
 import {
-  businessFollows, businessMetricsDaily, businesses, productImages, productMetricsDaily, products, users, videoMetricsDaily, videos,
-} from "@vybe/db";
+  businessFollows, businessMetricsDaily, businesses, productImages, productMetricsDaily, products, users, videoMetricsDaily, videos, shareEvents } from "@vybe/db";
 import { analyticsQuerySchema, MIN_COHORT, pctChange } from "@vybe/domain";
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -81,6 +80,12 @@ export const analyticsRoutes: ModulePlugin = async (app, { db, config }) => {
 
     const [followersRow] = await db.select({ n: sql<number>`count(*)::int` }).from(businessFollows).where(eq(businessFollows.businessId, access.businessId));
 
+    // Where this business's videos were shared to (share sheet platform), in range.
+    const shareRows = await db.select({ channel: shareEvents.channel, n: sql<number>`count(*)::int` }).from(shareEvents)
+      .innerJoin(videos, eq(videos.id, shareEvents.videoId))
+      .where(and(eq(videos.businessId, access.businessId), gte(shareEvents.createdAt, from)))
+      .groupBy(shareEvents.channel).orderBy(desc(sql`count(*)`));
+
     // Top videos by views in range.
     const topVideoRows = await db.select({
       id: videos.id, caption: videos.caption, posterAssetId: sql<string | null>`(select poster_asset_id from media_assets m where m.id = ${videos.mediaAssetId})`,
@@ -112,6 +117,7 @@ export const analyticsRoutes: ModulePlugin = async (app, { db, config }) => {
     const deltas = Object.fromEntries(Object.keys(totals).map((k) => [k, pctChange(totals[k as keyof Totals], previous[k as keyof Totals])]));
 
     return {
+      sharesByChannel: shareRows.map((r) => ({ channel: r.channel, shares: r.n })),
       range: { days, from: iso(from), to: iso(to), previousFrom: iso(prevFrom), previousTo: iso(prevTo) },
       totals: { ...totals, followers: followersRow?.n ?? 0, netFollows: totals.follows - totals.unfollows },
       previous,

@@ -28,6 +28,7 @@ import { shareMeta } from "@/lib/share-meta";
 import type { PassportDto, ReviewDto } from "@/lib/x2-types";
 import { Tr } from "@/components/i18n/tr";
 import { getTr } from "@/lib/i18n/server";
+import { ShareButton } from "@/components/share/share-button";
 import { getFormatLocale } from "@/lib/i18n/server";
 
 async function load(slug: string) {
@@ -51,8 +52,8 @@ async function tabOrder(): Promise<BusinessProfileTab[]> {
 }
 
 export default async function BusinessProfile({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ tab?: string; cursor?: string; aff?: string }> }) {
-  const loc = await getFormatLocale();
   const tr = await getTr();
+  const loc = await getFormatLocale();
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const b = await load(slug);
   const [me, order] = await Promise.all([getMe().catch(() => null), tabOrder()]);
@@ -92,11 +93,13 @@ export default async function BusinessProfile({ params, searchParams }: { params
         </div>
         <div className="flex flex-wrap items-center gap-3 pb-1">
           {b.viewer.isMember ? (
-            <ButtonLink href={`/studio/${b.id}`} variant="secondary" icon={<Settings2 className="size-4" aria-hidden />}><Tr>{"Manage in Studio"}</Tr></ButtonLink>
+            <><ButtonLink href={`/studio/${b.id}`} variant="secondary" icon={<Settings2 className="size-4" aria-hidden />}><Tr>{"Manage in Studio"}</Tr></ButtonLink>
+              <ShareButton path={`/b/${b.slug}`} title={b.name} text={b.tagline ?? b.name} image={b.logoUrl} kit label={tr("Share profile")} /></>
           ) : (
             <>
               <FollowButton businessId={b.id} name={b.name} initialFollowing={b.viewer.following} initialFollowers={b.stats.followers} />
               <BusinessActions businessId={b.id} name={b.name} subscribed={!!b.viewer.subscribed} canMessage={b.viewer.canMessage !== false} conversationId={b.viewer.conversationId ?? null} />
+              <ShareButton path={`/b/${b.slug}`} title={b.name} text={b.tagline ?? b.name} image={b.logoUrl} label={tr("Share")} />
             </>
           )}
         </div>

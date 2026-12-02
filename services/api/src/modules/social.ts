@@ -1,7 +1,6 @@
 import {
-  businessFollows, businessMembers, businesses, comments, moderationCases, userProfiles, videoLikes, videoMetricsDaily, videoSaves, videoViewDedupe, videos,
-} from "@vybe/db";
-import { commentSchema, reportSchema, viewEventSchema } from "@vybe/domain";
+  businessFollows, businessMembers, businesses, comments, moderationCases, userProfiles, videoLikes, videoMetricsDaily, videoSaves, videoViewDedupe, videos, shareEvents } from "@vybe/db";
+import { commentSchema, reportSchema, viewEventSchema, shareEventSchema } from "@vybe/domain";
 import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { createHmac } from "node:crypto";
 import { z } from "zod";
@@ -211,8 +210,12 @@ export const socialRoutes: ModulePlugin = async (app, { db, config, services }) 
   });
 
   app.post("/videos/:id/shares", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } }, schema: { tags: ["social"], params: idParam } }, async (req, reply) => {
+    // Older clients send no body (counted as "other"); an unknown platform is rejected.
+    const parsed = shareEventSchema.safeParse(req.body ?? {});
+    if (!parsed.success) throw invalid("Unknown share platform.");
     await visibleVideo(req, req.params.id);
     await bumpMetric(req.params.id, "shares", 1);
+    await db.insert(shareEvents).values({ videoId: req.params.id, userId: req.user?.id ?? null, channel: parsed.data.channel });
     return reply.status(202).send({ ok: true });
   });
 

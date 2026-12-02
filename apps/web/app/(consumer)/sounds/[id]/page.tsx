@@ -7,7 +7,9 @@ import { compact } from "@/lib/format";
 import { getMe, serverApi, ServerApiError } from "@/lib/server";
 import { shareMeta } from "@/lib/share-meta";
 import type { VideoDto } from "@/lib/types";
+import { ShareButton } from "@/components/share/share-button";
 import { Tr } from "@/components/i18n/tr";
+import { getTr } from "@/lib/i18n/server";
 
 interface SoundPage { sound: { videoId: string; by: string; title: string; uses: number; original: VideoDto }; videos: VideoDto[] }
 
@@ -28,6 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 /** A sound and the videos made with it, with "Use this sound". */
 export default async function SoundPage({ params }: { params: Promise<{ id: string }> }) {
+  const tr = await getTr();
   const { id } = await params;
   const [{ sound, videos }, me] = await Promise.all([load(id), getMe().catch(() => null)]);
   const use = `/create?sound=${sound.videoId}`;
@@ -45,6 +48,7 @@ export default async function SoundPage({ params }: { params: Promise<{ id: stri
           <p className="mt-1 text-sm text-ink-400"><Tr>{sound.uses === 0 ? "No one has used this sound yet. Be the first." : `${compact(sound.uses)} video${sound.uses === 1 ? "" : "s"} made with this sound`}</Tr></p>
         </div>
         <ButtonLink href={me ? use : `/signup?next=${encodeURIComponent(use)}`} size="lg" icon={<Plus className="size-5" aria-hidden />}><Tr>{"Use this sound"}</Tr></ButtonLink>
+        <ShareButton path={`/sounds/${sound.videoId}`} title={`${sound.title} · ${sound.by}`} text={`${sound.title} · ${sound.by}`} image={sound.original.posterUrl} size="lg" label={tr("Share")} />
       </div>
       <h2 className="mt-10 mb-4 font-display text-xl font-semibold"><Tr>{"Videos with this sound"}</Tr></h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{videos.map((v) => <VideoTile key={v.id} video={v} />)}</div>

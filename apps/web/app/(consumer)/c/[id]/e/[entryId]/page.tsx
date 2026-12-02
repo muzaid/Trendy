@@ -67,14 +67,14 @@ export default async function EntryPage({ params }: { params: Promise<{ id: stri
             <p className="font-display text-lg font-semibold"><Tr>{mine ? "Ask friends to vote for you" : `Help ${v.creator.displayName} win`}</Tr></p>
             {!mine && <EntryVoteButton competitionId={c.id} entryId={entryId} />}
             {c.endAt && <div className="text-sm text-ink-300"><p className="mb-1.5 text-xs font-semibold text-ink-400 uppercase"><Tr>{"Voting closes in"}</Tr></p><Countdown to={c.endAt} /></div>}
-            <ShareButton path={sharePath} title={`Vote for ${mine ? "me" : v.creator.displayName} in ${c.title}`}
+            <ShareButton path={sharePath} image={v.posterUrl} videoId={v.id} title={`Vote for ${mine ? "me" : v.creator.displayName} in ${c.title}`}
               text={mine ? `I entered ${c.title} on VYBE. Tap to vote for my entry!` : `Vote for ${v.creator.displayName} in ${c.title} on VYBE`}
               label={tr(mine ? "Share: ask friends to vote" : "Share this entry")} variant={mine ? "primary" : "secondary"} />
           </section>
         ) : (
           <section className="rounded-3xl bg-white/[0.03] p-5 text-sm text-ink-300 ring-1 ring-white/10">
             <Tr>{c.status === "active" ? "Winners in this challenge are picked by the judges, not by votes." : "Entries for this challenge are closed."}</Tr>
-            <ShareButton path={sharePath} title={`${v.creator.displayName}'s entry in ${c.title}`} text={`Watch this entry in ${c.title} on VYBE`} label={tr("Share this entry")} variant="secondary" className="mt-4" />
+            <ShareButton path={sharePath} image={v.posterUrl} videoId={v.id} title={`${v.creator.displayName}'s entry in ${c.title}`} text={`Watch this entry in ${c.title} on VYBE`} label={tr("Share this entry")} variant="secondary" className="mt-4" />
           </section>
         )}
 

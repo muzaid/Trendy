@@ -17,9 +17,9 @@ import type { VideoDto } from "@/lib/types";
 import { TranslateToggle } from "@/components/i18n/translate";
 import { useAuthGate } from "./auth-gate";
 import { FeedOptions } from "./feed-options";
-import { shareLink } from "@/lib/share";
 import { ReportDialog } from "./report-dialog";
 import { Tr } from "@/components/i18n/tr";
+import { ShareSheet } from "@/components/share/share-sheet";
 import { useTr } from "@/components/i18n/provider";
 
 export interface SlideCallbacks {
@@ -67,6 +67,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
   const [burst, setBurst] = useState(0);
   const [reporting, setReporting] = useState(false);
   const [options, setOptions] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [hidden, setHidden] = useState(false);
   const watch = useRef({ ms: 0, last: 0, completed: false });
   const lastTap = useRef(0);
@@ -153,20 +154,13 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
     }
   }
 
-  async function share() {
-    // An entry people can still vote for is shared as its "vote for me" page; everything else as the video.
+  // An entry people can still vote for is shared as its "vote for me" page; everything else as the video.
+  const shareTarget = (() => {
     const c = v.competition;
-    const voteLink = c?.votingOpen ? { path: `/c/${c.id}/e/${c.entryId}`, who: v.viewer.isOwner ? "me" : v.creator.displayName } : null;
-    const r = await shareLink(voteLink
-      ? { path: voteLink.path, title: `Vote for ${voteLink.who} in ${c!.title}`, text: v.viewer.isOwner ? `I entered ${c!.title} on VYBE. Tap to vote for my entry!` : `Vote for ${voteLink.who} in ${c!.title} on VYBE` }
-      : { path: `/v/${v.id}`, title: v.business?.name ?? v.creator.displayName, text: v.caption.slice(0, 120) || "Watch this on VYBE" });
-    if (r === "failed") { toast("error", tr("Couldn't share the link")); return; }
-    if (r === "dismissed") return;
-    if (r === "copied") toast("success", tr("Link copied. Paste it in WhatsApp, Instagram or anywhere."));
-    void fetch(`/api/v1/videos/${v.id}/shares`, { method: "POST", credentials: "same-origin" }).then(() =>
-      setV((s) => ({ ...s, counts: { ...s.counts, shares: s.counts.shares + 1 } })),
-    );
-  }
+    const who = v.viewer.isOwner ? tr("me") : v.creator.displayName;
+    if (c?.votingOpen) return { path: `/c/${c.id}/e/${c.entryId}`, title: `${tr("Vote for")} ${who} · ${c.title}`, text: v.viewer.isOwner ? `${tr("I entered")} ${c.title} ${tr("on VYBE. Tap to vote for my entry!")}` : `${tr("Vote for")} ${who} · ${c.title}` };
+    return { path: `/v/${v.id}`, title: v.business?.name ?? v.creator.displayName, text: v.caption.slice(0, 160) || tr("Watch this on VYBE") };
+  })();
 
   function onSurfaceClick() {
     const now = Date.now();
@@ -356,6 +350,10 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
       </div>
 
       {reporting && <ReportDialog open onClose={() => setReporting(false)} targetType="video" targetId={v.id} />}
+      {sharing && (
+        <ShareSheet open onClose={() => setSharing(false)} target={{ ...shareTarget, image: v.posterUrl, videoId: v.id, video: v }}
+          onShared={() => setV((x) => ({ ...x, counts: { ...x.counts, shares: x.counts.shares + 1 } }))} />
+      )}
       {options && <FeedOptions v={v} open onClose={() => setOptions(false)} onReport={() => { if (gate.require(tr("Log in to report content"))) setReporting(true); }} signedIn={gate.signedIn} onHidden={() => setHidden(true)} />}
       {hidden && <div className="absolute inset-0 z-30 grid place-items-center bg-ink-950/90 p-6 text-center text-sm text-ink-200" role="status"><Tr>{"Hidden. We won't show you this video again — scroll on."}</Tr></div>}
     </article>
@@ -376,7 +374,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
           <span className={actionIcon}><Bookmark className={clsx("size-6", v.viewer.saved && "fill-gold-400 text-gold-400")} /></span>
           {compact(v.counts.saves)}
         </button>
-        <button className={actionBtn} onClick={share} aria-label={`Share, ${compact(v.counts.shares)} shares`}>
+        <button className={actionBtn} onClick={() => setSharing(true)} aria-label={`Share, ${compact(v.counts.shares)} shares`}>
           <span className={actionIcon}>{typeof navigator !== "undefined" && "share" in navigator ? <Share2 className="size-6" /> : <Link2 className="size-6" />}</span>
           {compact(v.counts.shares)}
         </button>

@@ -9,6 +9,7 @@ import { BarList } from "@/components/charts/bar-list";
 import { LineChart, Sparkline } from "@/components/charts/line-chart";
 import { Panel } from "@/components/studio/page-header";
 import { compact } from "@/lib/format";
+import { PLATFORMS } from "@/lib/share-platforms";
 import type { Analytics, AnalyticsDay } from "@/lib/types";
 
 const ACCENT = "#2a78d6"; // validated reference blue
@@ -180,6 +181,18 @@ export function AnalyticsDashboard({ businessId, data }: { businessId: string; d
           )}
         </Panel>
       </div>
+
+      <Panel title="Where your videos were shared">
+        {!data.sharesByChannel?.length ? (
+          <p className="text-sm text-ink-500">When people share your videos from VYBE, you&apos;ll see which apps they shared to here. Use <strong>Share kit</strong> on any video in Content to post it everywhere at once.</p>
+        ) : (
+          <BarList
+            label="Shares by platform"
+            items={data.sharesByChannel.map((s) => ({ key: s.channel, name: PLATFORMS.find((p) => p.id === s.channel)?.name ?? (s.channel === "other" ? "Other" : s.channel), value: s.shares }))}
+            color={ACCENT}
+          />
+        )}
+      </Panel>
 
       <Panel title="Where your followers are">
         {data.audience.countries.length === 0 ? (

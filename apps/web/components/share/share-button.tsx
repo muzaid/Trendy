@@ -1,25 +1,23 @@
 "use client";
 
 import { Share2 } from "lucide-react";
+import { useState } from "react";
+import { Tr } from "@/components/i18n/tr";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
-import { shareLink } from "@/lib/share";
-import { useTr } from "@/components/i18n/provider";
+import { ShareSheet } from "./share-sheet";
 
-export function ShareButton({ path, title, text, label = "Share", variant = "secondary", className, onShared }: {
-  path: string; title: string; text: string; label?: string; variant?: "primary" | "secondary"; className?: string; onShared?: () => void;
+/** A share button that opens the share sheet (every platform, several at once, QR code). */
+export function ShareButton({ path, title, text, label = "Share", variant = "secondary", size, className, image, videoId, kit }: {
+  path: string; title: string; text: string; label?: string; variant?: "primary" | "secondary" | "outline-light" | "ghost"; size?: "sm" | "md" | "lg";
+  className?: string; image?: string | null; videoId?: string; kit?: boolean;
 }) {
-  const tr = useTr();
-  const toast = useToast();
+  const [open, setOpen] = useState(false);
   return (
-    <Button type="button" variant={variant} className={className} icon={<Share2 className="size-4" aria-hidden />}
-      onClick={async () => {
-        const r = await shareLink({ path, title, text });
-        if (r === "copied") toast("success", tr("Link copied. Paste it in WhatsApp, Instagram or anywhere."));
-        if (r === "failed") toast("error", tr("Couldn't share the link"));
-        if (r !== "failed" && r !== "dismissed") onShared?.();
-      }}>
-      {label}
-    </Button>
+    <>
+      <Button type="button" variant={variant} size={size} className={className} icon={<Share2 className="size-4" aria-hidden />} onClick={() => setOpen(true)}>
+        <Tr>{label}</Tr>
+      </Button>
+      {open && <ShareSheet open onClose={() => setOpen(false)} target={{ path, title, text, image, videoId }} kit={kit} />}
+    </>
   );
 }

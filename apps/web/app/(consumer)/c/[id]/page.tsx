@@ -19,6 +19,7 @@ import { shareMeta } from "@/lib/share-meta";
 import { LocalTime } from "@/components/ui/local-time";
 import { Tr } from "@/components/i18n/tr";
 import { getTr } from "@/lib/i18n/server";
+import { ShareButton } from "@/components/share/share-button";
 import { getFormatLocale } from "@/lib/i18n/server";
 
 async function load(id: string) {
@@ -39,8 +40,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 const fmt = (iso: string | null) => (iso ? <LocalTime iso={iso} /> : "TBC");
 
 export default async function CompetitionDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const loc = await getFormatLocale();
   const tr = await getTr();
+  const loc = await getFormatLocale();
   const { id } = await params;
   const detail = await load(id);
   const c = detail.competition;
@@ -81,6 +82,7 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
               {c.status === "active" && <div><p className="mb-1.5 text-xs font-semibold text-ink-400 uppercase"><Tr>{"Entries close in"}</Tr></p><Countdown to={c.endAt} /></div>}
               {c.status === "scheduled" && <div><p className="mb-1.5 text-xs font-semibold text-ink-400 uppercase"><Tr>{"Opens in"}</Tr></p><Countdown to={c.startAt} /></div>}
               <p className="flex items-center gap-1.5"><Users className="size-4" aria-hidden />{c.entries}{" "}<Tr>{"entr"}</Tr><Tr>{c.entries === 1 ? "y" : "ies"}</Tr></p>
+              {isPublic && <ShareButton path={`/c/${c.id}`} title={c.title} text={`${c.title} · ${c.business.name}${c.tagline ? ` — ${c.tagline}` : ""}`} image={c.coverUrl} size="sm" label={tr("Share challenge")} />}
             </div>
           </div>
           <EnterPanel detail={detail} />

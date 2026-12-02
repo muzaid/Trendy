@@ -285,6 +285,19 @@ export const videos = pgTable(
   ],
 );
 
+/** One row per share from the share sheet: which platform it went to (counts only; no message content). */
+export const shareEvents = pgTable(
+  "share_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    videoId: uuid("video_id").notNull().references(() => videos.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    channel: text("channel").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("share_events_video_idx").on(t.videoId, t.createdAt)],
+);
+
 export const videoMetricsDaily = pgTable(
   "video_metrics_daily",
   {

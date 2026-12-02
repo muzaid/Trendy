@@ -1,7 +1,8 @@
 "use client";
 
 import clsx from "clsx";
-import { Archive, Clapperboard, ExternalLink, Eye, Heart, MessageCircle, Send, ShoppingBag, Trash2, Upload } from "lucide-react";
+import { Archive, Clapperboard, ExternalLink, Eye, Heart, MessageCircle, Send, Share2, ShoppingBag, Trash2, Upload } from "lucide-react";
+import { ShareSheet } from "@/components/share/share-sheet";
 import { Dialog } from "@/components/ui/dialog";
 import { ProductPicker } from "@/components/product/product-picker";
 import Link from "next/link";
@@ -39,6 +40,7 @@ export function ContentLibrary({ businessId, items, canManage }: { businessId: s
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [kitFor, setKitFor] = useState<StudioVideo | null>(null);
   const [tagging, setTagging] = useState<StudioVideo | null>(null);
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [savingTags, setSavingTags] = useState(false);
@@ -153,6 +155,9 @@ export function ContentLibrary({ businessId, items, canManage }: { businessId: s
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-1.5">
                   <ButtonLink href={`/v/${v.id}`} size="sm" variant="outline-light" icon={<ExternalLink className="size-3.5" aria-hidden />}>View</ButtonLink>
+                  {v.status === "published" && v.visibility === "public" && (
+                    <Button size="sm" onClick={() => setKitFor(v)} icon={<Share2 className="size-3.5" aria-hidden />}>Share kit</Button>
+                  )}
                   {canManage && (
                     <Button size="sm" variant="outline-light" icon={<ShoppingBag className="size-3.5" aria-hidden />} onClick={() => { setTagging(v); setTagIds(v.products.map((p) => p.id)); }}>
                       Products{v.products.length ? ` (${v.products.length})` : ""}
@@ -191,6 +196,10 @@ export function ContentLibrary({ businessId, items, canManage }: { businessId: s
           </div>
         )}
       </Dialog>
+      {kitFor && (
+        <ShareSheet open kit onClose={() => setKitFor(null)}
+          target={{ path: `/v/${kitFor.id}`, title: kitFor.business?.name ?? kitFor.creator.displayName, text: kitFor.caption.slice(0, 200), image: kitFor.posterUrl, videoId: kitFor.id, video: kitFor }} />
+      )}
     </div>
   );
 }

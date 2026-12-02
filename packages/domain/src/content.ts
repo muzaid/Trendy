@@ -136,6 +136,14 @@ export const createVideoSchema = z.object({
 });
 export type CreateVideoInput = z.input<typeof createVideoSchema>;
 
+/** Where a share went (from the share sheet). "native" = the phone's own share menu, "other" = unknown. */
+export const SHARE_CHANNELS = [
+  "whatsapp", "instagram", "tiktok", "snapchat", "x", "facebook", "telegram", "linkedin", "messenger", "email", "sms",
+  "copy", "qr", "download", "native", "other",
+] as const;
+export type ShareChannel = (typeof SHARE_CHANNELS)[number];
+export const shareEventSchema = z.object({ channel: z.enum(SHARE_CHANNELS).default("other") }).default({ channel: "other" });
+
 export const updateVideoSchema = z
   .object({
     caption: z.string().trim().max(2200).optional(),

@@ -191,5 +191,7 @@ export interface Analytics {
   topVideos: { id: string; caption: string; posterUrl: string | null; views: number; likes: number; completionRate: number | null; avgWatchMs: number | null }[];
   topProducts: { id: string; title: string; imageUrl: string | null; views: number; clicks: number; videoTaps: number; clickThroughRate: number | null }[];
   audience: { followers: number; countries: { country: string; followers: number }[]; withheldFollowers: number; minCohort: number };
+  /** Shares from the share sheet, by platform, in the selected period. */
+  sharesByChannel?: { channel: string; shares: number }[];
   definitions: Record<string, string>;
 }

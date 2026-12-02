@@ -45,6 +45,7 @@ export const USER_DATA_MAP: Record<string, Rule> = {
   "notification_deliveries.user_id": rule(false, "delete", "Delivery attempts"),
   "notification_preferences.user_id": rule(true, "delete", "Settings"),
   "push_subscriptions.user_id": rule(false, "delete", "Device push addresses (notifications stop)"),
+  "share_events.user_id": rule(true, "delete", "Which platforms you shared videos to"),
   "consents.user_id": rule(true, "keep", "Proof of consent for messages already sent; nothing new is sent to deleted accounts"),
   "video_likes.user_id": rule(true, "delete", "Activity"),
   "video_saves.user_id": rule(true, "delete", "Activity"),
