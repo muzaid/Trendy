@@ -37,6 +37,7 @@ export const businessRoutes: ModulePlugin = async (app, { db }) => {
     const user = requireUser(req);
     const input = req.body;
     if (user.status !== "active") throw forbidden("Your account is restricted from creating businesses");
+    if (user.accountType !== "business") throw forbidden("Switch to a business account to create a business. Business accounts run competitions; personal accounts enter them.");
     const gate = evaluateAccountAgeGate(new Date(user.birthDate), user.country);
     if (!gate.allowed || !gate.competitionEligible) {
       throw new DomainError(ErrorCode.AGE_RESTRICTED, "You must be an adult in your country to register a business.");

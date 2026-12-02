@@ -19,6 +19,7 @@ import { api, ApiError } from "@/lib/api";
 import { STATUS_LABEL, type ManageData, type Results, type ReviewEntry } from "@/lib/competition-types";
 import { compact } from "@/lib/format";
 import { LocalTime } from "@/components/ui/local-time";
+import { CompetitionStats } from "./competition-stats";
 import { DisqualifyDialog, ExpertPanel, VerifyDialog, VotePanel } from "./format-panels";
 
 const TIMELINE: CompetitionStatus[] = ["review_pending", "scheduled", "active", "submission_closed", "judging", "finalized"];
@@ -146,6 +147,8 @@ export function Operations({ data }: { data: ManageData }) {
           <p className="mt-4 text-sm text-ink-600">{results.participantRewards.toLocaleString("en")} participant reward{results.participantRewards === 1 ? "" : "s"} issued{results.rewardCap ? ` (cap ${results.rewardCap.toLocaleString("en")})` : ""}. Winners claim and track delivery from their rewards page; manage delivery in <a href="../fulfillment" className="font-semibold underline">Prize fulfillment</a>.</p>
         </Panel>
       )}
+
+      {!["draft", "review_pending", "scheduled"].includes(c.status) && <CompetitionStats competitionId={c.id} title={d.title} />}
 
       {/* entries */}
       {!["draft", "review_pending", "scheduled"].includes(c.status) && (

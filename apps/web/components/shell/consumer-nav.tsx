@@ -23,8 +23,9 @@ const ITEMS: Record<NavKey, Item> = {
   profile: { label: "nav.profile", icon: UserRound, href: "/me", soon: null },
 };
 
-export function ConsumerNav({ hasStudio, signedIn, order }: { hasStudio: boolean; signedIn: boolean; order: NavKey[] }) {
-  const items = order.map((k) => ITEMS[k]);
+/** Business accounts get no consumer tabs: their home is Studio, where they run their own competitions. */
+export function ConsumerNav({ hasStudio, signedIn, business = false, order }: { hasStudio: boolean; signedIn: boolean; business?: boolean; order: NavKey[] }) {
+  const items = business ? [] : order.map((k) => ITEMS[k]);
   const path = usePathname();
   const t = useT();
   const isActive = (href: string | null) => !!href && (path === href || path.startsWith(`${href}/`));
@@ -32,7 +33,7 @@ export function ConsumerNav({ hasStudio, signedIn, order }: { hasStudio: boolean
     <>
       <header className="sticky top-0 z-30 bg-ink-950/80 shadow-[0_1px_0_rgb(255_255_255/0.05)] backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <Link href={signedIn ? "/feed" : "/"}><Logo /><span className="sr-only"> — {t("a11y.home")}</span></Link>
+          <Link href={business ? "/studio" : signedIn ? "/feed" : "/"}><Logo /><span className="sr-only"> — {t("a11y.home")}</span></Link>
           <nav className="hidden items-center gap-1 md:flex" aria-label={t("nav.primary")}>
             {items.map((it) => <NavItem key={it.label} item={it} active={isActive(it.href)} layout="row" />)}
           </nav>
@@ -42,8 +43,8 @@ export function ConsumerNav({ hasStudio, signedIn, order }: { hasStudio: boolean
             <Link href="/inbox" aria-label={t("nav.inbox")} className="grid size-10 place-items-center rounded-full text-ink-100 hover:bg-white/10"><MessageCircle className="size-5" aria-hidden /></Link>
             <NotificationBell />
             <LogoutButton iconOnly />
-            <Link href="/studio" className="rounded-full bg-white/5 px-4 py-2 text-sm font-semibold text-ink-100 ring-1 ring-white/10 hover:bg-white/10">
-              {hasStudio ? t("nav.studio") : t("nav.forBusiness")}
+            <Link href="/studio" className={business ? "rounded-full bg-volt-400 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-volt-300" : "rounded-full bg-white/5 px-4 py-2 text-sm font-semibold text-ink-100 ring-1 ring-white/10 hover:bg-white/10"}>
+              {hasStudio || business ? t("nav.studio") : t("nav.forBusiness")}
             </Link>
             </span>
           ) : (
@@ -54,11 +55,11 @@ export function ConsumerNav({ hasStudio, signedIn, order }: { hasStudio: boolean
           )}
         </div>
       </header>
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink-950/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label={t("nav.primary")}>
+      {!business && <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink-950/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label={t("nav.primary")}>
         <div className="grid h-[4.5rem] grid-cols-5">
           {items.map((it) => <NavItem key={it.label} item={it} active={isActive(it.href)} layout="tab" />)}
         </div>
-      </nav>
+      </nav>}
     </>
   );
 }

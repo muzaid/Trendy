@@ -51,7 +51,7 @@ export function VoteGallery({ competitionId, videos, entries }: { competitionId:
           const voted = !!entryId && !!state?.votedEntryIds?.includes(entryId);
           return (
             <div key={v.id} className="space-y-2">
-              <VideoTile video={v} />
+              <VideoTile video={v} href={`/c/${competitionId}/watch?v=${v.id}`} />
               {open && entryId && (
                 <Button size="sm" variant={voted ? "secondary" : "primary"} className={clsx("w-full", voted && "pointer-events-none")} disabled={voted || (!!state?.signedIn && (!!state.eligibility || state.votesLeftToday === 0))}
                   loading={busy === entryId} icon={voted ? <Check className="size-4" aria-hidden /> : <Vote className="size-4" aria-hidden />} onClick={() => void vote(entryId)}

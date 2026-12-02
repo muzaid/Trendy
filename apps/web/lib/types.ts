@@ -19,6 +19,8 @@ export interface Me {
   locale: string;
   timeZone: string | null;
   platformRole: "user" | "moderator" | "admin";
+  /** Personal accounts watch, enter and vote; business accounts run competitions in Studio. */
+  accountType: "personal" | "business";
   status: string;
   competitionEligibleByAge: boolean;
   profile: {

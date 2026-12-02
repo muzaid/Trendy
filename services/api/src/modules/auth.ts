@@ -38,7 +38,7 @@ export const authRoutes: ModulePlugin = async (app, { db, config, services }) =>
     const userId = await db.transaction(async (tx) => {
       const [u] = await tx
         .insert(users)
-        .values({ email: input.email, passwordHash, birthDate: input.birthDate, country: input.country })
+        .values({ email: input.email, passwordHash, birthDate: input.birthDate, country: input.country, accountType: input.accountType })
         .returning({ id: users.id });
       await tx.insert(userProfiles).values({ userId: u!.id, handle: input.handle, displayName: input.displayName, interests: input.interests });
       await tx.insert(consents).values([

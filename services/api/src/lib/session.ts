@@ -18,6 +18,7 @@ export interface SessionUser {
   country: string;
   birthDate: string;
   platformRole: "user" | "moderator" | "admin";
+  accountType: "personal" | "business";
   status: string;
   handle: string;
   displayName: string;
@@ -63,6 +64,7 @@ export async function resolveSession(db: Db, config: AppConfig, token: string | 
       country: users.country,
       birthDate: users.birthDate,
       platformRole: users.platformRole,
+      accountType: users.accountType,
       status: users.status,
       handle: userProfiles.handle,
       displayName: userProfiles.displayName,
@@ -78,7 +80,7 @@ export async function resolveSession(db: Db, config: AppConfig, token: string | 
   const row = rows[0];
   if (!row || row.status === "suspended" || row.status === "deleted") return null;
   const { mfaEnabledAt, ...rest } = row;
-  return { ...rest, mfaEnabled: !!mfaEnabledAt };
+  return { ...rest, accountType: rest.accountType === "business" ? "business" : "personal", mfaEnabled: !!mfaEnabledAt };
 }
 
 export async function revokeSession(db: Db, sessionId: string) {
@@ -131,4 +133,11 @@ declare module "fastify" {
   interface FastifyRequest {
     user: SessionUser | null;
   }
+}
+
+/** Entering competitions, voting and liking entries are for personal accounts; business accounts run competitions instead. */
+export function requirePersonalAccount(req: AnyRequest, what: string): SessionUser {
+  const user = requireUser(req);
+  if (user.accountType === "business") throw forbidden(`Business accounts can't ${what}. Use a personal account for that.`);
+  return user;
 }

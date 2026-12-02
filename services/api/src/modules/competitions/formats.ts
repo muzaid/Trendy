@@ -16,7 +16,7 @@ import { audit } from "../../lib/audit";
 import { conflict, forbidden, invalid, notFound } from "../../lib/errors";
 import { requireFlag } from "../../lib/flags";
 import { notify } from "../../lib/notify";
-import { requireBusinessAccess, requireUser } from "../../lib/session";
+import { requireBusinessAccess, requirePersonalAccount, requireUser } from "../../lib/session";
 import { openPlatformCase, resolvePlatformCase } from "../../lib/support-cases";
 import { requireStaff } from "../admin";
 import type { ModulePlugin } from "../types";
@@ -65,7 +65,7 @@ export const competitionFormatRoutes: ModulePlugin = async (app, { db }) => {
   });
 
   app.post("/competitions/:id/votes", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } }, schema: { tags: ["competitions"], params: idParam, body: z.object({ entryId: z.string().uuid() }) } }, async (req, reply) => {
-    const user = requireUser(req);
+    const user = requirePersonalAccount(req, "vote in competitions");
     await requireFlag(db, "competition_formats", req.user);
     const f = await load(req.params.id);
     if (!VOTE_METHODS.includes(f.c.judgingMethod as JudgingMethod)) throw conflict("This competition doesn't use public voting.");

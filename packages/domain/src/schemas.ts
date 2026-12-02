@@ -30,8 +30,14 @@ export const registerSchema = z.object({
   acceptTerms: z.literal(true, { message: "You must accept the Terms and Privacy Policy" }),
   marketingOptIn: z.boolean().default(false),
   interests: z.array(z.string().max(40)).max(12).default([]),
+  /** Personal accounts watch, enter and vote; business accounts run competitions in Studio. */
+  accountType: z.enum(["personal", "business"]).default("personal"),
 });
 export type RegisterInput = z.input<typeof registerSchema>;
+
+export const ACCOUNT_TYPES = ["personal", "business"] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+export const accountTypeSchema = z.object({ accountType: z.enum(ACCOUNT_TYPES) });
 
 export const loginSchema = z.object({
   email: emailField,

@@ -1,5 +1,5 @@
 import { getCountry, JUDGING_LABELS, ordinal, RUBRIC_METHODS, VOTE_METHODS, type JudgingMethod } from "@vybe/domain";
-import { CalendarClock, Gavel, ListChecks, ScrollText, ShieldCheck, Trophy, Users } from "lucide-react";
+import { CalendarClock, Gavel, ListChecks, Play, ScrollText, ShieldCheck, Trophy, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -183,9 +183,15 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
 
           {gallery.data.length > 0 && (
             <section aria-labelledby="gallery">
-              <h2 id="gallery" className="mb-4 font-display text-2xl font-bold"><Tr>{"Entries"}</Tr></h2>
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 id="gallery" className="font-display text-2xl font-bold"><Tr>{"Entries"}</Tr></h2>
+                  <p className="mt-1 text-sm text-ink-300"><Tr>{"Watch, like, comment and share the entries you love."}</Tr></p>
+                </div>
+                <Link href={`/c/${c.id}/watch`} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-ink-100"><Play className="size-4" aria-hidden /><Tr>{"Watch all entries"}</Tr></Link>
+              </div>
               {voting ? <VoteGallery competitionId={c.id} videos={gallery.data} entries={gallery.entries} />
-                : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{gallery.data.map((v) => <VideoTile key={v.id} video={v} />)}</div>}
+                : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{gallery.data.map((v) => <VideoTile key={v.id} video={v} href={`/c/${c.id}/watch?v=${v.id}`} />)}</div>}
             </section>
           )}
         </div>

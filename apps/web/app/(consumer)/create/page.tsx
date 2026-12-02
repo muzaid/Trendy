@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { requireMe, serverApi } from "@/lib/server";
 import type { VideoDto } from "@/lib/types";
 import { formatMoney, VOTE_METHODS, type JudgingMethod } from "@vybe/domain";
@@ -13,6 +14,9 @@ export const metadata: Metadata = { title: "Create" };
 export default async function CreatePage({ searchParams }: { searchParams: Promise<{ business?: string; competition?: string; sound?: string }> }) {
   const me = await requireMe("/create");
   const { business, competition: competitionId, sound: soundId } = await searchParams;
+  // Business accounts post as their business and don't enter competitions.
+  if (me.accountType === "business" && competitionId) redirect(`/c/${encodeURIComponent(competitionId)}`);
+  if (me.accountType === "business" && !business) redirect(me.memberships.length === 1 ? `/create?business=${me.memberships[0]!.business.id}` : "/studio");
   // "Use this sound": the original video's audio, credited on the new video.
   const soundVideo = soundId && /^[0-9a-f-]{36}$/i.test(soundId)
     ? await serverApi<{ sound: { videoId: string; by: string; original: VideoDto } }>(`/sounds/${soundId}`).then((r) => r.sound).catch(() => null)

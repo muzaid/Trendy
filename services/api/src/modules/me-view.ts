@@ -29,6 +29,7 @@ export async function buildMe(db: Db, userId: string) {
     locale: row.user.locale,
     timeZone: row.user.timeZone,
     platformRole: row.user.platformRole,
+    accountType: row.user.accountType as "personal" | "business",
     status: row.user.status,
     competitionEligibleByAge: gate.allowed && gate.competitionEligible,
     profile: {

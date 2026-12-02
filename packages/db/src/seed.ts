@@ -63,15 +63,16 @@ interface SeedUser {
   bio: string;
   interests: string[];
   platformRole?: "user" | "moderator" | "admin";
+  accountType?: "personal" | "business";
 }
 
 const SEED_USERS: SeedUser[] = [
-  { key: "layla", email: "layla@saffronandsalt.example", handle: "layla.haddad", displayName: "Layla Haddad", birthDate: "1988-03-14", country: "AE", bio: "Chef-owner at Saffron & Salt. Cooking the Levant, one short video at a time.", interests: ["food-drink", "travel"] },
+  { key: "layla", email: "layla@saffronandsalt.example", handle: "layla.haddad", displayName: "Layla Haddad", birthDate: "1988-03-14", country: "AE", bio: "Chef-owner at Saffron & Salt. Cooking the Levant, one short video at a time.", interests: ["food-drink", "travel"], accountType: "business" },
   { key: "omar", email: "omar@saffronandsalt.example", handle: "omar.creates", displayName: "Omar Siddiqui", birthDate: "1996-11-02", country: "AE", bio: "Content lead @ Saffron & Salt.", interests: ["food-drink"] },
-  { key: "jake", email: "jake@northwindoutdoor.example", handle: "jake.northwind", displayName: "Jake Morales", birthDate: "1985-07-21", country: "US", bio: "Founder, Northwind Outdoor. Built for trails.", interests: ["fitness", "travel"] },
-  { key: "priya", email: "priya@lumenskin.example", handle: "priya.lumen", displayName: "Priya Raman", birthDate: "1991-01-09", country: "GB", bio: "Cosmetic chemist. Founder of Lumen Skin Lab.", interests: ["beauty", "health"] },
-  { key: "hamza", email: "hamza@karachithreads.example", handle: "hamza.threads", displayName: "Hamza Qureshi", birthDate: "1993-05-30", country: "PK", bio: "Handwoven, modern. Karachi Threads.", interests: ["fashion"] },
-  { key: "lena", email: "lena@pixelforge.example", handle: "lena.forge", displayName: "Lena Vogel", birthDate: "1990-09-12", country: "DE", bio: "Studio lead at Pixel Forge.", interests: ["gaming", "tech"] },
+  { key: "jake", email: "jake@northwindoutdoor.example", handle: "jake.northwind", displayName: "Jake Morales", birthDate: "1985-07-21", country: "US", bio: "Founder, Northwind Outdoor. Built for trails.", interests: ["fitness", "travel"], accountType: "business" },
+  { key: "priya", email: "priya@lumenskin.example", handle: "priya.lumen", displayName: "Priya Raman", birthDate: "1991-01-09", country: "GB", bio: "Cosmetic chemist. Founder of Lumen Skin Lab.", interests: ["beauty", "health"], accountType: "business" },
+  { key: "hamza", email: "hamza@karachithreads.example", handle: "hamza.threads", displayName: "Hamza Qureshi", birthDate: "1993-05-30", country: "PK", bio: "Handwoven, modern. Karachi Threads.", interests: ["fashion"], accountType: "business" },
+  { key: "lena", email: "lena@pixelforge.example", handle: "lena.forge", displayName: "Lena Vogel", birthDate: "1990-09-12", country: "DE", bio: "Studio lead at Pixel Forge.", interests: ["gaming", "tech"], accountType: "business" },
   { key: "sofia", email: "sofia@example.com", handle: "sofia.eats", displayName: "Sofia Almeida", birthDate: "1999-02-18", country: "BR", bio: "Street food hunter. Competition regular.", interests: ["food-drink", "fashion", "travel"] },
   { key: "arjun", email: "arjun@example.com", handle: "arjun.moves", displayName: "Arjun Mehta", birthDate: "2001-08-05", country: "IN", bio: "Runner. Reviewer. Occasional winner.", interests: ["fitness", "tech"] },
   { key: "maya", email: "maya@example.com", handle: "maya.makes", displayName: "Maya Chen", birthDate: "1997-12-01", country: "US", bio: "DIY home projects and honest reviews.", interests: ["home", "beauty"] },
@@ -161,7 +162,7 @@ export async function seed(db: Db, opts: SeedOptions = {}): Promise<void> {
       .insert(users)
       .values({
         email: u.email, passwordHash, birthDate: u.birthDate, country: u.country,
-        platformRole: u.platformRole ?? "user", emailVerifiedAt: new Date(),
+        platformRole: u.platformRole ?? "user", accountType: u.accountType ?? "personal", emailVerifiedAt: new Date(),
       })
       .returning({ id: users.id });
     userIds.set(u.key, row!.id);

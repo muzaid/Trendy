@@ -18,10 +18,16 @@ beforeAll(async () => {
 });
 afterAll(async () => { await ctx.close(); });
 
-const req = (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, cookie?: string, payload?: object) =>
+const req = (method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, cookie?: string, payload?: object) =>
   ctx.app.inject({ method, url: `/api/v1${url}`, headers: cookie ? { cookie } : {}, ...(payload ? { payload } : {}) });
 
 describe("business onboarding", () => {
+  it("needs a business account; personal accounts switch first", async () => {
+    const res = await req("POST", "/businesses", sofia, { name: "Not Yet", categorySlug: "food-drink", country: "BR" });
+    expect(res.statusCode).toBe(403);
+    for (const who of [sofia, maya, tom]) expect((await req("PUT", "/me/account-type", who, { accountType: "business" })).json().user.accountType).toBe("business");
+  });
+
   it("creates a business with the caller as owner and an audit entry", async () => {
     const res = await req("POST", "/businesses", sofia, { name: "Sofia's Street Kitchen", categorySlug: "food-drink", country: "BR", tagline: "Pastel, pão de queijo & more" });
     expect(res.statusCode).toBe(201);

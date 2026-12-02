@@ -11,8 +11,8 @@ export default async function ConsumerLayout({ children }: { children: React.Rea
   ]);
   return (
     <AuthGateProvider signedIn={!!me}>
-      <div className="min-h-dvh pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">
-        <ConsumerNav hasStudio={(me?.memberships.length ?? 0) > 0} signedIn={!!me} order={normalizeOrder("primaryNav", layout?.primaryNav)} />
+      <div className={me?.accountType === "business" ? "min-h-dvh" : "min-h-dvh pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0"}>
+        <ConsumerNav hasStudio={(me?.memberships.length ?? 0) > 0} signedIn={!!me} business={me?.accountType === "business"} order={normalizeOrder("primaryNav", layout?.primaryNav)} />
         <main id="main">{children}</main>
         <InstallPrompt />
       </div>

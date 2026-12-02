@@ -511,6 +511,62 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
   });
 
   /** One of my entries with its stats: views, likes, comments, saves, shares and visits by platform, and a daily trend. */
+  /**
+   * How a competition is doing, for the business that runs it: who took part, how the entries perform, where they
+   * were shared and who came back from those shares. Team members only; counts come from real events.
+   */
+  app.get("/competitions/:id/stats", { schema: { tags: ["competitions"], params: idParam } }, async (req) => {
+    const f = await load(req.params.id);
+    await manageAccess(req, f, null);
+    const live = ["submitted", "under_review", "accepted"] as const;
+    const rows = await db.select({
+      id: competitionEntries.id, status: competitionEntries.status, submittedAt: competitionEntries.submittedAt, userId: competitionEntries.userId,
+      videoId: videos.id, caption: videos.caption,
+      views: videos.viewCount, likes: videos.likeCount, comments: videos.commentCount, shares: videos.shareCount, saves: videos.saveCount,
+      handle: userProfiles.handle, displayName: userProfiles.displayName, avatarUrl: userProfiles.avatarUrl,
+    }).from(competitionEntries)
+      .innerJoin(videos, eq(videos.id, competitionEntries.videoId))
+      .innerJoin(userProfiles, eq(userProfiles.userId, competitionEntries.userId))
+      .where(eq(competitionEntries.competitionId, f.c.id));
+    const counted = rows.filter((r) => (live as readonly string[]).includes(r.status));
+    const videoIds = counted.map((r) => r.videoId);
+    const none = ["00000000-0000-0000-0000-000000000000"];
+    const [daily, shares, visits, visitsByVideo, posters] = await Promise.all([
+      db.select({ day: videoMetricsDaily.day, views: sql<number>`sum(${videoMetricsDaily.views})::int`, likes: sql<number>`sum(${videoMetricsDaily.likes})::int`, shares: sql<number>`sum(${videoMetricsDaily.shares})::int` })
+        .from(videoMetricsDaily).where(inArray(videoMetricsDaily.videoId, videoIds.length ? videoIds : none))
+        .groupBy(videoMetricsDaily.day).orderBy(asc(videoMetricsDaily.day)).limit(120),
+      db.select({ channel: shareEvents.channel, n: sql<number>`count(*)::int` }).from(shareEvents).where(inArray(shareEvents.videoId, videoIds.length ? videoIds : none)).groupBy(shareEvents.channel).orderBy(desc(sql`count(*)`)),
+      db.select({ channel: shareVisits.channel, n: sql<number>`count(*)::int` }).from(shareVisits).where(inArray(shareVisits.videoId, videoIds.length ? videoIds : none)).groupBy(shareVisits.channel).orderBy(desc(sql`count(*)`)),
+      db.select({ videoId: shareVisits.videoId, n: sql<number>`count(*)::int` }).from(shareVisits).where(inArray(shareVisits.videoId, videoIds.length ? videoIds : none)).groupBy(shareVisits.videoId),
+      videoIds.length ? hydrate(db, req.user ?? null, await videoSelect(db).where(inArray(videos.id, videoIds))) : Promise.resolve([]),
+    ]);
+    // Entries per day, from submission times.
+    const perDay = new Map<string, number>();
+    for (const r of rows) { const d = r.submittedAt.toISOString().slice(0, 10); perDay.set(d, (perDay.get(d) ?? 0) + 1); }
+    const sum = (k: "views" | "likes" | "comments" | "shares" | "saves") => counted.reduce((n, r) => n + r[k], 0);
+    const visitsOf = new Map(visitsByVideo.map((v) => [v.videoId, v.n]));
+    return {
+      totals: {
+        entries: rows.length, entrants: new Set(rows.map((r) => r.userId)).size,
+        accepted: rows.filter((r) => r.status === "accepted").length, pending: rows.filter((r) => r.status === "submitted" || r.status === "under_review").length,
+        rejected: rows.filter((r) => r.status === "rejected").length,
+        views: sum("views"), likes: sum("likes"), comments: sum("comments"), shares: sum("shares"), saves: sum("saves"),
+        visits: visits.reduce((n, v) => n + v.n, 0),
+      },
+      entriesPerDay: [...perDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, count]) => ({ day, count })),
+      daily,
+      sharesByChannel: shares.map((s) => ({ channel: s.channel, count: s.n })),
+      visitsByChannel: visits.map((s) => ({ channel: s.channel, count: s.n })),
+      entries: counted
+        .map((r) => ({
+          entryId: r.id, status: r.status, submittedAt: r.submittedAt, videoId: r.videoId, caption: r.caption, posterUrl: posters.find((v) => v.id === r.videoId)?.posterUrl ?? null,
+          entrant: { handle: r.handle, displayName: r.displayName, avatarUrl: r.avatarUrl },
+          views: r.views, likes: r.likes, comments: r.comments, shares: r.shares, saves: r.saves, visits: visitsOf.get(r.videoId) ?? 0,
+        }))
+        .sort((a, b) => b.views - a.views || b.likes - a.likes),
+    };
+  });
+
   app.get("/me/entries/:id", { schema: { tags: ["competitions"], params: idParam } }, async (req) => {
     const user = requireUser(req);
     const [row] = await db.select({ e: competitionEntries, c: competitions, b: businesses }).from(competitionEntries)

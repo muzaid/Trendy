@@ -457,6 +457,8 @@ export interface Entrant {
   status: string;
   followsBusiness: boolean;
   isBusinessMember: boolean;
+  /** Business accounts run competitions; only personal accounts can enter. */
+  isBusinessAccount?: boolean;
   activeEntries: number;
 }
 
@@ -472,6 +474,7 @@ export function evaluateEligibility(rules: { eligibility: EligibilityRules; entr
   const accountAgeDays = Math.floor((now.getTime() - u.accountCreatedAt.getTime()) / 86_400_000);
   const e = rules.eligibility;
   if (u.status !== "active") reasons.push({ code: "account_restricted", message: "Your account can't enter competitions right now." });
+  if (u.isBusinessAccount) reasons.push({ code: "business_account", message: "Business accounts can't enter competitions. Use a personal account to take part." });
   if (u.isBusinessMember) reasons.push({ code: "team_member", message: "Members of the sponsoring business's team can't enter." });
   if (!e.countries.includes(u.country)) reasons.push({ code: "country", message: `Open to residents of ${e.countries.map((c) => getCountry(c)?.name ?? c).join(", ")} only.` });
   if (age < e.minAge) reasons.push({ code: "too_young", message: `You must be at least ${e.minAge}.` });

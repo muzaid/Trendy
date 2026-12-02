@@ -1550,5 +1550,21 @@
  "Your video is posted and your entry is with the business for a quick review.": "הסרטון פורסם וההגשה אצל העסק לבדיקה קצרה.",
  "checked after upload": "נבדק אחרי ההעלאה",
  "official rules": "התקנון הרשמי",
- "or enter with a video you've already posted": "או הגישו סרטון שכבר פרסמתם"
+ "or enter with a video you've already posted": "או הגישו סרטון שכבר פרסמתם",
+ "Account type": "סוג החשבון",
+ "Business accounts can't enter, vote in or like competition entries. You can switch later if you have no open entries.": "חשבונות עסקיים לא יכולים להשתתף בתחרויות, להצביע בהן או לסמן לייק להגשות. אפשר לעבור מאוחר יותר אם אין לך הגשות פתוחות.",
+ "Couldn't switch your account": "לא הצלחנו להחליף את החשבון שלך",
+ "entry": "הגשה",
+ "Personal": "אישי",
+ "Switch to a business account": "מעבר לחשבון עסקי",
+ "Switch to a business account to run your own competitions and see who took part. Business accounts can't enter, vote in or like competition entries.": "עבור לחשבון עסקי כדי לנהל תחרויות משלך ולראות מי השתתף. חשבונות עסקיים לא יכולים להשתתף בתחרויות, להצביע בהן או לסמן לייק להגשות.",
+ "Switch to a personal account": "מעבר לחשבון אישי",
+ "Switch to a personal account to enter competitions. You'll need to transfer or close your business first.": "עבור לחשבון אישי כדי להשתתף בתחרויות. קודם צריך להעביר את העסק שלך לבעלים אחרים או לסגור אותו.",
+ "Watch all entries": "צפו בכל ההגשות",
+ "Watch the entries": "צפו בהגשות",
+ "Watch, like, comment and share the entries you love.": "צפו בהגשות שאהבתם, סמנו לייק, הגיבו ושתפו.",
+ "You have a business account: Studio is your home, where you run your competitions and see who took part.": "יש לך חשבון עסקי: הסטודיו הוא הבית שלך, שם מנהלים את התחרויות ורואים מי השתתף.",
+ "You have a personal account: you can watch, enter competitions, vote and share.": "יש לך חשבון אישי: אפשר לצפות, להשתתף בתחרויות, להצביע ולשתף.",
+ "Watch, enter competitions, vote and share.": "צפו, השתתפו בתחרויות, הצביעו ושתפו.",
+ "Run your own competitions and see who took part.": "נהלו תחרויות משלכם וראו מי השתתף."
 }

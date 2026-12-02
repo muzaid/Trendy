@@ -246,7 +246,7 @@ export default async function Landing() {
           <Boxes className="mx-auto size-8 text-volt-400" aria-hidden />
           <h2 className="mx-auto mt-4 max-w-2xl font-display text-4xl font-bold text-balance"><Tr>{"Build a community, not just an audience."}</Tr></h2>
           <div className="mt-8 flex justify-center gap-3">
-            <ButtonLink href={me ? "/studio" : "/signup"} size="lg"><Tr>{me ? "Open Business Studio" : "Get started"}</Tr></ButtonLink>
+            <ButtonLink href={me ? "/studio" : "/signup?type=business"} size="lg"><Tr>{me ? "Open Business Studio" : "Get started"}</Tr></ButtonLink>
           </div>
         </section>
       </main>

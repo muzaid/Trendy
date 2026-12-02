@@ -16,7 +16,7 @@ let ctx: TestCtx;
 const EMAIL = {
   layla: "layla@saffronandsalt.example", noor: "noor@example.com", ayesha: "ayesha@example.com", hamza: "hamza@karachithreads.example", ben: "ben@example.com",
   sofia: "sofia@example.com", chloe: "chloe@example.com", felix: "felix@example.com", maya: "maya@example.com", mod: "trust@vybe.example", arjun: "arjun@example.com",
-  tom: "tom@example.com", priya: "priya@lumenskin.example", jake: "jake@northwindoutdoor.example",
+  tom: "tom@example.com", priya: "priya@lumenskin.example", jake: "jake@northwindoutdoor.example", omar: "omar@saffronandsalt.example",
 } as const;
 type Who = keyof typeof EMAIL;
 const c = {} as Record<Who, string>;
@@ -76,6 +76,8 @@ beforeAll(async () => {
   ctx = await setup();
   for (const k of Object.keys(EMAIL) as Who[]) c[k] = (await login(ctx.app, EMAIL[k])).cookie;
   saffronId = (await db().select().from(businesses).where(eq(businesses.slug, "saffron-and-salt")))[0]!.id;
+  // Hamza owns Karachi Threads but competes here, so he uses a personal account (only personal accounts can enter).
+  await db().update(users).set({ accountType: "personal" }).where(eq(users.email, EMAIL.hamza));
   // Voters need accounts at least a week old; the test database was just seeded.
   await db().update(users).set({ createdAt: new Date(Date.now() - 60 * DAY) }).where(inArray(users.email, [EMAIL.ben, EMAIL.sofia, EMAIL.chloe, EMAIL.felix]));
 }, 60_000);
@@ -127,9 +129,11 @@ describe("hybrid judging: public voting + expert panel", () => {
 
   it("refuses own-entry, sponsor-team, new-account and unverified voters", async () => {
     expect((await req("POST", `/competitions/${compId}/votes`, c.noor, { entryId: entry.noor })).statusCode).toBe(403);
-    const team = await req("POST", `/competitions/${compId}/votes`, c.layla, { entryId: entry.noor });
+    const team = await req("POST", `/competitions/${compId}/votes`, c.omar, { entryId: entry.noor });
     expect(team.statusCode).toBe(403);
     expect(team.json().error.message).toMatch(/sponsor's team/);
+    // Business accounts are refused before any other rule.
+    expect((await req("POST", `/competitions/${compId}/votes`, c.layla, { entryId: entry.noor })).json().error.message).toMatch(/Business accounts/);
     expect((await req("POST", `/competitions/${compId}/votes`, c.arjun, { entryId: entry.noor })).json().error.message).toMatch(/at least 7 days old/);
     await db().update(users).set({ emailVerifiedAt: null }).where(eq(users.email, EMAIL.felix));
     expect((await req("POST", `/competitions/${compId}/votes`, c.felix, { entryId: entry.hamza })).json().error.message).toMatch(/Verify your email/);

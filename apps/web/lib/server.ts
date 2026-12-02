@@ -57,3 +57,8 @@ export async function staffApi<T>(path: string): Promise<T | null> {
     throw e;
   }
 }
+
+/** Where a business account lands: its Studio. The consumer feed, Compete and Create are for personal accounts. */
+export function businessHome(me: Me, section = ""): string {
+  return me.memberships.length === 1 ? `/studio/${me.memberships[0]!.business.id}${section}` : "/studio";
+}

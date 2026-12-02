@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FeedViewer } from "@/components/video/feed-viewer";
-import { getMe, serverApi, ServerApiError } from "@/lib/server";
+import { businessHome, getMe, serverApi, ServerApiError } from "@/lib/server";
 import type { FeedPage } from "@/lib/types";
 import { Tr } from "@/components/i18n/tr";
 import { getTr } from "@/lib/i18n/server";
@@ -26,6 +26,7 @@ export default async function FeedPageRoute({ searchParams }: { searchParams: Pr
   const { tab: raw } = await searchParams;
   const tab: FeedTab = (FEED_TABS as readonly string[]).includes(raw ?? "") ? (raw as FeedTab) : "for_you";
   const me = await getMe().catch(() => null);
+  if (me?.accountType === "business") redirect(businessHome(me));
   if (tab === "following" && !me) redirect("/login?next=/feed?tab=following");
 
   const endpoint = `/feed?tab=${tab}&limit=6`;

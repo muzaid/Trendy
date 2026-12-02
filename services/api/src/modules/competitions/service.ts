@@ -220,6 +220,7 @@ export async function entrantFor(db: Tx, userId: string, f: FullCompetition, exc
   return {
     userId, birthDate: new Date(`${u.birthDate}T00:00:00Z`), country: u.country, accountCreatedAt: u.createdAt, status: u.status,
     followsBusiness: (follow?.n ?? 0) > 0, isBusinessMember: (member?.n ?? 0) > 0, activeEntries: count?.n ?? 0,
+    isBusinessAccount: u.accountType === "business",
   };
 }
 

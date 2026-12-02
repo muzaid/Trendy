@@ -6,6 +6,7 @@ import { ProfileForm } from "./profile-form";
 import { YourData } from "./privacy";
 import { AccountSecurity } from "./security";
 import { Tr } from "@/components/i18n/tr";
+import { AccountTypeSwitch } from "@/components/account/account-type-switch";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -18,6 +19,7 @@ export default async function SettingsPage() {
       <p className="mt-2 text-ink-300"><Tr>{"Signed in as"}</Tr>{" "}{me.email}</p>
       <ProfileForm me={me} categories={categories.filter((c) => !c.restricted)} />
       <LanguageSettings initialTimeZone={me.timeZone} />
+      <AccountTypeSwitch current={me.accountType} />
       <AccountSecurity email={me.email} emailVerified={me.emailVerified} />
       <YourData />
     </div>

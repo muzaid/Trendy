@@ -6,7 +6,8 @@ import { CompetitionCard } from "@/components/competition/competition-card";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 import type { CompetitionCard as Card } from "@/lib/competition-types";
-import { getMe, serverApi } from "@/lib/server";
+import { redirect } from "next/navigation";
+import { businessHome, getMe, serverApi } from "@/lib/server";
 import { Tr } from "@/components/i18n/tr";
 import { getTr } from "@/lib/i18n/server";
 
@@ -23,6 +24,8 @@ export default async function CompetitionsHub({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const status = TABS.some((t) => t.key === sp.status) ? sp.status! : "active";
   const me = await getMe().catch(() => null);
+  // Business accounts see their own competitions, in Studio.
+  if (me?.accountType === "business") redirect(businessHome(me, "/competitions"));
   const eligibleOnly = sp.mine === "1" && !!me;
   const { data } = await serverApi<{ data: Card[] }>(`/competitions?status=${status}${eligibleOnly ? "&eligibleOnly=true" : ""}`);
 

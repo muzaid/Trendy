@@ -19,15 +19,17 @@ interface Props {
   initial: FeedPage | null;
   initialError?: string | null;
   emptyState: "following" | "default";
+  /** Open at this video (e.g. the entry someone tapped in a competition gallery). */
+  startIndex?: number;
 }
 
-export function FeedViewer({ endpoint, initial, initialError = null, emptyState }: Props) {
+export function FeedViewer({ endpoint, initial, initialError = null, emptyState, startIndex = 0 }: Props) {
   const tr = useTr();
   const [items, setItems] = useState<VideoDto[]>(initial?.data ?? []);
   const [cursor, setCursor] = useState<string | null>(initial?.nextCursor ?? null);
   const [error, setError] = useState<string | null>(initialError);
   const [loading, setLoading] = useState(false);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(startIndex);
   const [muted, setMuted] = useState(true);
   const [follows, setFollows] = useState<Record<string, boolean>>({});
   const [commentsFor, setCommentsFor] = useState<VideoDto | null>(null);
@@ -75,6 +77,13 @@ export function FeedViewer({ endpoint, initial, initialError = null, emptyState 
       setLoading(false);
     }
   }, [endpoint]);
+
+  // Jump to the starting video once the slides are laid out.
+  useEffect(() => {
+    const root = scroller.current;
+    if (root && startIndex > 0) root.scrollTo({ top: startIndex * root.clientHeight, behavior: "auto" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Which slide is on screen?
   useEffect(() => {

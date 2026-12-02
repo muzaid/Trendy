@@ -74,6 +74,12 @@ export const socialRoutes: ModulePlugin = async (app, { db, config, services }) 
     app.put(`/videos/:id/${path}`, { config: { rateLimit: { max: 120, timeWindow: "1 minute" } }, schema: { tags: ["social"], params: idParam } }, async (req) => {
       const user = requireUser(req);
       await visibleVideo(req, req.params.id);
+      if (path === "like" && user.accountType === "business") {
+        // Likes can decide engagement-judged competitions, so business accounts don't like entries.
+        const [entry] = await db.select({ id: competitionEntries.id }).from(competitionEntries)
+          .where(and(eq(competitionEntries.videoId, req.params.id), inArray(competitionEntries.status, ["submitted", "under_review", "accepted"]))).limit(1);
+        if (entry) throw forbidden("Business accounts can't like competition entries. Use a personal account for that.");
+      }
       const inserted = await db.insert(table).values({ userId: user.id, videoId: req.params.id }).onConflictDoNothing().returning();
       if (inserted.length) await bumpMetric(req.params.id, col, 1);
       const [v] = await db.select({ likes: videos.likeCount, saves: videos.saveCount }).from(videos).where(eq(videos.id, req.params.id));

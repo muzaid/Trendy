@@ -34,6 +34,8 @@ API docs (OpenAPI / Swagger UI): http://localhost:4000/api/docs
 
 All use the password `VybeDemo2026!` (defined in [packages/db/src/seed.ts](packages/db/src/seed.ts)).
 
+Business owners (Layla, Jake, Priya, Hamza, Lena) have **business accounts**: they open in Studio, see their own competitions with participants and stats, and can't enter, vote in or like competition entries. Everyone else has a **personal account**. Team members such as Omar and Arjun are personal accounts with Studio access. People switch in Settings → Account type (`PUT /me/account-type`), and the server refuses a switch while entries are open or a business is still owned.
+
 | Email | Who |
 |---|---|
 | layla@saffronandsalt.example | Owner · Saffron & Salt Kitchen (UAE, verified) |

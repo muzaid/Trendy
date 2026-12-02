@@ -6,10 +6,10 @@ import type { VideoDto } from "@/lib/types";
 import { Tr } from "@/components/i18n/tr";
 
 /** Poster grid tile linking to the video page. */
-export function VideoTile({ video, showAuthor = true, className }: { video: VideoDto; showAuthor?: boolean; className?: string }) {
+export function VideoTile({ video, showAuthor = true, className, href }: { video: VideoDto; showAuthor?: boolean; className?: string; href?: string }) {
   const name = video.business?.name ?? `@${video.creator.handle}`;
   return (
-    <Link href={`/v/${video.id}`} className={clsx("group relative block aspect-[9/16] overflow-hidden rounded-2xl bg-ink-800 ring-1 ring-white/10", className)}>
+    <Link href={href ?? `/v/${video.id}`} className={clsx("group relative block aspect-[9/16] overflow-hidden rounded-2xl bg-ink-800 ring-1 ring-white/10", className)}>
       {video.posterUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={video.posterUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />

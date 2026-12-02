@@ -2,7 +2,7 @@
 
 import { evaluateAccountAgeGate, getCountry, registerSchema } from "@vybe/domain";
 import clsx from "clsx";
-import { Check } from "lucide-react";
+import { Briefcase, Check, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -14,12 +14,17 @@ import type { Category, Country } from "@/lib/types";
 import { Tr } from "@/components/i18n/tr";
 import { useTr } from "@/components/i18n/provider";
 
-export function SignupForm({ categories, countries, next }: { categories: Category[]; countries: Country[]; next: string }) {
+const ACCOUNT_KINDS = [
+  { value: "personal", icon: UserRound, title: "Personal", text: "Watch, enter competitions, vote and share." },
+  { value: "business", icon: Briefcase, title: "Business", text: "Run your own competitions and see who took part." },
+] as const;
+
+export function SignupForm({ categories, countries, next, accountType = "personal" }: { categories: Category[]; countries: Country[]; next: string; accountType?: "personal" | "business" }) {
   const tr = useTr();
   const router = useRouter();
   const [v, setV] = useState({
     email: "", password: "", displayName: "", handle: "", birthDate: "", country: "",
-    acceptTerms: false, marketingOptIn: false, interests: [] as string[],
+    acceptTerms: false, marketingOptIn: false, interests: [] as string[], accountType: accountType as "personal" | "business",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -54,7 +59,8 @@ export function SignupForm({ categories, countries, next }: { categories: Catego
     setLoading(true);
     try {
       await api("/auth/register", { method: "POST", body: parsed.data });
-      router.replace(next);
+      // A new business account sets up its business first; Studio is its home.
+      router.replace(parsed.data.accountType === "business" && next === "/feed" ? "/studio/new" : next);
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError) {
@@ -73,6 +79,26 @@ export function SignupForm({ categories, countries, next }: { categories: Catego
 
       <form onSubmit={onSubmit} noValidate className="mt-10 space-y-8">
         {formError && <Alert kind="danger">{formError}</Alert>}
+
+        <fieldset>
+          <legend className="mb-4 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase"><Tr>{"Account type"}</Tr></legend>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label={tr("Account type")}>
+            {ACCOUNT_KINDS.map((k) => {
+              const on = v.accountType === k.value;
+              return (
+                <button key={k.value} type="button" role="radio" aria-checked={on} onClick={() => set("accountType", k.value)}
+                  className={clsx("flex items-start gap-3 rounded-2xl p-4 text-start ring-1 transition-all", on ? "bg-volt-400/10 ring-2 ring-volt-400" : "bg-white/[0.03] ring-white/10 hover:ring-white/25")}>
+                  <k.icon className={clsx("mt-0.5 size-5 shrink-0", on ? "text-volt-400" : "text-ink-400")} aria-hidden />
+                  <span>
+                    <span className="block font-semibold"><Tr><Tr>{String(k.title ?? "")}</Tr></Tr></span>
+                    <span className="mt-0.5 block text-sm text-ink-300"><Tr>{k.text}</Tr></span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {v.accountType === "business" && <p className="mt-3 text-[13px] text-ink-400"><Tr>{"Business accounts can't enter, vote in or like competition entries. You can switch later if you have no open entries."}</Tr></p>}
+        </fieldset>
 
         <fieldset className="space-y-5">
           <legend className="mb-4 text-xs font-bold tracking-[0.15em] text-ink-400 uppercase"><Tr>{"Your account"}</Tr></legend>

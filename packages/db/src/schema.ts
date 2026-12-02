@@ -40,10 +40,15 @@ export const users = pgTable(
     timeZone: text("time_zone"),
     status: userStatus("status").notNull().default("active"),
     platformRole: platformRole("platform_role").notNull().default("user"),
+    /** "personal" uses the consumer app and can enter competitions; "business" runs businesses in Studio and can't enter, vote or like entries. */
+    accountType: text("account_type").notNull().default("personal"),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
     ...timestamps,
   },
-  (t) => [uniqueIndex("users_email_uq").on(sql`lower(${t.email})`)],
+  (t) => [
+    uniqueIndex("users_email_uq").on(sql`lower(${t.email})`),
+    check("users_account_type_chk", sql`${t.accountType} in ('personal', 'business')`),
+  ],
 );
 
 export const userProfiles = pgTable(

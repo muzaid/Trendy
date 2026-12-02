@@ -1550,5 +1550,21 @@
  "Your video is posted and your entry is with the business for a quick review.": "تم نشر الفيديو ومشاركتك لدى النشاط التجاري لمراجعة سريعة.",
  "checked after upload": "يُتحقق منها بعد الرفع",
  "official rules": "القواعد الرسمية",
- "or enter with a video you've already posted": "أو شارك بفيديو نشرته بالفعل"
+ "or enter with a video you've already posted": "أو شارك بفيديو نشرته بالفعل",
+ "Account type": "نوع الحساب",
+ "Business accounts can't enter, vote in or like competition entries. You can switch later if you have no open entries.": "لا يمكن لحسابات الأعمال المشاركة في المسابقات أو التصويت فيها أو الإعجاب بمشاركاتها. يمكنك التبديل لاحقًا إذا لم تكن لديك مشاركات مفتوحة.",
+ "Couldn't switch your account": "تعذّر تبديل حسابك",
+ "entry": "مشاركة",
+ "Personal": "شخصي",
+ "Switch to a business account": "التبديل إلى حساب أعمال",
+ "Switch to a business account to run your own competitions and see who took part. Business accounts can't enter, vote in or like competition entries.": "بدّل إلى حساب أعمال لتدير مسابقاتك وترى من شارك فيها. لا يمكن لحسابات الأعمال المشاركة في المسابقات أو التصويت فيها أو الإعجاب بمشاركاتها.",
+ "Switch to a personal account": "التبديل إلى حساب شخصي",
+ "Switch to a personal account to enter competitions. You'll need to transfer or close your business first.": "بدّل إلى حساب شخصي لتشارك في المسابقات. ستحتاج أولًا إلى نقل ملكية نشاطك التجاري أو إغلاقه.",
+ "Watch all entries": "شاهد كل المشاركات",
+ "Watch the entries": "شاهد المشاركات",
+ "Watch, like, comment and share the entries you love.": "شاهد المشاركات التي تحبها وأعجب بها وعلّق عليها وشاركها.",
+ "You have a business account: Studio is your home, where you run your competitions and see who took part.": "لديك حساب أعمال: الاستوديو هو مساحتك، حيث تدير مسابقاتك وترى من شارك فيها.",
+ "You have a personal account: you can watch, enter competitions, vote and share.": "لديك حساب شخصي: يمكنك المشاهدة والمشاركة في المسابقات والتصويت والنشر.",
+ "Watch, enter competitions, vote and share.": "شاهد وشارك في المسابقات وصوّت وانشر.",
+ "Run your own competitions and see who took part.": "أدر مسابقاتك وشاهد من شارك فيها."
 }
