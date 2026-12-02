@@ -19,6 +19,7 @@ import { api, ApiError } from "@/lib/api";
 import { STATUS_LABEL, type ManageData, type Results, type ReviewEntry } from "@/lib/competition-types";
 import { compact } from "@/lib/format";
 import { LocalTime } from "@/components/ui/local-time";
+import { ParticipantLimitEditor } from "@/components/competition/participant-limit-editor";
 import { CompetitionStats } from "./competition-stats";
 import { DisqualifyDialog, ExpertPanel, VerifyDialog, VotePanel } from "./format-panels";
 
@@ -112,6 +113,13 @@ export function Operations({ data }: { data: ManageData }) {
             <div><dt className="text-ink-500">Entries</dt><dd className="font-semibold">{data.entries?.total ?? 0} <span className="font-normal text-ink-500">({data.entries?.accepted ?? 0} accepted, {data.entries?.pending ?? 0} to review)</span></dd></div>
             <div><dt className="text-ink-500">Committed liability</dt><dd className="font-semibold">{formatMoney(c.liabilityMinor, d.currency)} <span className="font-normal text-ink-500">· rules v{c.rulesVersion}</span></dd></div>
           </dl>
+          {(d.entryRules.maxParticipants !== null || ["review_pending", "scheduled", "active"].includes(c.status)) && (
+            <div className="mt-4 text-sm">
+              <p className="mb-1 text-ink-500">Participants</p>
+              <ParticipantLimitEditor competitionId={c.id} limit={d.entryRules.maxParticipants} participants={data.participants}
+                canEdit={data.permissions.canManage && ["review_pending", "scheduled", "active"].includes(c.status)} />
+            </div>
+          )}
           <div className="mt-5 flex flex-wrap gap-2 border-t border-ink-100 pt-5">
             <ButtonLink href={`/c/${c.id}`} size="sm" variant="outline-light" icon={<ExternalLink className="size-4" aria-hidden />}>Public page</ButtonLink>
             {data.permissions.canManage && c.status === "submission_closed" && (

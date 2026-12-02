@@ -5,6 +5,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { VerificationBadge } from "@/components/ui/badge";
 import { STATUS_LABEL, type CompetitionCard as Card } from "@/lib/competition-types";
 import { Countdown } from "./countdown";
+import { PlacesLeft } from "./places-left";
 import { Tr } from "@/components/i18n/tr";
 
 export function CompetitionCard({ c }: { c: Card }) {
@@ -35,6 +36,7 @@ export function CompetitionCard({ c }: { c: Card }) {
             <p className="flex items-center gap-2 text-ink-100"><Gift className="size-4 shrink-0 text-volt-400" aria-hidden /><span className="truncate"><span className="font-semibold"><Tr>{"Everyone eligible:"}</Tr></span> <bdi>{c.reward.title}</bdi></span></p>
           )}
         </div>
+        <PlacesLeft places={c.places} status={c.status} className="mt-4" />
         <p className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4 text-xs text-ink-400">
           <span className="flex items-center gap-1"><Users className="size-3.5" aria-hidden />{c.entries}{" "}<Tr>{"entr"}</Tr><Tr>{c.entries === 1 ? "y" : "ies"}</Tr></span>
           <span className="flex items-center gap-1"><Globe2 className="size-3.5" aria-hidden />{c.countries.length > 3 ? `${c.countries.length} countries` : c.countries.map((x) => getCountry(x)?.name ?? x).join(", ")}</span>

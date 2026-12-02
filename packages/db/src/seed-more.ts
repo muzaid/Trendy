@@ -76,7 +76,7 @@ const MORE_COMPS: SeedComp[] = [
       format: "video_challenge", currency: "GBP", judgingMethod: "public_vote", rubric: [],
       judgingConfig: { voting: { dailyCap: 5, minAccountAgeDays: 7 } },
       eligibility: { minAge: 18, maxAge: null, countries: ALL_COUNTRIES, minAccountAgeDays: 0, mustFollowBusiness: false, requiresPurchase: false },
-      entryRules: { maxEntriesPerPerson: 1, requiredHashtag: "latteartshowdown", requireProductTag: false, newVideosOnly: true, minDurationSec: 5, maxDurationSec: 60, instructions: "Film the pour from above so we can see the pattern form. Post it with #latteartshowdown.", autoAccept: true },
+      entryRules: { maxEntriesPerPerson: 1, maxParticipants: 8, requiredHashtag: "latteartshowdown", requireProductTag: false, newVideosOnly: true, minDurationSec: 5, maxDurationSec: 60, instructions: "Film the pour from above so we can see the pattern form. Post it with #latteartshowdown.", autoAccept: true },
       prizes: [
         { kind: "rank", rank: 1, title: "Home espresso setup", description: "Dual-boiler espresso machine and grinder, set up by our team over a video call.", prizeType: "physical", value: "650.00", fulfillmentMethod: "shipping", deliveryDays: 14, claimWindowDays: 14, shipsTo: ALL_COUNTRIES, taxResponsibility: "business" },
         { kind: "rank", rank: 2, title: "Barista masterclass for two", description: "A three-hour class at the Brew Lab bar, or online if you're not in London.", prizeType: "experience", value: "120.00", fulfillmentMethod: "in_person", deliveryDays: 60, claimWindowDays: 14, taxResponsibility: "business" },
@@ -150,7 +150,7 @@ const MORE_COMPS: SeedComp[] = [
       rubric: [{ key: "transformation", label: "Transformation", weight: 50 }, { key: "practical", label: "Practicality", weight: 30 }, { key: "style", label: "Style", weight: 20 }],
       judgingConfig: { voting: { dailyCap: 5, minAccountAgeDays: 7 }, weights: { jury: 60, votes: 40 } },
       eligibility: { minAge: 18, maxAge: null, countries: ALL_COUNTRIES, minAccountAgeDays: 0, mustFollowBusiness: false, requiresPurchase: false },
-      entryRules: { maxEntriesPerPerson: 1, requiredHashtag: "smallspacemakeover", requireProductTag: false, newVideosOnly: true, minDurationSec: 5, maxDurationSec: 120, instructions: "Show the space before and after in one video, and tell us the trick that made it work. Use #smallspacemakeover.", autoAccept: false },
+      entryRules: { maxEntriesPerPerson: 1, maxParticipants: 6, requiredHashtag: "smallspacemakeover", requireProductTag: false, newVideosOnly: true, minDurationSec: 5, maxDurationSec: 120, instructions: "Show the space before and after in one video, and tell us the trick that made it work. Use #smallspacemakeover.", autoAccept: false },
       prizes: [
         { kind: "rank", rank: 1, title: "₹50,000 Bloom makeover voucher", description: "Spend it on anything in the Bloom shop, with a free video call with our designers.", prizeType: "voucher", value: "50000.00", fulfillmentMethod: "email_voucher", deliveryDays: 7, claimWindowDays: 14, taxResponsibility: "business" },
         { kind: "rank", rank: 2, title: "Hanging planter set", description: "Six ceramic hanging planters with brass hooks.", prizeType: "physical", value: "8000.00", fulfillmentMethod: "shipping", deliveryDays: 14, claimWindowDays: 14, shipsTo: ALL_COUNTRIES, taxResponsibility: "business" },

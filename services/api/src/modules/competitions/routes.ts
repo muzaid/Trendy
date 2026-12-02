@@ -1,7 +1,7 @@
 import { assuranceEvidence, businesses, categories, competitionAwards, competitionEntries, competitionPrizes, competitionResults, competitionRuleVersions, competitionScores, competitions, mediaAssets, participantRewards, userProfiles, videos, competitionDisqualifications, competitionJudges, competitionVotes, shareEvents, shareVisits, videoMetricsDaily } from "@vybe/db";
 import {
   canTransitionEntry, checkEntryVideo, competitionDraftSchema, createCompetitionSchema, enterCompetitionSchema,
-  evaluateEligibility, officialRules, scoreEntrySchema, submitCompetitionSchema, type EntryStatus,
+  evaluateEligibility, officialRules, participantPlaces, scoreEntrySchema, submitCompetitionSchema, type EntryStatus,
   judgingConfigSchema, RUBRIC_METHODS, tieRuleText, VOTE_METHODS, type JudgingMethod,
 } from "@vybe/domain";
 import { and, asc, desc, eq, inArray, notInArray, sql, gte } from "drizzle-orm";
@@ -15,10 +15,10 @@ import { hydrate, publicEligibility, videoSelect } from "../videos/query";
 import { loadProducts, publicProduct } from "../catalog/service";
 import { createReservations } from "../fulfillment/service";
 import { notify } from "../../lib/notify";
-import { requireStepUp } from "../../lib/guards";
+import { requireStepUp, staffGate } from "../../lib/guards";
 import {
-  coverUrl, entrantFor, entryCounts, finalize, loadFull, publicPrize, publicReward, rulesOf, runLaunchCheck, saveDraft, snapshotRules, sponsorOf,
-  syncClock, toDraft, type FullCompetition,
+  coverUrl, entrantFor, entryCounts, finalize, loadFull, participantCount, participantCounts, publicPrize, publicReward, rulesOf, runLaunchCheck, saveDraft,
+  snapshotRules, sponsorOf, syncClock, toDraft, type FullCompetition,
 } from "./service";
 
 const idParam = z.object({ id: z.string().uuid() });
@@ -101,11 +101,12 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
   app.get("/competitions/:id/manage", { schema: { tags: ["competitions"], params: idParam } }, async (req) => {
     const f = await load(req.params.id);
     const access = await manageAccess(req, f, null);
-    const [check, counts, versions, evidenceAssets] = await Promise.all([
+    const [check, counts, versions, evidenceAssets, people] = await Promise.all([
       runLaunchCheck(db, f),
       entryCounts(db, [f.c.id]),
       db.select({ version: competitionRuleVersions.version, createdAt: competitionRuleVersions.createdAt }).from(competitionRuleVersions).where(eq(competitionRuleVersions.competitionId, f.c.id)),
       f.evidence.length ? db.select().from(mediaAssets).where(inArray(mediaAssets.id, f.evidence.map((e) => e.mediaAssetId))) : Promise.resolve([]),
+      participantCount(db, f.c.id),
     ]);
     return {
       competition: {
@@ -118,6 +119,8 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
       evidence: f.evidence.map((e) => ({ id: e.id, prizeId: e.prizeId, rewardId: e.rewardId, evidenceType: e.evidenceType, note: e.note, createdAt: e.createdAt, url: evidenceAssets.find((a) => a.id === e.mediaAssetId) ? mediaUrl(e.mediaAssetId) : null })),
       launch: check,
       entries: counts.get(f.c.id),
+      participants: people,
+      places: participantPlaces(rulesOf(f).entryRules.maxParticipants, people),
       ruleVersions: versions,
       permissions: { canManage: access.permissions.has("campaigns.manage") && access.business.status === "active", canJudge: access.permissions.has("competitions.judge") },
     };
@@ -213,6 +216,46 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
     await db.update(competitions).set({ status: "cancelled", cancelledAt: new Date(), cancelReason: req.body.reason }).where(eq(competitions.id, f.c.id));
     await audit(db, req, { action: "competition.cancelled", targetType: "competition", targetId: f.c.id, businessId: f.c.businessId, metadata: { reason: req.body.reason, previousStatus: f.c.status } });
     return { status: "cancelled" };
+  });
+
+  /**
+   * Change how many people can take part, also after launch. The sponsor's team or VYBE staff can do it; the limit can't
+   * drop below the people already taking part. A published competition gets a new rules version so entrants see the change.
+   */
+  app.put("/competitions/:id/participant-limit", {
+    schema: {
+      tags: ["competitions"], params: idParam,
+      body: z.object({ maxParticipants: z.number().int().min(1, "Allow at least 1 participant").max(1_000_000).nullable(), reason: z.string().trim().max(500).default("") }),
+    },
+  }, async (req) => {
+    const user = requireUser(req);
+    const f = await load(req.params.id);
+    const staff = user.platformRole === "moderator" || user.platformRole === "admin";
+    if (staff) staffGate(req, !!(req.server as unknown as { requireStaffMfa?: boolean }).requireStaffMfa);
+    else await manageAccess(req, f);
+    if (!["draft", "review_pending", "scheduled", "active"].includes(f.c.status)) throw conflict("The participant limit can only change before entries close.");
+    const limit = req.body.maxParticipants;
+    const winnerSlots = f.prizes.reduce((sum, p) => sum + p.quantity, 0);
+    if (limit !== null && limit < winnerSlots) throw invalid(`Allow at least ${winnerSlots} participants so every prize can be won.`, [{ path: "maxParticipants", message: "Too low" }]);
+    const previous = rulesOf(f).entryRules.maxParticipants;
+    const { taken, rulesVersion } = await db.transaction(async (tx) => {
+      // Same lock as entering, so nobody can take a place while the limit changes.
+      await tx.execute(sql`select id from ${competitions} where id = ${f.c.id} for update`);
+      const taken = await participantCount(tx, f.c.id);
+      if (limit !== null && limit < taken) throw conflict(`${taken} ${taken === 1 ? "person is" : "people are"} already taking part. Set the limit to ${taken} or more.`);
+      await tx.update(competitions).set({ entryRules: { ...rulesOf(f).entryRules, maxParticipants: limit } }).where(eq(competitions.id, f.c.id));
+      let rulesVersion = f.c.rulesVersion;
+      if (f.c.rulesVersion > 0) {
+        const fresh = (await loadFull(tx, f.c.id))!;
+        rulesVersion = await snapshotRules(tx, fresh, (await sponsorOf(tx, f.c.businessId)).name, user.id);
+      }
+      return { taken, rulesVersion };
+    });
+    await audit(db, req, {
+      action: "competition.participant_limit_changed", targetType: "competition", targetId: f.c.id, businessId: f.c.businessId,
+      metadata: { from: previous, to: limit, participants: taken, byStaff: staff, reason: req.body.reason || null, rulesVersion },
+    });
+    return { maxParticipants: limit, places: participantPlaces(limit, taken), rulesVersion };
   });
 
   // ───────────── Entries: studio review ─────────────
@@ -333,10 +376,11 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
     const synced = await Promise.all(rows.map(async (r) => ({ ...r, c: await syncClock(db, r.c) })));
     const visible = synced.filter((r) => statuses.includes(r.c.status) && (!eligibleOnly || !req.user || ((r.c.eligibility as { countries: string[] }).countries.includes(req.user.country))));
     const ids = visible.map((r) => r.c.id);
-    const [prizes, rewards, counts] = await Promise.all([
+    const [prizes, rewards, counts, people] = await Promise.all([
       ids.length ? db.select().from(competitionPrizes).where(inArray(competitionPrizes.competitionId, ids)).orderBy(asc(competitionPrizes.position)) : Promise.resolve([]),
       ids.length ? db.select().from(participantRewards).where(inArray(participantRewards.competitionId, ids)) : Promise.resolve([]),
       entryCounts(db, ids),
+      participantCounts(db, ids),
     ]);
     return {
       data: await Promise.all(visible.map(async ({ c, b, cat }) => ({
@@ -346,6 +390,7 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
         prizes: prizes.filter((p) => p.competitionId === c.id).map(publicPrize),
         reward: publicReward(rewards.find((r) => r.competitionId === c.id) ?? null),
         entries: counts.get(c.id)?.total ?? 0,
+        places: participantPlaces((c.entryRules as { maxParticipants?: number | null }).maxParticipants, people.get(c.id) ?? 0),
       }))),
     };
   });
@@ -366,6 +411,7 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
       ? await db.select().from(competitionRuleVersions).where(and(eq(competitionRuleVersions.competitionId, f.c.id), eq(competitionRuleVersions.version, f.c.rulesVersion)))
       : [];
     const counts = (await entryCounts(db, [f.c.id])).get(f.c.id)!;
+    const people = await participantCount(db, f.c.id);
     const linked = (await loadProducts(db, f.productIds, viewer?.country ?? null)).filter((p) => p.status === "active").map(publicProduct);
     const rules = rulesOf(f);
     let viewerState: Record<string, unknown> | null = null;
@@ -390,6 +436,7 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
         officialRules: ruleRow?.officialRules ?? officialRules(toDraft(f), b.name),
         business: { id: b.id, name: b.name, slug: b.slug, logoUrl: b.logoUrl, verificationStatus: b.verificationStatus },
         prizes: f.prizes.map(publicPrize), reward: publicReward(f.reward), products: linked, entries: counts.total,
+        places: participantPlaces(rules.entryRules.maxParticipants, people),
       },
       viewer: viewerState,
       preview: isTeam,

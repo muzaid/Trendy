@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   allocateParticipantRewards, canTransition, canTransitionEntry, checkEntryVideo, clockStatus, competitionDraftSchema, evaluateEligibility,
-  launchCheck, liability, officialRules, prizeRiskTier, rankEntries, rubricScore, seededOrder, type CompetitionDraftInput, type CountryPolicy,
+  launchCheck, liability, officialRules, participantPlaces, prizeRiskTier, rankEntries, rubricScore, seededOrder, type CompetitionDraftInput, type CountryPolicy,
 } from "../src";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
@@ -149,6 +149,33 @@ describe("eligibility", () => {
     const r = evaluateEligibility({ ...rules, eligibility: { ...rules.eligibility, mustFollowBusiness: true, minAccountAgeDays: 30 } },
       { ...ok, birthDate: new Date("2010-01-01"), country: "BR", accountCreatedAt: new Date("2026-11-30"), isBusinessMember: true, activeEntries: 1 }, NOW);
     expect(r.reasons.map((x) => x.code).sort()).toEqual(["account_too_new", "country", "entry_limit", "must_follow", "team_member", "too_young"]);
+  });
+});
+
+describe("participant limit", () => {
+  const rules = (maxParticipants: number | null) => ({ eligibility: competitionDraftSchema.parse(base).eligibility, entryRules: { maxEntriesPerPerson: 2, maxParticipants } });
+  const person = { userId: "u", birthDate: new Date("1990-01-01"), country: "US", accountCreatedAt: new Date("2025-01-01"), status: "active", followsBusiness: false, isBusinessMember: false, activeEntries: 0 };
+
+  it("counts places left", () => {
+    expect(participantPlaces(null, 10)).toBeNull();
+    expect(participantPlaces(50, 12)).toEqual({ limit: 50, taken: 12, left: 38, full: false });
+    expect(participantPlaces(3, 3)).toEqual({ limit: 3, taken: 3, left: 0, full: true });
+    expect(participantPlaces(3, 5)).toEqual({ limit: 3, taken: 3, left: 0, full: true });
+  });
+  it("stops new participants when every place is taken", () => {
+    const r = evaluateEligibility(rules(3), { ...person, participants: 3 }, NOW);
+    expect(r.eligible).toBe(false);
+    expect(r.reasons).toEqual([{ code: "full", message: "All 3 places have been taken." }]);
+    expect(evaluateEligibility(rules(3), { ...person, participants: 2 }, NOW).eligible).toBe(true);
+    expect(evaluateEligibility(rules(null), { ...person, participants: 999 }, NOW).eligible).toBe(true);
+  });
+  it("lets someone who already holds a place add another entry", () => {
+    expect(evaluateEligibility(rules(3), { ...person, participants: 3, activeEntries: 1 }, NOW).eligible).toBe(true);
+  });
+  it("needs room for every prize and is disclosed in the official rules", () => {
+    const d = competitionDraftSchema.parse({ ...base, entryRules: { ...base.entryRules, maxParticipants: 40 } });
+    expect(officialRules(d, "Saffron & Salt").join(" ")).toMatch(/Limited to 40 participants, first come first served/);
+    expect(competitionDraftSchema.parse(base).entryRules.maxParticipants).toBeNull();
   });
 });
 

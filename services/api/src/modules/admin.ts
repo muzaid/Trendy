@@ -6,7 +6,8 @@ import { conflict, invalid, notFound } from "../lib/errors";
 import { mediaUrl } from "../lib/media-url";
 import { type AnyRequest } from "../lib/session";
 import { staffGate } from "../lib/guards";
-import { loadFull, runLaunchCheck, syncClock } from "./competitions/service";
+import { participantPlaces } from "@vybe/domain";
+import { loadFull, participantCount, rulesOf, runLaunchCheck, syncClock } from "./competitions/service";
 import { createReservations } from "./fulfillment/service";
 import type { ModulePlugin } from "./types";
 
@@ -18,18 +19,20 @@ export function requireStaff(req: AnyRequest) {
 const idParam = z.object({ id: z.string().uuid() });
 
 export const adminRoutes: ModulePlugin = async (app, { db }) => {
-  app.get("/admin/competitions", { schema: { tags: ["admin"], querystring: z.object({ status: z.enum(["review_pending", "all"]).default("review_pending") }) } }, async (req) => {
+  app.get("/admin/competitions", { schema: { tags: ["admin"], querystring: z.object({ status: z.enum(["review_pending", "live", "all"]).default("review_pending") }) } }, async (req) => {
     requireStaff(req);
     const rows = await db.select({ c: competitions, b: businesses }).from(competitions).innerJoin(businesses, eq(businesses.id, competitions.businessId))
-      .where(req.query.status === "review_pending" ? eq(competitions.status, "review_pending") : undefined)
+      .where(req.query.status === "review_pending" ? eq(competitions.status, "review_pending") : req.query.status === "live" ? inArray(competitions.status, ["scheduled", "active"]) : undefined)
       .orderBy(asc(competitions.submittedAt)).limit(100);
     const data = [];
     for (const { c, b } of rows) {
       const f = (await loadFull(db, c.id))!;
       const check = await runLaunchCheck(db, f, c.submittedAt ?? new Date());
+      const people = await participantCount(db, c.id);
       data.push({
         id: c.id, title: c.title, status: c.status, submittedAt: c.submittedAt, startAt: c.startAt, endAt: c.endAt, currency: c.currency,
         liabilityMinor: c.liabilityMinor, riskTier: c.riskTier, reviewNote: c.reviewNote,
+        participants: people, places: participantPlaces(rulesOf(f).entryRules.maxParticipants, people),
         business: { id: b.id, name: b.name, slug: b.slug, verificationStatus: b.verificationStatus, country: b.country },
         liability: check.liability, reviewItems: check.reviewItems,
         prizes: f.prizes.map((p) => ({ id: p.id, title: p.title, rank: p.rank, awardName: p.awardName, prizeType: p.prizeType, valueMinor: p.valueMinor, quantity: p.quantity, riskTier: p.riskTier, assuranceStatus: p.assuranceStatus, fulfillmentMethod: p.fulfillmentMethod })),

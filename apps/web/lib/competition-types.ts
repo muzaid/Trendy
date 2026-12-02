@@ -10,12 +10,15 @@ export interface PublicReward {
   id: string; title: string; description: string; rewardType: string; completionCriteria: string; unitValueMinor: number; cap: number;
   fulfillmentMethod: string; deliveryDays: number; redeemWithinDays: number; terms: string; assurance: "verified" | "declared";
 }
+/** Set when a competition limits how many people can take part. */
+export interface Places { limit: number; taken: number; left: number; full: boolean }
+
 export interface BizRef { id: string; name: string; slug: string; logoUrl: string | null; verificationStatus: "unverified" | "pending" | "verified" | "rejected" }
 
 export interface CompetitionCard {
   id: string; title: string; tagline: string; format: string; status: CompetitionStatus; startAt: string; endAt: string; resultsBy: string | null; currency: string;
   coverUrl: string | null; judgingMethod: string; countries: string[]; business: BizRef; category: string | null;
-  prizes: PublicPrize[]; reward: PublicReward | null; entries: number;
+  prizes: PublicPrize[]; reward: PublicReward | null; entries: number; places: Places | null;
 }
 
 export interface CompetitionDetail {
@@ -53,6 +56,8 @@ export interface ManageData {
   evidence: { id: string; prizeId: string | null; rewardId: string | null; evidenceType: string; note: string; createdAt: string; url: string | null }[];
   launch: LaunchCheckResult;
   entries: { total: number; accepted: number; pending: number } | undefined;
+  participants: number;
+  places: Places | null;
   ruleVersions: { version: number; createdAt: string }[];
   permissions: { canManage: boolean; canJudge: boolean };
 }

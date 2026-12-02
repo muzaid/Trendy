@@ -10,6 +10,7 @@ import { api, ApiError } from "@/lib/api";
 import type { CompetitionDetail } from "@/lib/competition-types";
 import { LocalTime } from "@/components/ui/local-time";
 import { Tr } from "@/components/i18n/tr";
+import { PlacesLeft } from "@/components/competition/places-left";
 import { useTr } from "@/components/i18n/provider";
 import { useFormatLocale } from "@/components/i18n/provider";
 
@@ -44,6 +45,7 @@ export function EnterPanel({ detail }: { detail: CompetitionDetail }) {
 
   return (
     <div className="rounded-3xl bg-ink-900/90 p-5 shadow-pop ring-1 ring-white/10 backdrop-blur">
+      <PlacesLeft places={c.places} status={c.status} variant="panel" className="mb-4" />
       {c.reward && (
         <p className="mb-4 flex items-start gap-2 rounded-2xl bg-volt-400/10 p-3 text-sm text-ink-100 ring-1 ring-volt-400/30">
           <Gift className="mt-0.5 size-4 shrink-0 text-volt-400" aria-hidden />

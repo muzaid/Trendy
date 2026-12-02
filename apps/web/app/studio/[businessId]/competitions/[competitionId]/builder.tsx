@@ -269,6 +269,10 @@ export function Builder({ businessId, businessName, data }: { businessId: string
                 <Field tone="light" label="Entries per person">{(p) => <Input tone="light" {...p} type="number" min={1} max={10} value={d.entryRules.maxEntriesPerPerson} onChange={(e) => upEntry({ maxEntriesPerPerson: Number(e.target.value) })} />}</Field>
                 <Field tone="light" label="Shortest video (seconds)" error={err("entryRules.minDurationSec")}>{(p) => <Input tone="light" {...p} type="number" min={1} max={180} value={d.entryRules.minDurationSec} onChange={(e) => upEntry({ minDurationSec: Number(e.target.value) })} />}</Field>
                 <Field tone="light" label="Longest video (seconds)">{(p) => <Input tone="light" {...p} type="number" min={1} max={180} value={d.entryRules.maxDurationSec} onChange={(e) => upEntry({ maxDurationSec: Number(e.target.value) })} />}</Field>
+                <Field tone="light" label="Participant limit" optional error={err("entryRules.maxParticipants")} hint="Leave empty for no limit. Entrants see how many places are left.">
+                  {(p) => <Input tone="light" {...p} type="number" inputMode="numeric" min={1} max={1000000} value={d.entryRules.maxParticipants ?? ""} placeholder="No limit"
+                    onChange={(e) => { const n = Math.floor(Number(e.target.value)); upEntry({ maxParticipants: e.target.value === "" || !Number.isFinite(n) || n < 1 ? null : n }); }} />}
+                </Field>
               </div>
               <Checkbox tone="light" checked={d.entryRules.newVideosOnly} onChange={(e) => upEntry({ newVideosOnly: e.target.checked })} label="Only videos posted during the competition count" />
               <Checkbox tone="light" checked={d.entryRules.autoAccept} onChange={(e) => upEntry({ autoAccept: e.target.checked })} label="Accept entries automatically (you can still reject them later with a reason)" />

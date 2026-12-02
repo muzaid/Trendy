@@ -140,6 +140,8 @@ export type EligibilityRules = z.infer<typeof eligibilitySchema>;
 
 export const entryRulesSchema = z.object({
   maxEntriesPerPerson: z.number().int().min(1).max(10).default(1),
+  /** Optional limit on how many people can take part. A place frees up when someone's entries are all withdrawn or rejected. */
+  maxParticipants: z.number().int().min(1, "Allow at least 1 participant").max(1_000_000).nullable().default(null),
   requiredHashtag: z.string().trim().toLowerCase().regex(/^[\p{L}\p{N}_]{2,40}$/u, "Letters, numbers and underscores, no #").nullable().default(null),
   requireProductTag: z.boolean().default(false),
   newVideosOnly: z.boolean().default(true),
@@ -379,6 +381,8 @@ export function launchCheck({ draft: d, now, policies, assurance, validProductId
   // Entry rules
   const r = d.entryRules;
   if (r.minDurationSec > r.maxDurationSec) add("entry.duration", "entryRules.minDurationSec", "Minimum video length is longer than the maximum.");
+  const winnerSlots = d.prizes.reduce((sum, p) => sum + p.quantity, 0);
+  if (r.maxParticipants && r.maxParticipants < winnerSlots) add("entry.max_participants", "entryRules.maxParticipants", `Allow at least ${winnerSlots} participants so every prize can be won.`);
   if (d.format === "hashtag_challenge" && !r.requiredHashtag) add("entry.hashtag_missing", "entryRules.requiredHashtag", "Hashtag challenges need a required hashtag.");
   if ((d.format === "product_launch" || r.requireProductTag) && d.linkedProductIds.length === 0) add("entry.products_missing", "linkedProductIds", "Link at least one product entrants should feature.");
   for (const id of d.linkedProductIds) if (!validProductIds.includes(id)) add("entry.product_invalid", "linkedProductIds", "A linked product isn't a live product from your catalog.");
@@ -460,6 +464,15 @@ export interface Entrant {
   /** Business accounts run competitions; only personal accounts can enter. */
   isBusinessAccount?: boolean;
   activeEntries: number;
+  /** People who currently hold a place (an entry pending, in review or accepted), including this person. */
+  participants?: number;
+}
+
+/** Places left when a competition limits participants; null when there's no limit. */
+export function participantPlaces(maxParticipants: number | null | undefined, participants: number) {
+  if (!maxParticipants) return null;
+  const left = Math.max(0, maxParticipants - participants);
+  return { limit: maxParticipants, taken: Math.min(participants, maxParticipants), left, full: left === 0 };
 }
 
 export interface EligibilityResult {
@@ -468,7 +481,7 @@ export interface EligibilityResult {
   snapshot: { age: number; country: string; accountAgeDays: number; followsBusiness: boolean; checkedAt: string };
 }
 
-export function evaluateEligibility(rules: { eligibility: EligibilityRules; entryRules: Pick<EntryRules, "maxEntriesPerPerson"> }, u: Entrant, now: Date): EligibilityResult {
+export function evaluateEligibility(rules: { eligibility: EligibilityRules; entryRules: Pick<EntryRules, "maxEntriesPerPerson"> & Partial<Pick<EntryRules, "maxParticipants">> }, u: Entrant, now: Date): EligibilityResult {
   const reasons: { code: string; message: string }[] = [];
   const age = ageOn(u.birthDate, now);
   const accountAgeDays = Math.floor((now.getTime() - u.accountCreatedAt.getTime()) / 86_400_000);
@@ -481,6 +494,9 @@ export function evaluateEligibility(rules: { eligibility: EligibilityRules; entr
   if (e.maxAge !== null && age > e.maxAge) reasons.push({ code: "too_old", message: `Open to entrants aged up to ${e.maxAge}.` });
   if (accountAgeDays < e.minAccountAgeDays) reasons.push({ code: "account_too_new", message: `Your VYBE account must be at least ${e.minAccountAgeDays} days old.` });
   if (e.mustFollowBusiness && !u.followsBusiness) reasons.push({ code: "must_follow", message: "Follow the sponsoring business to enter." });
+  // People who already hold a place keep it; the limit only stops new participants.
+  const places = participantPlaces(rules.entryRules.maxParticipants, u.participants ?? 0);
+  if (places?.full && u.activeEntries === 0) reasons.push({ code: "full", message: `All ${places.limit.toLocaleString("en")} places have been taken.` });
   if (u.activeEntries >= rules.entryRules.maxEntriesPerPerson) reasons.push({ code: "entry_limit", message: `You've reached the limit of ${rules.entryRules.maxEntriesPerPerson} entr${rules.entryRules.maxEntriesPerPerson === 1 ? "y" : "ies"}.` });
   return { eligible: reasons.length === 0, reasons, snapshot: { age, country: u.country, accountAgeDays, followsBusiness: u.followsBusiness, checkedAt: now.toISOString() } };
 }
@@ -560,7 +576,7 @@ export function officialRules(d: CompetitionDraft, sponsor: string): string[] {
     `Sponsor: ${sponsor}. VYBE BUSINESS hosts this competition but is not the sponsor; the sponsor is responsible for awarding prizes.`,
     `Eligibility: open to residents of ${countries} aged ${d.eligibility.minAge}${d.eligibility.maxAge ? `–${d.eligibility.maxAge}` : "+"}${d.eligibility.minAccountAgeDays ? ` with a VYBE account at least ${d.eligibility.minAccountAgeDays} days old` : ""}. Members of the sponsor's team cannot enter.`,
     `Entry period: ${d.startAt ? new Date(d.startAt).toUTCString() : "TBC"} to ${d.endAt ? new Date(d.endAt).toUTCString() : "TBC"}. Results by ${d.resultsBy ? new Date(d.resultsBy).toUTCString() : "TBC"}.`,
-    `How to enter: ${d.entryRules.instructions}${d.entryRules.requiredHashtag ? ` Include #${d.entryRules.requiredHashtag} in your caption.` : ""} Up to ${d.entryRules.maxEntriesPerPerson} entr${d.entryRules.maxEntriesPerPerson === 1 ? "y" : "ies"} per person; videos must be ${d.entryRules.minDurationSec}–${d.entryRules.maxDurationSec} seconds${d.entryRules.newVideosOnly ? " and posted during the entry period" : ""}.`,
+    `How to enter: ${d.entryRules.instructions}${d.entryRules.requiredHashtag ? ` Include #${d.entryRules.requiredHashtag} in your caption.` : ""} Up to ${d.entryRules.maxEntriesPerPerson} entr${d.entryRules.maxEntriesPerPerson === 1 ? "y" : "ies"} per person; videos must be ${d.entryRules.minDurationSec}–${d.entryRules.maxDurationSec} seconds${d.entryRules.newVideosOnly ? " and posted during the entry period" : ""}.${d.entryRules.maxParticipants ? ` Limited to ${d.entryRules.maxParticipants.toLocaleString("en")} participants, first come first served; a place opens again if all of someone's entries are withdrawn or rejected.` : ""}`,
     `No purchase necessary.${d.eligibility.requiresPurchase ? " (Purchase requirement applies where legally permitted.)" : ""}`,
     judgingRulesText(d),
     `Ties: ${tieRuleText(d.judgingMethod)}`,

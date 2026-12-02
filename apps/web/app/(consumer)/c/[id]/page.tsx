@@ -144,6 +144,7 @@ export default async function CompetitionDetailPage({ params }: { params: Promis
                 `Videos must be ${c.entryRules.minDurationSec}–${c.entryRules.maxDurationSec} seconds${c.entryRules.newVideosOnly ? " and posted after the competition opens" : ""}.`,
                 c.entryRules.requireProductTag ? "Say which of the featured products your video shows." : null,
                 `Up to ${c.entryRules.maxEntriesPerPerson} entr${c.entryRules.maxEntriesPerPerson === 1 ? "y" : "ies"} per person. The sponsor reviews entries and tells you if one isn't accepted, and why.`,
+                c.entryRules.maxParticipants ? `Limited to ${c.entryRules.maxParticipants.toLocaleString("en")} participants, first come first served. A place opens again if all of someone's entries are withdrawn or rejected.` : null,
               ].filter(Boolean).map((s, i) => (
                 <li key={i} className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-bold">{i + 1}</span><span className="pt-0.5 text-ink-200">{s}</span></li>
               ))}

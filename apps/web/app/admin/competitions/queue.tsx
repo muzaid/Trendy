@@ -15,7 +15,9 @@ import { api, ApiError } from "@/lib/api";
 import { LocalTime } from "@/components/ui/local-time";
 
 export interface QueueItem {
-  id: string; title: string; submittedAt: string; startAt: string; endAt: string; currency: string; liabilityMinor: number; riskTier: string;
+  id: string; title: string; status: string; submittedAt: string; startAt: string; endAt: string; currency: string; liabilityMinor: number; riskTier: string;
+  participants: number;
+  places: { limit: number; taken: number; left: number; full: boolean } | null;
   business: { id: string; name: string; slug: string; verificationStatus: "unverified" | "pending" | "verified" | "rejected"; country: string };
   prizes: { id: string; title: string; rank: number | null; awardName: string | null; prizeType: string; valueMinor: number; quantity: number; riskTier: string; assuranceStatus: string; fulfillmentMethod: string }[];
   reward: { id: string; title: string; cap: number; inventoryCommitted: number; unitValueMinor: number; riskTier: string; assuranceStatus: string } | null;

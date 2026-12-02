@@ -209,23 +209,44 @@ export async function tickCompetitions(db: Db, now = new Date()) {
 export async function entrantFor(db: Tx, userId: string, f: FullCompetition, excludeEntryId?: string) {
   const [u] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   if (!u) throw invalid("Unknown user");
-  const [[follow], [member], [count]] = await Promise.all([
+  const [[follow], [member], [count], participants] = await Promise.all([
     db.select({ n: sql<number>`count(*)::int` }).from(businessFollows).where(and(eq(businessFollows.userId, userId), eq(businessFollows.businessId, f.c.businessId))),
     db.select({ n: sql<number>`count(*)::int` }).from(businessMembers).where(and(eq(businessMembers.userId, userId), eq(businessMembers.businessId, f.c.businessId), eq(businessMembers.status, "active"))),
     db.select({ n: sql<number>`count(*)::int` }).from(competitionEntries).where(and(
       eq(competitionEntries.competitionId, f.c.id), eq(competitionEntries.userId, userId), inArray(competitionEntries.status, ["submitted", "under_review", "accepted"]),
       excludeEntryId ? ne(competitionEntries.id, excludeEntryId) : undefined,
     )),
+    participantCount(db, f.c.id),
   ]);
   return {
     userId, birthDate: new Date(`${u.birthDate}T00:00:00Z`), country: u.country, accountCreatedAt: u.createdAt, status: u.status,
-    followsBusiness: (follow?.n ?? 0) > 0, isBusinessMember: (member?.n ?? 0) > 0, activeEntries: count?.n ?? 0,
+    followsBusiness: (follow?.n ?? 0) > 0, isBusinessMember: (member?.n ?? 0) > 0, activeEntries: count?.n ?? 0, participants,
     isBusinessAccount: u.accountType === "business",
   };
 }
 
 export function rulesOf(f: FullCompetition) {
-  return { eligibility: f.c.eligibility as unknown as EligibilityRules, entryRules: f.c.entryRules as unknown as EntryRules };
+  const entryRules = f.c.entryRules as unknown as EntryRules;
+  // Competitions created before the participant limit existed have no value stored: no limit.
+  return { eligibility: f.c.eligibility as unknown as EligibilityRules, entryRules: { ...entryRules, maxParticipants: entryRules.maxParticipants ?? null } };
+}
+
+/** Statuses that hold a participant's place. Withdrawn and rejected entries give the place back. */
+export const PLACE_HOLDING_STATUSES = ["submitted", "under_review", "accepted"] as const;
+
+/** How many different people hold a place in a competition. */
+export async function participantCount(db: Tx, competitionId: string) {
+  return (await participantCounts(db, [competitionId])).get(competitionId) ?? 0;
+}
+
+export async function participantCounts(db: Tx, ids: string[]) {
+  const out = new Map<string, number>();
+  if (!ids.length) return out;
+  const rows = await db.select({ id: competitionEntries.competitionId, n: sql<number>`count(distinct ${competitionEntries.userId})::int` })
+    .from(competitionEntries).where(and(inArray(competitionEntries.competitionId, ids), inArray(competitionEntries.status, [...PLACE_HOLDING_STATUSES])))
+    .groupBy(competitionEntries.competitionId);
+  for (const r of rows) out.set(r.id, r.n);
+  return out;
 }
 
 // ── Finalisation ──
