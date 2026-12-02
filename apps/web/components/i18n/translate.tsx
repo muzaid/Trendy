@@ -6,7 +6,7 @@ import { Languages } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/api";
-import { useFlag, useLocale, useT } from "./provider";
+import { useFlag, useLocale, useT, useTr } from "./provider";
 
 interface Translation { id: string; text: string; label: string; original: string }
 
@@ -16,6 +16,7 @@ interface Translation { id: string; text: string; label: string; original: strin
  */
 export function TranslateToggle({ sourceType, sourceId, tone = "dark", className }: { sourceType: TranslatableSource; sourceId: string; tone?: "dark" | "light"; className?: string }) {
   const t = useT();
+  const tr = useTr();
   const locale = useLocale();
   const enabled = useFlag("content_translation");
   const toast = useToast();
@@ -30,7 +31,7 @@ export function TranslateToggle({ sourceType, sourceId, tone = "dark", className
       const r = await api<{ translation: Translation | null }>("/translations", { method: "POST", body: { sourceType, sourceId, target: locale } });
       setState(r.translation ? { kind: "shown", tr: r.translation } : { kind: "unavailable" });
     } catch (e) {
-      toast("error", e instanceof ApiError ? e.message : t("common.error"));
+      toast("error", e instanceof ApiError ? tr(e.message) : t("common.error"));
       setState({ kind: "idle" });
     }
   }
@@ -47,8 +48,8 @@ export function TranslateToggle({ sourceType, sourceId, tone = "dark", className
     <div className={clsx("text-[13px]", className)}>
       {state.kind === "shown" ? (
         <div className={clsx("mt-1 rounded-lg p-2", tone === "dark" ? "bg-black/30" : "bg-ink-50")}>
-          <p className={clsx("text-[11px] font-semibold", tone === "dark" ? "text-gold-300" : "text-warning-500")}>{state.tr.label}</p>
-          <p className={tone === "dark" ? "text-white" : "text-ink-900"}>{state.tr.text}</p>
+          <p className={clsx("text-[11px] font-semibold", tone === "dark" ? "text-gold-300" : "text-warning-500")}>{tr(state.tr.label)}</p>
+          <p dir="auto" className={clsx("whitespace-pre-line", tone === "dark" ? "text-white" : "text-ink-900")}>{state.tr.text}</p>
           <span className="mt-1 flex gap-3">
             <button type="button" onClick={() => setState({ kind: "hidden", tr: state.tr })} className={clsx("underline", muted)}>{t("translate.original")}</button>
             <button type="button" onClick={() => report(state.tr.id)} className={clsx("underline", muted)}>{t("translate.report")}</button>

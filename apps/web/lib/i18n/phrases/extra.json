@@ -78,5 +78,15 @@
  "Get more votes",
  "Get more views",
  "Watch, enter competitions, vote and share.",
- "Run your own competitions and see who took part."
+ "Run your own competitions and see who took part.",
+ "Machine translation",
+ "Machine translation by MyMemory",
+ "Machine translation by LibreTranslate",
+ "Mock translation (development only — not a real translation)",
+ "The translation service didn't respond. Try again in a moment.",
+ "The free translation limit has been reached. Try again later.",
+ "The translation service isn't available right now.",
+ "The translation service sent an unexpected reply.",
+ "The translation service couldn't translate this text.",
+ "The translation service refused this request."
 ]

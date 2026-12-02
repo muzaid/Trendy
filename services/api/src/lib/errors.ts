@@ -15,6 +15,7 @@ const STATUS: Record<ErrorCode, number> = {
   region_unavailable: 403,
   mfa_required: 403,
   step_up_required: 403,
+  service_unavailable: 503,
   internal_error: 500,
 };
 
@@ -23,6 +24,7 @@ export const forbidden = (msg = "You do not have permission to do that") => new 
 export const unauthenticated = () => new DomainError(ErrorCode.UNAUTHENTICATED, "Please log in to continue");
 export const conflict = (msg: string, details?: unknown) => new DomainError(ErrorCode.CONFLICT, msg, details);
 export const invalid = (msg: string, details?: unknown) => new DomainError(ErrorCode.VALIDATION, msg, details);
+export const unavailable = (msg: string) => new DomainError(ErrorCode.SERVICE_UNAVAILABLE, msg);
 
 /** Consistent error envelope: { error: { code, message, details?, requestId } } */
 export function registerErrorHandler(app: FastifyInstance) {

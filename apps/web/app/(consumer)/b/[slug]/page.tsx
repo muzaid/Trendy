@@ -29,6 +29,7 @@ import type { PassportDto, ReviewDto } from "@/lib/x2-types";
 import { Tr } from "@/components/i18n/tr";
 import { getTr } from "@/lib/i18n/server";
 import { ShareButton } from "@/components/share/share-button";
+import { TranslateToggle } from "@/components/i18n/translate";
 import { getFormatLocale } from "@/lib/i18n/server";
 
 async function load(slug: string) {
@@ -189,7 +190,8 @@ export default async function BusinessProfile({ params, searchParams }: { params
           <div className="space-y-6">
           <section className="rounded-3xl bg-white/[0.02] p-6 ring-1 ring-white/10">
             <h2 className="font-display text-lg font-semibold"><Tr>{"About"}</Tr></h2>
-            <p className="mt-3 leading-relaxed whitespace-pre-line text-ink-200">{b.description || `${b.name} hasn't added a description yet.`}</p>
+            <p dir="auto" className="mt-3 leading-relaxed whitespace-pre-line text-ink-200">{b.description || `${b.name} hasn't added a description yet.`}</p>
+            {b.description && <TranslateToggle sourceType="business_description" sourceId={b.id} className="mt-3" />}
           </section>
           {loyalty && <LoyaltyCard businessId={b.id} data={loyalty} signedIn={!!me} isTeam={b.viewer.isMember} />}
           {passport && <PassportSections p={passport} slug={b.slug} signedIn={!!me} />}

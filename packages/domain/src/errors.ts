@@ -10,6 +10,8 @@ export const ErrorCode = {
   REGION_UNAVAILABLE: "region_unavailable",
   MFA_REQUIRED: "mfa_required",
   STEP_UP_REQUIRED: "step_up_required",
+  /** An outside service the request depends on (e.g. machine translation) is down or over its limit. */
+  SERVICE_UNAVAILABLE: "service_unavailable",
   INTERNAL: "internal_error",
 } as const;
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

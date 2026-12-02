@@ -12,7 +12,8 @@ import { createHash } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { audit } from "../lib/audit";
-import { conflict, forbidden, invalid, notFound } from "../lib/errors";
+import { conflict, forbidden, invalid, notFound, unavailable } from "../lib/errors";
+import { TranslationUnavailableError } from "../translation/free-providers";
 import { clearFlagCache, evaluatedFlags, requireFlag } from "../lib/flags";
 import { requireUser } from "../lib/session";
 import { requireStaff } from "./admin";
@@ -20,6 +21,13 @@ import { isPublic } from "./catalog/service";
 import { buildMe } from "./me-view";
 import type { ModulePlugin } from "./types";
 import { publicEligibility, videoSelect } from "./videos/query";
+
+/** Shown next to every translation (by the provider that made it), so nobody mistakes it for the author's words. */
+const TRANSLATION_LABELS: Record<string, string> = {
+  mock: "Mock translation (development only — not a real translation)",
+  mymemory: "Machine translation by MyMemory",
+  libretranslate: "Machine translation by LibreTranslate",
+};
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -149,7 +157,14 @@ export const foundationRoutes: ModulePlugin = async (app, { db, services }) => {
       eq(translations.sourceType, sourceType), eq(translations.sourceId, sourceId), eq(translations.targetLang, target), eq(translations.sourceHash, hash),
     ));
     const row = cached ?? (await (async () => {
-      const out = await provider.translate(text, target);
+      let out: Awaited<ReturnType<typeof provider.translate>>;
+      try {
+        out = await provider.translate(text, target);
+      } catch (e) {
+        // A free service can be down or over its daily limit: say so instead of failing with a server error.
+        if (e instanceof TranslationUnavailableError) throw unavailable(e.message);
+        throw e;
+      }
       const [ins] = await db.insert(translations).values({
         sourceType, sourceId, sourceHash: hash, sourceLang: out.sourceLang, targetLang: target, text: out.text, provider: provider.id, machine: true,
       }).onConflictDoNothing().returning();
@@ -161,7 +176,7 @@ export const foundationRoutes: ModulePlugin = async (app, { db, services }) => {
       translation: {
         id: row.id, text: row.text, targetLang: row.targetLang, sourceLang: row.sourceLang, machine: row.machine, provider: row.provider,
         // Always shown next to the text.
-        label: row.provider === "mock" ? "Mock translation (development only — not a real translation)" : "Machine translation",
+        label: TRANSLATION_LABELS[row.provider] ?? "Machine translation",
         original: text,
       },
     };

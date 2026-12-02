@@ -14,6 +14,7 @@ import { useAuthGate } from "./auth-gate";
 import { ReportDialog } from "./report-dialog";
 import { LocalTime } from "@/components/ui/local-time";
 import { Tr } from "@/components/i18n/tr";
+import { TranslateToggle } from "@/components/i18n/translate";
 import { useTr } from "@/components/i18n/provider";
 
 export function CommentsPanel({ videoId, onCountChange }: { videoId: string; onCountChange?: (delta: number) => void }) {
@@ -86,6 +87,7 @@ export function CommentsPanel({ videoId, onCountChange }: { videoId: string; onC
         <div className="min-w-0 flex-1">
           <p className="text-[13px]"><span className="font-semibold"><bdi>{c.author.displayName}</bdi></span> <span className="text-ink-400">· <LocalTime iso={c.createdAt} style="relative" /></span></p>
           <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-line text-ink-100"><bdi>{c.body}</bdi></p>
+          {!c.isYours && <TranslateToggle sourceType="comment" sourceId={c.id} className="mt-1" />}
           <div className="mt-1.5 flex items-center gap-4 text-xs font-medium text-ink-400">
             {!isReply && <button className="hover:text-white" onClick={() => { if (gate.require(tr("Log in to reply"))) setReplyTo(c); }}><Tr>{"Reply"}</Tr></button>}
             {c.isYours ? (

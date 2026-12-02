@@ -1594,5 +1594,15 @@
  "places have been taken": "أماكن قد حُجزت",
  "places left": "أماكن متبقية",
  "places taken.": "أماكن محجوزة.",
- "that many people are already taking part.": "هذا العدد من الأشخاص يشارك بالفعل."
+ "that many people are already taking part.": "هذا العدد من الأشخاص يشارك بالفعل.",
+ "Machine translation": "ترجمة آلية",
+ "Machine translation by LibreTranslate": "ترجمة آلية من LibreTranslate",
+ "Machine translation by MyMemory": "ترجمة آلية من MyMemory",
+ "Mock translation (development only — not a real translation)": "ترجمة تجريبية (للتطوير فقط — ليست ترجمة حقيقية)",
+ "The free translation limit has been reached. Try again later.": "تم بلوغ حد الترجمة المجانية. حاول لاحقًا.",
+ "The translation service couldn't translate this text.": "تعذّر على خدمة الترجمة ترجمة هذا النص.",
+ "The translation service didn't respond. Try again in a moment.": "لم تستجب خدمة الترجمة. حاول بعد قليل.",
+ "The translation service isn't available right now.": "خدمة الترجمة غير متاحة الآن.",
+ "The translation service refused this request.": "رفضت خدمة الترجمة هذا الطلب.",
+ "The translation service sent an unexpected reply.": "أرسلت خدمة الترجمة ردًا غير متوقع."
 }

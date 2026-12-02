@@ -1594,5 +1594,15 @@
  "places have been taken": "המקומות נתפסו",
  "places left": "מקומות נותרו",
  "places taken.": "מקומות תפוסים.",
- "that many people are already taking part.": "זה מספר האנשים שכבר משתתפים."
+ "that many people are already taking part.": "זה מספר האנשים שכבר משתתפים.",
+ "Machine translation": "תרגום מכונה",
+ "Machine translation by LibreTranslate": "תרגום מכונה של LibreTranslate",
+ "Machine translation by MyMemory": "תרגום מכונה של MyMemory",
+ "Mock translation (development only — not a real translation)": "תרגום מדומה (לפיתוח בלבד — לא תרגום אמיתי)",
+ "The free translation limit has been reached. Try again later.": "הגעתם למגבלת התרגום החינמי. נסו שוב מאוחר יותר.",
+ "The translation service couldn't translate this text.": "שירות התרגום לא הצליח לתרגם את הטקסט הזה.",
+ "The translation service didn't respond. Try again in a moment.": "שירות התרגום לא הגיב. נסו שוב בעוד רגע.",
+ "The translation service isn't available right now.": "שירות התרגום אינו זמין כרגע.",
+ "The translation service refused this request.": "שירות התרגום דחה את הבקשה.",
+ "The translation service sent an unexpected reply.": "שירות התרגום החזיר תשובה לא צפויה."
 }
