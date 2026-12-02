@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VYBE ads, launch set</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
+<style>
+:root{
+  --ink-950:#080915; --ink-900:#0e1024; --ink-800:#161931; --ink-700:#212544; --ink-300:#a1a7c3; --ink-200:#cdd1e2; --ink-50:#f5f6fa;
+  --volt:#c8ff3c; --volt-300:#dcff80; --gold:#f7c548; --gold-500:#e2a516; --violet:#7c5cff; --rose:#ff4d8d; --success:#1fbf7f;
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box;margin:0}
+body{background:#2b2d3a;padding:40px;display:flex;flex-direction:column;gap:40px;font-family:Inter,sans-serif;color:var(--ink-50)}
+.ad{position:relative;overflow:hidden;background:var(--ink-950);flex:none}
+.ad::after{content:"";position:absolute;inset:0;background-image:var(--noise);pointer-events:none;mix-blend-mode:overlay;opacity:.9}
+.d{font-family:"Bricolage Grotesque",Inter,sans-serif;letter-spacing:-.03em;font-weight:800}
+.glow{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.grid{position:absolute;inset:0;background-image:linear-gradient(to right,rgb(255 255 255/.045) 1px,transparent 1px),linear-gradient(to bottom,rgb(255 255 255/.045) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+.brand{display:flex;align-items:center;gap:14px;font-family:"Bricolage Grotesque";font-weight:800;font-size:34px;letter-spacing:-.02em}
+.brand small{font-family:Inter;font-size:13px;font-weight:700;letter-spacing:.22em;color:var(--volt);margin-left:2px}
+.mark{width:52px;height:52px;border-radius:14px;background:var(--volt);display:grid;place-items:center;box-shadow:0 0 0 1px rgb(200 255 60/.35),0 12px 40px -8px rgb(200 255 60/.5)}
+.mark svg{width:40px;height:40px}
+.hl{color:var(--volt);text-shadow:0 0 40px rgb(200 255 60/.35)}
+.gold{color:var(--gold)}
+.cta{display:inline-flex;align-items:center;gap:12px;background:var(--volt);color:var(--ink-950);font-weight:700;border-radius:999px;box-shadow:0 0 0 1px rgb(200 255 60/.4),0 18px 50px -12px rgb(200 255 60/.55)}
+.chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;font-weight:600;background:rgb(255 255 255/.08);border:1px solid rgb(255 255 255/.14);backdrop-filter:blur(8px)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--volt);box-shadow:0 0 12px var(--volt)}
+/* phone */
+.phone{position:absolute;border-radius:58px;padding:12px;background:linear-gradient(160deg,#3a3f63,#14162b 40%,#2b2f52);box-shadow:0 0 0 2px rgb(255 255 255/.08),0 60px 120px -30px rgb(0 0 0/.8),0 0 120px -20px rgb(200 255 60/.25)}
+.screen{position:relative;width:100%;height:100%;border-radius:47px;overflow:hidden;background:#111}
+.notch{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:110px;height:32px;border-radius:20px;background:#000;z-index:5}
+.latte{position:absolute;inset:0;background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 82C22 62 14 48 14 36c0-11 9-19 19-19 8 0 13 5 17 11 4-6 9-11 17-11 10 0 19 8 19 19 0 12-8 26-36 46z' fill='%23fbf1e1'/%3E%3C/svg%3E") center 48%/30% no-repeat,
+  radial-gradient(circle at 50% 50%,#c58b55 0 26%,#8a5530 34%,#4a2a17 44%,transparent 45%),
+  radial-gradient(circle at 50% 50%,#f3efe9 0 47%,#d9d2c8 49%,transparent 50%),
+  radial-gradient(120% 80% at 50% 30%,#6b4a35 0,#2a1a12 60%,#0f0a08 100%)}
+.trail{position:absolute;inset:0;background:linear-gradient(180deg,#ffb36b 0%,#ff6a5a 30%,#7d3f8c 62%,#1b1640 100%)}
+.trail::before{content:"";position:absolute;left:-10%;right:-10%;bottom:18%;height:38%;background:#2a1f4a;clip-path:polygon(0 70%,18% 30%,30% 52%,46% 10%,62% 48%,76% 26%,100% 62%,100% 100%,0 100%)}
+.trail::after{content:"";position:absolute;left:-10%;right:-10%;bottom:0;height:30%;background:#120f2b;clip-path:polygon(0 40%,25% 10%,45% 35%,70% 0,100% 30%,100% 100%,0 100%)}
+.sun{position:absolute;left:50%;top:30%;width:120px;height:120px;margin-left:-60px;border-radius:50%;background:#ffe3a3;box-shadow:0 0 80px 30px rgb(255 200 120/.6)}
+.shade{position:absolute;left:0;right:0;bottom:0;height:55%;background:linear-gradient(180deg,transparent,rgb(8 9 21/.9))}
+.ui-top{position:absolute;top:62px;left:0;right:0;display:flex;justify-content:center;gap:22px;font-weight:600;color:rgb(255 255 255/.7);z-index:3}
+.ui-top b{color:#fff;border-bottom:3px solid #fff;padding-bottom:4px}
+.rail{position:absolute;right:16px;display:flex;flex-direction:column;gap:20px;align-items:center;color:#fff;font-weight:700;z-index:3}
+.rail div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.rail i{font-size:34px}
+.cap{position:absolute;left:20px;right:90px;color:#fff;z-index:3}
+.who{display:flex;align-items:center;gap:10px;font-weight:700}
+.ava{width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,#ffb36b,#ff4d8d)}
+.entrycard{display:flex;align-items:center;gap:12px;margin-top:14px;background:rgb(14 16 36/.92);border:1px solid rgb(255 255 255/.14);border-radius:18px;padding:12px 12px 12px 16px}
+.entrycard small{display:block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.entrycard .v{margin-left:auto;background:var(--volt);color:var(--ink-950);font-weight:800;border-radius:999px;padding:10px 20px}
+/* floating cards */
+.fc{position:absolute;background:rgb(22 25 49/.86);border:1px solid rgb(255 255 255/.14);backdrop-filter:blur(14px);border-radius:24px;box-shadow:0 30px 60px -20px rgb(0 0 0/.7);color:var(--ink-50);z-index:6}
+.fc .lbl{font-size:15px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-300)}
+.ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:30px;flex:none}
+.ic.g{background:rgb(247 197 72/.16);color:var(--gold)}
+.ic.v{background:rgb(200 255 60/.14);color:var(--volt)}
+.ic.s{background:rgb(31 191 127/.16);color:var(--success)}
+.ic.p{background:rgb(124 92 255/.2);color:#b5a6ff}
+.foot{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:space-between}
+.fine{font-size:15px;color:var(--ink-300)}
+</style>
+</head>
+<body>
+
+<!-- 1. Instagram post 1080x1080 -->
+<div class="ad" id="ig-post-win-1080x1080" style="width:1080px;height:1080px">
+  <div class="glow" style="width:620px;height:620px;background:var(--volt);left:540px;top:300px;opacity:.22"></div>
+  <div class="glow" style="width:520px;height:520px;background:var(--violet);left:-160px;top:-120px;opacity:.45"></div>
+  <div class="grid"></div>
+  <div style="position:absolute;left:84px;top:84px" class="brand"><div class="mark"><svg viewBox="0 0 40 40"><path d="M10 12.5 17.6 28a1.6 1.6 0 0 0 2.9 0L22 25" stroke="#080915" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24.5 19.5 30 11.5" stroke="#080915" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="30.5" cy="27.5" r="2.6" fill="#080915"/></svg></div>VYBE<small>BUSINESS</small></div>
+  <div style="position:absolute;left:84px;top:220px;width:520px">
+    <div class="chip" style="font-size:20px;padding:10px 20px"><span class="dot"></span> Competitions open now</div>
+    <h1 class="d" style="font-size:104px;line-height:.95;margin-top:28px">Your 60 seconds could <span class="hl">win.</span></h1>
+    <p style="font-size:26px;line-height:1.45;color:var(--ink-200);margin-top:28px;max-width:470px">Enter brand challenges with a short video. Top three win real prizes.</p>
+  </div>
+  <div class="phone" style="width:400px;height:820px;left:620px;top:150px;transform:rotate(6deg)">
+    <div class="screen"><div class="notch"></div><div class="latte"></div><div class="shade"></div>
+      <div class="ui-top" style="font-size:16px"><span>Following</span><b>For you</b></div>
+      <div class="rail" style="bottom:200px;font-size:14px"><div><i class="ti ti-heart"></i>1.2k</div><div><i class="ti ti-message-circle"></i>84</div><div><i class="ti ti-bookmark"></i>210</div></div>
+      <div class="cap" style="bottom:40px;right:20px;font-size:16px"><div class="who"><span class="ava"></span>diego.grills</div>
+        <div class="entrycard" style="font-size:16px"><div><small>Competition entry</small>Latte Art Showdown</div><span class="v">Vote</span></div></div>
+    </div>
+  </div>
+  <div class="fc" style="left:500px;top:300px;padding:20px 26px;display:flex;gap:16px;align-items:center;transform:rotate(-3deg)">
+    <div class="ic g"><i class="ti ti-trophy"></i></div><div><div class="lbl">Top prize</div><div class="d" style="font-size:44px;color:var(--gold)">£500</div></div>
+  </div>
+  <div class="foot" style="bottom:84px;padding:0 84px;justify-content:flex-start"><span class="cta" style="font-size:28px;padding:22px 38px">Join a challenge <i class="ti ti-arrow-right"></i></span></div>
+</div>
+
+<!-- 2. Instagram story 1080x1920 -->
+<div class="ad" id="story-enter-1080x1920" style="width:1080px;height:1920px">
+  <div class="glow" style="width:800px;height:800px;background:var(--volt);left:140px;top:820px;opacity:.2"></div>
+  <div class="glow" style="width:700px;height:700px;background:var(--rose);left:-300px;top:200px;opacity:.28"></div>
+  <div class="glow" style="width:700px;height:700px;background:var(--violet);left:620px;top:-100px;opacity:.4"></div>
+  <div class="grid"></div>
+  <div style="position:absolute;left:0;right:0;top:250px;text-align:center">
+    <div class="brand" style="justify-content:center"><div class="mark"><svg viewBox="0 0 40 40"><path d="M10 12.5 17.6 28a1.6 1.6 0 0 0 2.9 0L22 25" stroke="#080915" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24.5 19.5 30 11.5" stroke="#080915" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="30.5" cy="27.5" r="2.6" fill="#080915"/></svg></div>VYBE<small>BUSINESS</small></div>
+    <h1 class="d" style="font-size:118px;line-height:.95;margin:44px auto 0;max-width:900px">Turn your video into a <span class="hl">prize.</span></h1>
+  </div>
+  <div class="phone" style="width:480px;height:900px;left:300px;top:610px">
+    <div class="screen"><div class="notch"></div><div class="trail"><div class="sun"></div></div><div class="shade"></div>
+      <div class="ui-top" style="font-size:20px"><span>Following</span><b>For you</b><span>Local</span></div>
+      <div class="rail" style="bottom:260px;font-size:16px"><div><i class="ti ti-heart"></i>3.4k</div><div><i class="ti ti-message-circle"></i>126</div><div><i class="ti ti-send"></i>Share</div></div>
+      <div class="cap" style="bottom:60px;right:24px;font-size:19px"><div class="who"><span class="ava" style="background:linear-gradient(135deg,#7c5cff,#c8ff3c)"></span>kofi.climbs</div>
+        <p style="margin-top:8px;color:rgb(255 255 255/.9)">Sunrise from the ridge. #SummitSunrise</p>
+        <div class="entrycard" style="font-size:19px"><div><small>Competition entry</small>Summit Sunrise Challenge</div><span class="v">Vote</span></div></div>
+    </div>
+  </div>
+  <div class="fc" style="left:640px;top:740px;padding:22px 26px;display:flex;gap:16px;align-items:center;transform:rotate(-4deg)">
+    <div class="ic s"><i class="ti ti-circle-check"></i></div><div><div class="lbl">Entry</div><div style="font-size:30px;font-weight:700">Accepted</div></div>
+  </div>
+  <div class="fc" style="left:80px;top:1240px;padding:22px 26px;display:flex;gap:16px;align-items:center;transform:rotate(-4deg)">
+    <div class="ic g"><i class="ti ti-trophy"></i></div><div><div class="lbl">You placed</div><div class="d" style="font-size:44px;color:var(--gold)">2nd</div></div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:250px;display:flex;justify-content:center;z-index:7"><span class="cta" style="font-size:34px;padding:28px 52px">Enter a challenge <i class="ti ti-arrow-right"></i></span></div>
+</div>
+
+<!-- 3. Instagram portrait 1080x1350: how it works -->
+<div class="ad" id="portrait-how-1080x1350" style="width:1080px;height:1350px">
+  <div class="glow" style="width:600px;height:600px;background:var(--violet);left:600px;top:-200px;opacity:.4"></div>
+  <div class="glow" style="width:600px;height:600px;background:var(--volt);left:-200px;top:900px;opacity:.18"></div>
+  <div class="grid"></div>
+  <div style="position:absolute;left:84px;top:84px" class="brand"><div class="mark"><svg viewBox="0 0 40 40"><path d="M10 12.5 17.6 28a1.6 1.6 0 0 0 2.9 0L22 25" stroke="#080915" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24.5 19.5 30 11.5" stroke="#080915" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="30.5" cy="27.5" r="2.6" fill="#080915"/></svg></div>VYBE<small>BUSINESS</small></div>
+  <h1 class="d" style="position:absolute;left:84px;top:210px;font-size:150px;line-height:.9">Post.<br>Vote.<br><span class="hl">Win.</span></h1>
+  <div style="position:absolute;left:84px;right:84px;top:740px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px">
+    <div class="fc" style="position:relative;padding:28px">
+      <div class="ic p"><i class="ti ti-video-plus"></i></div>
+      <div class="d" style="font-size:36px;margin-top:22px">Post</div>
+      <p style="font-size:21px;line-height:1.4;color:var(--ink-200);margin-top:8px">Film a short clip for a brand challenge.</p>
+    </div>
+    <div class="fc" style="position:relative;padding:28px;transform:translateY(-30px)">
+      <div class="ic v"><i class="ti ti-heart"></i></div>
+      <div class="d" style="font-size:36px;margin-top:22px">Vote</div>
+      <p style="font-size:21px;line-height:1.4;color:var(--ink-200);margin-top:8px">Back your favourite entries every day.</p>
+    </div>
+    <div class="fc" style="position:relative;padding:28px">
+      <div class="ic g"><i class="ti ti-trophy"></i></div>
+      <div class="d" style="font-size:36px;margin-top:22px">Win</div>
+      <p style="font-size:21px;line-height:1.4;color:var(--ink-200);margin-top:8px">Top three take home real prizes.</p>
+    </div>
+  </div>
+  <div class="foot" style="bottom:84px;padding:0 84px">
+    <span class="fine" style="font-size:20px;max-width:520px">Many challenges also reward every accepted entry.</span>
+    <span class="cta" style="font-size:28px;padding:22px 38px">Start now <i class="ti ti-arrow-right"></i></span>
+  </div>
+</div>
+
+<!-- 4. Trust post 1080x1080: prize tracking -->
+<div class="ad" id="ig-post-tracked-1080x1080" style="width:1080px;height:1080px">
+  <div class="glow" style="width:640px;height:640px;background:var(--gold-500);left:520px;top:420px;opacity:.22"></div>
+  <div class="glow" style="width:520px;height:520px;background:var(--violet);left:-200px;top:-160px;opacity:.4"></div>
+  <div class="grid"></div>
+  <div style="position:absolute;left:84px;top:84px" class="brand"><div class="mark"><svg viewBox="0 0 40 40"><path d="M10 12.5 17.6 28a1.6 1.6 0 0 0 2.9 0L22 25" stroke="#080915" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24.5 19.5 30 11.5" stroke="#080915" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="30.5" cy="27.5" r="2.6" fill="#080915"/></svg></div>VYBE<small>BUSINESS</small></div>
+  <h1 class="d" style="position:absolute;left:84px;top:200px;font-size:92px;line-height:.98;width:860px">Every prize is tracked until it’s <span class="gold">in your hands.</span></h1>
+  <div class="fc" style="left:84px;right:84px;top:560px;padding:34px 40px">
+    <div style="display:flex;align-items:center;gap:18px">
+      <div class="ic g"><i class="ti ti-gift"></i></div>
+      <div><div class="lbl">Top prize · Latte Art Showdown</div><div style="font-size:30px;font-weight:700;margin-top:2px">£500 prize</div></div>
+      <span class="chip" style="margin-left:auto;font-size:18px;padding:8px 16px;color:var(--volt);border-color:rgb(200 255 60/.4)"><span class="dot"></span> On its way</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);margin-top:40px;position:relative">
+      <div style="position:absolute;left:12.5%;right:12.5%;top:22px;height:4px;background:rgb(255 255 255/.12)"></div>
+      <div style="position:absolute;left:12.5%;width:50%;top:22px;height:4px;background:var(--volt);box-shadow:0 0 16px var(--volt)"></div>
+      <div style="text-align:center;position:relative"><div class="ic v" style="margin:0 auto;width:48px;height:48px;font-size:24px;border-radius:50%;background:var(--volt);color:var(--ink-950)"><i class="ti ti-check"></i></div><div style="font-size:22px;font-weight:700;margin-top:14px">Won</div><div class="fine" style="font-size:17px">Dec 5</div></div>
+      <div style="text-align:center;position:relative"><div class="ic v" style="margin:0 auto;width:48px;height:48px;font-size:24px;border-radius:50%;background:var(--volt);color:var(--ink-950)"><i class="ti ti-check"></i></div><div style="font-size:22px;font-weight:700;margin-top:14px">Confirmed</div><div class="fine" style="font-size:17px">Dec 6</div></div>
+      <div style="text-align:center;position:relative"><div class="ic v" style="margin:0 auto;width:48px;height:48px;font-size:24px;border-radius:50%;background:var(--ink-950);border:3px solid var(--volt)"><i class="ti ti-truck"></i></div><div style="font-size:22px;font-weight:700;margin-top:14px">Shipped</div><div class="fine" style="font-size:17px">Dec 8</div></div>
+      <div style="text-align:center;position:relative"><div class="ic" style="margin:0 auto;width:48px;height:48px;font-size:24px;border-radius:50%;background:var(--ink-800);border:2px solid rgb(255 255 255/.2);color:var(--ink-300)"><i class="ti ti-home"></i></div><div style="font-size:22px;font-weight:700;margin-top:14px;color:var(--ink-200)">Delivered</div><div class="fine" style="font-size:17px">Next</div></div>
+    </div>
+  </div>
+  <div class="foot" style="bottom:84px;padding:0 84px">
+    <span class="fine" style="font-size:22px;max-width:520px">Real prizes from real businesses.</span>
+    <span class="cta" style="font-size:28px;padding:22px 38px">See open prizes <i class="ti ti-arrow-right"></i></span>
+  </div>
+</div>
+
+<!-- 5. LinkedIn / Facebook link ad 1200x628: for businesses -->
+<div class="ad" id="business-link-1200x628" style="width:1200px;height:628px">
+  <div class="glow" style="width:560px;height:560px;background:var(--volt);left:720px;top:160px;opacity:.16"></div>
+  <div class="glow" style="width:480px;height:480px;background:var(--violet);left:-160px;top:-200px;opacity:.4"></div>
+  <div class="grid"></div>
+  <div style="position:absolute;left:64px;top:60px" class="brand"><div class="mark" style="width:44px;height:44px"><svg viewBox="0 0 40 40" style="width:34px;height:34px"><path d="M10 12.5 17.6 28a1.6 1.6 0 0 0 2.9 0L22 25" stroke="#080915" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24.5 19.5 30 11.5" stroke="#080915" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="30.5" cy="27.5" r="2.6" fill="#080915"/></svg></div><span style="font-size:28px">VYBE</span><small>FOR BUSINESS</small></div>
+  <div style="position:absolute;left:64px;top:150px;width:540px">
+    <h1 class="d" style="font-size:64px;line-height:1">Run video challenges your customers <span class="hl">actually join.</span></h1>
+    <p style="font-size:21px;line-height:1.5;color:var(--ink-200);margin-top:22px">Launch a competition, collect authentic videos and see every entry, view and vote in one place.</p>
+    <span class="cta" style="font-size:22px;padding:18px 30px;margin-top:30px">Open Business Studio <i class="ti ti-arrow-right"></i></span>
+  </div>
+  <div class="fc" style="left:660px;top:70px;width:480px;padding:26px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div><div class="lbl" style="font-size:12px">Studio · Competition stats</div><div class="d" style="font-size:28px;margin-top:4px">Latte Art Showdown</div></div><span class="chip" style="font-size:13px;padding:6px 12px;color:var(--success)">Open</span></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px">
+      <div style="background:rgb(255 255 255/.05);border-radius:16px;padding:14px"><div class="lbl" style="font-size:11px">Entries</div><div class="d" style="font-size:34px">5</div></div>
+      <div style="background:rgb(255 255 255/.05);border-radius:16px;padding:14px"><div class="lbl" style="font-size:11px">Views</div><div class="d" style="font-size:34px">4.8k</div></div>
+      <div style="background:rgb(124 92 255/.16);border-radius:16px;padding:14px"><div class="lbl" style="font-size:11px;color:#c9beff">Votes</div><div class="d" style="font-size:34px">27</div></div>
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:10px;height:110px;margin-top:20px">
+      <div style="flex:1;height:30%;border-radius:8px 8px 2px 2px;background:#7c5cff"></div><div style="flex:1;height:55%;border-radius:8px 8px 2px 2px;background:#7c5cff"></div><div style="flex:1;height:80%;border-radius:8px 8px 2px 2px;background:#7c5cff"></div><div style="flex:1;height:45%;border-radius:8px 8px 2px 2px;background:#7c5cff"></div><div style="flex:1;height:100%;border-radius:8px 8px 2px 2px;background:var(--volt);box-shadow:0 0 20px rgb(200 255 60/.5)"></div><div style="flex:1;height:62%;border-radius:8px 8px 2px 2px;background:#7c5cff"></div>
+    </div>
+    <div class="fine" style="font-size:13px;margin-top:8px">Votes per day</div>
+  </div>
+  <div class="fc" style="left:600px;top:440px;padding:16px 20px;display:flex;gap:14px;align-items:center">
+    <div class="ic v" style="width:46px;height:46px;font-size:24px"><i class="ti ti-video"></i></div><div><div style="font-size:18px;font-weight:700">New entry from @zara.k</div><div class="fine" style="font-size:14px">Waiting for your review</div></div>
+  </div>
+</div>
+
+<!-- 6. Display 300x250 -->
+<div class="ad" id="display-300x250" style="width:300px;height:250px">
+  <div class="glow" style="width:220px;height:220px;background:var(--violet);left:-80px;top:-90px;opacity:.5;filter:blur(50px)"></div>
+  <div class="glow" style="width:200px;height:200px;background:var(--volt);left:170px;top:130px;opacity:.22;filter:blur(50px)"></div>
+  <div style="position:absolute;left:18px;top:16px;display:flex;align-items:center;gap:8px;font-family:'Bricolage Grotesque';font-weight:800;font-size:17px"><div class="mark" style="width:26px;height:26px;border-radius:8px;box-shadow:none"><svg viewBox="0 0 40 40" style="width:20px;height:20px"><path d="M10 12.5 17.6 28a1.6 1.6 0 0 0 2.9 0L22 25" stroke="#080915" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M24.5 19.5 30 11.5" stroke="#080915" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="30.5" cy="27.5" r="2.6" fill="#080915"/></svg></div>VYBE</div>
+  <h1 class="d" style="position:absolute;left:18px;top:56px;font-size:32px;line-height:.98;width:180px">Post a video. <span class="hl">Win prizes.</span></h1>
+  <div class="phone" style="width:96px;height:184px;left:194px;top:30px;border-radius:20px;padding:4px;transform:rotate(6deg)"><div class="screen" style="border-radius:16px"><div class="latte"></div></div></div>
+  <span class="cta" style="position:absolute;left:18px;bottom:18px;font-size:15px;padding:11px 18px;gap:6px;box-shadow:none">Join a challenge <i class="ti ti-arrow-right"></i></span>
+</div>
+
+</body>
+</html>
