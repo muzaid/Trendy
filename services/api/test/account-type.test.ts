@@ -86,6 +86,29 @@ describe("competition stats for the business", () => {
     expect(s.entriesPerDay.reduce((n: number, d: { count: number }) => n + d.count, 0)).toBe(s.totals.entries);
   });
 
+  it("includes vote counts for public-vote competitions, ranked by votes", async () => {
+    expect((await req("GET", `/competitions/${spiceId}/stats`, layla)).json()).toMatchObject({ voting: false, totals: { votes: 0 } });
+
+    const marco = (await login(ctx.app, "marco@brewlab.example")).cookie;
+    const latteId = ((await req("GET", "/competitions?status=active")).json().data as { id: string; title: string }[]).find((c) => c.title === "Latte Art Showdown")!.id;
+    const before = (await req("GET", `/competitions/${latteId}/stats`, marco)).json();
+    expect(before.voting).toBe(true);
+    // Seeded: 9 + 7 + 5 + 4 + 2 valid votes.
+    expect(before.totals.votes).toBe(27);
+    expect(before.totals.votes).toBe(before.entries.reduce((n: number, e: { votes: number }) => n + e.votes, 0));
+    expect(before.votesPerDay.reduce((n: number, d: { count: number }) => n + d.count, 0)).toBe(27);
+    const votes = before.entries.map((e: { votes: number }) => e.votes);
+    expect([...votes].sort((a, b) => b - a)).toEqual(votes);
+    expect(before.entries[0]).toMatchObject({ entrant: { handle: "diego.grills" }, votes: 9 });
+
+    // A new vote shows up straight away for the team.
+    const last = before.entries.at(-1) as { entryId: string; votes: number };
+    expect((await req("POST", `/competitions/${latteId}/votes`, compete, { entryId: last.entryId })).statusCode).toBeLessThan(300);
+    const after = (await req("GET", `/competitions/${latteId}/stats`, marco)).json();
+    expect(after.totals.votes).toBe(28);
+    expect(after.entries.find((e: { entryId: string }) => e.entryId === last.entryId).votes).toBe(last.votes + 1);
+  });
+
   it("is only for the business's own team", async () => {
     expect([403, 404]).toContain((await req("GET", `/competitions/${spiceId}/stats`, jake)).statusCode);
     expect([403, 404]).toContain((await req("GET", `/competitions/${spiceId}/stats`, ben)).statusCode);

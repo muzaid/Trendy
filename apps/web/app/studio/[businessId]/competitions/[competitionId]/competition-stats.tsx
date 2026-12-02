@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Bookmark, Download, Eye, Heart, MessageCircle, MousePointerClick, Share2, Users } from "lucide-react";
+import { Bookmark, Download, Eye, Heart, MessageCircle, MousePointerClick, Share2, Users, Vote } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { BarList } from "@/components/charts/bar-list";
@@ -18,10 +18,13 @@ import { PLATFORMS } from "@/lib/share-platforms";
 interface StatEntry {
   entryId: string; status: string; submittedAt: string; videoId: string; caption: string; posterUrl: string | null;
   entrant: { handle: string; displayName: string; avatarUrl: string | null };
-  views: number; likes: number; comments: number; shares: number; saves: number; visits: number;
+  views: number; likes: number; comments: number; shares: number; saves: number; visits: number; votes: number;
 }
 export interface CompetitionStatsData {
-  totals: { entries: number; entrants: number; accepted: number; pending: number; rejected: number; views: number; likes: number; comments: number; shares: number; saves: number; visits: number };
+  totals: { entries: number; entrants: number; accepted: number; pending: number; rejected: number; views: number; likes: number; comments: number; shares: number; saves: number; visits: number; votes: number; voters: number; voidedVotes: number };
+  /** Public vote or hybrid judging: vote counts are included (the team sees them; the public doesn't until results). */
+  voting: boolean;
+  votesPerDay: { day: string; count: number }[];
   entriesPerDay: { day: string; count: number }[];
   daily: { day: string; views: number; likes: number; shares: number }[];
   sharesByChannel: { channel: string; count: number }[];
@@ -29,16 +32,17 @@ export interface CompetitionStatsData {
   entries: StatEntry[];
 }
 
-type SortKey = "views" | "likes" | "comments" | "shares" | "visits";
-const SORTS: { key: SortKey; label: string }[] = [
+type SortKey = "votes" | "views" | "likes" | "comments" | "shares" | "visits";
+const VOTES_SORT: { key: SortKey; label: string } = { key: "votes", label: "Votes" };
+const BASE_SORTS: { key: SortKey; label: string }[] = [
   { key: "views", label: "Views" }, { key: "likes", label: "Likes" }, { key: "comments", label: "Comments" }, { key: "shares", label: "Shares" }, { key: "visits", label: "Visits" },
 ];
 const platformName = (id: string) => PLATFORMS.find((p) => p.id === id)?.name ?? (id === "story" ? "Story card" : id === "other" ? "Other" : id);
 
-function csv(rows: StatEntry[]) {
+function csv(rows: StatEntry[], voting: boolean) {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const head = ["Handle", "Name", "Status", "Submitted", "Views", "Likes", "Comments", "Shares", "Saves", "Visits from shares", "Video"];
-  const body = rows.map((r) => [`@${r.entrant.handle}`, r.entrant.displayName, r.status, r.submittedAt, r.views, r.likes, r.comments, r.shares, r.saves, r.visits, `${window.location.origin}/v/${r.videoId}`].map(esc).join(","));
+  const head = ["Handle", "Name", "Status", "Submitted", ...(voting ? ["Votes"] : []), "Views", "Likes", "Comments", "Shares", "Saves", "Visits from shares", "Video"];
+  const body = rows.map((r) => [`@${r.entrant.handle}`, r.entrant.displayName, r.status, r.submittedAt, ...(voting ? [r.votes] : []), r.views, r.likes, r.comments, r.shares, r.saves, r.visits, `${window.location.origin}/v/${r.videoId}`].map(esc).join(","));
   return [head.map(esc).join(","), ...body].join("\n");
 }
 
@@ -49,7 +53,7 @@ export function CompetitionStats({ competitionId, title }: { competitionId: stri
   const [sort, setSort] = useState<SortKey>("views");
 
   useEffect(() => {
-    api<CompetitionStatsData>(`/competitions/${competitionId}/stats`).then(setS).catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't load the stats"));
+    api<CompetitionStatsData>(`/competitions/${competitionId}/stats`).then((d) => { setS(d); if (d.voting) setSort("votes"); }).catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't load the stats"));
   }, [competitionId]);
 
   const ranked = useMemo(() => (s ? [...s.entries].sort((a, b) => b[sort] - a[sort] || b.views - a.views) : []), [s, sort]);
@@ -58,8 +62,11 @@ export function CompetitionStats({ competitionId, title }: { competitionId: stri
   if (!s) return <Panel title="Performance"><div className="grid place-items-center py-10"><Spinner className="size-6 text-ink-400" /></div></Panel>;
 
   const t = s.totals;
+  const voting = s.voting;
+  const SORTS = voting ? [VOTES_SORT, ...BASE_SORTS] : BASE_SORTS;
   const tiles = [
     { icon: Users, label: "Participants", value: t.entrants, hint: `${t.entries} ${t.entries === 1 ? "entry" : "entries"}` },
+    ...(s.voting ? [{ icon: Vote, label: "Votes", value: t.votes, hint: `${t.voters} ${t.voters === 1 ? "voter" : "voters"}${t.voidedVotes ? ` · ${t.voidedVotes} voided` : ""}` }] : []),
     { icon: Eye, label: "Views", value: t.views },
     { icon: Heart, label: "Likes", value: t.likes },
     { icon: MessageCircle, label: "Comments", value: t.comments },
@@ -68,7 +75,7 @@ export function CompetitionStats({ competitionId, title }: { competitionId: stri
   ];
 
   function download() {
-    const blob = new Blob([csv(ranked)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([csv(ranked, voting)], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `${title.replace(/[^\w-]+/g, "-").toLowerCase()}-participants.csv`;
@@ -79,7 +86,8 @@ export function CompetitionStats({ competitionId, title }: { competitionId: stri
   return (
     <div className="space-y-6">
       <Panel title="Performance" action={<span className="text-xs text-ink-500">Entries that are live or waiting for review · updates as people watch</span>}>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Competition totals" role="group">
+        {s.voting && <p className="mb-3 text-xs text-ink-500">Only your team sees vote counts. Entrants and voters see them when results are announced. Votes VYBE voids for suspicious activity don't count.</p>}
+        <div className={clsx("grid grid-cols-2 gap-3", s.voting ? "sm:grid-cols-4 lg:grid-cols-7" : "sm:grid-cols-3 lg:grid-cols-6")} aria-label="Competition totals" role="group">
           {tiles.map((x) => (
             <div key={x.label} className="rounded-2xl bg-ink-50 p-4">
               <p className="flex items-center gap-1.5 text-xs text-ink-500"><x.icon className="size-3.5" aria-hidden />{x.label}</p>
@@ -93,6 +101,12 @@ export function CompetitionStats({ competitionId, title }: { competitionId: stri
             <h3 className="mb-3 text-sm font-semibold text-ink-900">Views and likes per day</h3>
             <LineChart labels={s.daily.map((d) => d.day.slice(5))} ariaLabel="Views and likes on entries per day"
               series={[{ key: "views", label: "Views", color: "#2a78d6", values: s.daily.map((d) => d.views), primary: true }, { key: "likes", label: "Likes", color: "#d9862b", values: s.daily.map((d) => d.likes) }]} />
+          </div>
+        )}
+        {s.voting && s.votesPerDay.length > 0 && (
+          <div className="mt-6">
+            <h3 className="mb-3 text-sm font-semibold text-ink-900">Votes per day</h3>
+            <BarList label="Votes per day" color="#7c3aed" items={s.votesPerDay.map((d) => ({ key: d.day, name: new Date(`${d.day}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }), value: d.count }))} />
           </div>
         )}
         {s.entriesPerDay.length > 0 && (

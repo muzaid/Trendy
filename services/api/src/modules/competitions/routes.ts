@@ -531,7 +531,10 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
     const counted = rows.filter((r) => (live as readonly string[]).includes(r.status));
     const videoIds = counted.map((r) => r.videoId);
     const none = ["00000000-0000-0000-0000-000000000000"];
-    const [daily, shares, visits, visitsByVideo, posters] = await Promise.all([
+    // Public vote and hybrid: the team sees valid vote counts (as in its entries list); the public doesn't until results.
+    const voting = VOTE_METHODS.includes(f.c.judgingMethod as JudgingMethod);
+    const entryIds = counted.length ? counted.map((r) => r.id) : none;
+    const [daily, shares, visits, visitsByVideo, posters, voteRows] = await Promise.all([
       db.select({ day: videoMetricsDaily.day, views: sql<number>`sum(${videoMetricsDaily.views})::int`, likes: sql<number>`sum(${videoMetricsDaily.likes})::int`, shares: sql<number>`sum(${videoMetricsDaily.shares})::int` })
         .from(videoMetricsDaily).where(inArray(videoMetricsDaily.videoId, videoIds.length ? videoIds : none))
         .groupBy(videoMetricsDaily.day).orderBy(asc(videoMetricsDaily.day)).limit(120),
@@ -539,7 +542,19 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
       db.select({ channel: shareVisits.channel, n: sql<number>`count(*)::int` }).from(shareVisits).where(inArray(shareVisits.videoId, videoIds.length ? videoIds : none)).groupBy(shareVisits.channel).orderBy(desc(sql`count(*)`)),
       db.select({ videoId: shareVisits.videoId, n: sql<number>`count(*)::int` }).from(shareVisits).where(inArray(shareVisits.videoId, videoIds.length ? videoIds : none)).groupBy(shareVisits.videoId),
       videoIds.length ? hydrate(db, req.user ?? null, await videoSelect(db).where(inArray(videos.id, videoIds))) : Promise.resolve([]),
+      voting
+        ? db.select({ entryId: competitionVotes.entryId, voterUserId: competitionVotes.voterUserId, status: competitionVotes.status, createdAt: competitionVotes.createdAt })
+          .from(competitionVotes).where(and(eq(competitionVotes.competitionId, f.c.id), inArray(competitionVotes.entryId, entryIds)))
+        : Promise.resolve([]),
     ]);
+    const validVotes = voteRows.filter((v) => v.status === "valid");
+    const votesOf = new Map<string, number>();
+    const votesPerDay = new Map<string, number>();
+    for (const v of validVotes) {
+      votesOf.set(v.entryId, (votesOf.get(v.entryId) ?? 0) + 1);
+      const d = v.createdAt.toISOString().slice(0, 10);
+      votesPerDay.set(d, (votesPerDay.get(d) ?? 0) + 1);
+    }
     // Entries per day, from submission times.
     const perDay = new Map<string, number>();
     for (const r of rows) { const d = r.submittedAt.toISOString().slice(0, 10); perDay.set(d, (perDay.get(d) ?? 0) + 1); }
@@ -552,7 +567,10 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
         rejected: rows.filter((r) => r.status === "rejected").length,
         views: sum("views"), likes: sum("likes"), comments: sum("comments"), shares: sum("shares"), saves: sum("saves"),
         visits: visits.reduce((n, v) => n + v.n, 0),
+        votes: validVotes.length, voters: new Set(validVotes.map((v) => v.voterUserId)).size, voidedVotes: voteRows.length - validVotes.length,
       },
+      voting,
+      votesPerDay: [...votesPerDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, count]) => ({ day, count })),
       entriesPerDay: [...perDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, count]) => ({ day, count })),
       daily,
       sharesByChannel: shares.map((s) => ({ channel: s.channel, count: s.n })),
@@ -562,8 +580,9 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
           entryId: r.id, status: r.status, submittedAt: r.submittedAt, videoId: r.videoId, caption: r.caption, posterUrl: posters.find((v) => v.id === r.videoId)?.posterUrl ?? null,
           entrant: { handle: r.handle, displayName: r.displayName, avatarUrl: r.avatarUrl },
           views: r.views, likes: r.likes, comments: r.comments, shares: r.shares, saves: r.saves, visits: visitsOf.get(r.videoId) ?? 0,
+          votes: votesOf.get(r.id) ?? 0,
         }))
-        .sort((a, b) => b.views - a.views || b.likes - a.likes),
+        .sort((a, b) => (voting ? b.votes - a.votes : 0) || b.views - a.views || b.likes - a.likes),
     };
   });
 
