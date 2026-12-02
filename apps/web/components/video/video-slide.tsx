@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Bookmark, Heart, Link2, MessageCircle, MoreHorizontal, Music2, Play, Plus, RotateCcw, Share2, ShoppingBag, Trophy, Vote, Volume2, VolumeX } from "lucide-react";
+import { Bookmark, Heart, MessageCircle, MoreHorizontal, Music2, Play, Plus, RotateCcw, Share2, ShoppingBag, Trophy, Vote, Volume2, VolumeX } from "lucide-react";
 import { priceLabel } from "@/components/product/product-card";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -375,7 +375,7 @@ export function VideoSlide({ video, active, preload, cb }: { video: VideoDto; ac
           {compact(v.counts.saves)}
         </button>
         <button className={actionBtn} onClick={() => setSharing(true)} aria-label={`Share, ${compact(v.counts.shares)} shares`}>
-          <span className={actionIcon}>{typeof navigator !== "undefined" && "share" in navigator ? <Share2 className="size-6" /> : <Link2 className="size-6" />}</span>
+          <span className={actionIcon}><Share2 className="size-6" /></span>
           {compact(v.counts.shares)}
         </button>
         <button className={actionBtn} onClick={() => setOptions(true)} aria-label={tr("More: why you're seeing this, show less, report")}>

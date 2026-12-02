@@ -9,6 +9,7 @@ import { STATUS_LABEL, type MyEntry } from "@/lib/competition-types";
 import { requireMe, serverApi } from "@/lib/server";
 import { DisqualificationBox } from "./appeal";
 import { Tr } from "@/components/i18n/tr";
+import { ShareButton } from "@/components/share/share-button";
 import { getTr } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "My entries" };
@@ -43,12 +44,20 @@ export default async function MyEntriesPage() {
                   {e.video?.posterUrl && <img src={e.video.posterUrl} alt="" className="size-full object-cover" />}
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <Link href={`/c/${e.competition.id}`} className="font-display text-lg font-semibold hover:underline"><bdi>{e.competition.title}</bdi></Link>
+                  <Link href={`/me/entries/${e.id}`} className="font-display text-lg font-semibold hover:underline"><bdi>{e.competition.title}</bdi></Link>
                   <p className="text-sm text-ink-400"><bdi>{e.competition.business.name}</bdi> · <Tr>{String(STATUS_LABEL[e.competition.status] ?? "")}</Tr></p>
                   <p className={clsx("mt-2 flex items-center gap-1.5 text-sm font-semibold", s.cls)}><Icon className="size-4" aria-hidden /><Tr>{String(s.label ?? "")}</Tr></p>
                   {e.disqualification ? <DisqualificationBox entry={e} /> : e.rejectionReason && <p className="mt-1 text-sm text-ink-300"><Tr>{"Reason:"}</Tr>{" "}{e.rejectionReason}</p>}
                   {e.objective && <p className="mt-1 text-sm text-ink-300"><Tr>{"Your result:"}</Tr>{" "}{e.objective.claimedValue} · <Tr>{e.objective.status === "verified" ? `verified as ${e.objective.verifiedValue}` : e.objective.status === "rejected" ? `evidence not accepted${e.objective.note ? `: ${e.objective.note}` : ""}` : "waiting for the sponsor to verify"}</Tr></p>}
                   {e.rank && <p className="mt-1 text-sm text-ink-300"><Tr>{"Final position:"}</Tr>{" "}<Tr>{ordinal(e.rank)}</Tr></p>}
+                  <Link href={`/me/entries/${e.id}`} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-volt-400 hover:underline"><Tr>{"See stats"}</Tr>{` · ${(e.video?.counts.views ?? 0).toLocaleString()} `}<Tr>{"views"}</Tr></Link>
+                  {e.video && e.video.visibility === "public" && !["rejected", "withdrawn"].includes(e.status) && !e.disqualification && (
+                    <ShareButton size="sm" className="mt-3" label={tr(e.video.competition?.votingOpen ? "Share: ask friends to vote" : "Share your entry")}
+                      path={e.status === "accepted" ? `/c/${e.competition.id}/e/${e.id}` : `/v/${e.video.id}`}
+                      title={e.competition.title}
+                      text={e.video.competition?.votingOpen ? `${tr("I entered")} ${e.competition.title} ${tr("on VYBE. Tap to vote for my entry!")}` : `${tr("I entered")} ${e.competition.title} ${tr("on VYBE. Watch my entry!")}`}
+                      image={e.video.posterUrl} videoId={e.video.id} />
+                  )}
                   {e.awards.length > 0 && (
                     <ul className="mt-3 space-y-2">
                       {e.awards.map((a, i) => (

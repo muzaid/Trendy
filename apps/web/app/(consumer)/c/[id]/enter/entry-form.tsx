@@ -14,6 +14,8 @@ import { duration } from "@/lib/format";
 import type { VideoDto } from "@/lib/types";
 import { Tr } from "@/components/i18n/tr";
 import { useTr } from "@/components/i18n/provider";
+import { ShareButton } from "@/components/share/share-button";
+import { VOTE_METHODS, type JudgingMethod } from "@vybe/domain";
 import { useFormatLocale } from "@/components/i18n/provider";
 
 type MyVideo = VideoDto & { moderationStatus: string };
@@ -33,8 +35,8 @@ function problemsFor(v: MyVideo, d: CompetitionDetail["competition"], entered: S
 }
 
 export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDetail; videos: MyVideo[]; preselect: string | null }) {
-  const loc = useFormatLocale();
   const tr = useTr();
+  const loc = useFormatLocale();
   const router = useRouter();
   const c = detail.competition;
   const entered = new Set((detail.viewer?.entries ?? []).filter((e) => e.status !== "withdrawn").map((e) => e.videoId));
@@ -50,7 +52,7 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
   const objectiveOk = !objective || (claimed !== "" && !Number.isNaN(Number(claimed)) && evidence.trim().length >= 10);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<{ status: string } | null>(null);
+  const [done, setDone] = useState<{ id: string; status: string } | null>(null);
 
   if (detail.viewer && !detail.viewer.eligibility.eligible) {
     return (
@@ -65,7 +67,7 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
     setBusy(true);
     setError(null);
     try {
-      const res = await api<{ entry: { status: string } }>(`/competitions/${c.id}/entries`, { method: "POST", body: { videoId, productId, acceptRules: true, publicConsent: consent, ...(objective ? { objective: { claimedValue: Number(claimed), evidenceNote: evidence } } : {}) } });
+      const res = await api<{ entry: { id: string; status: string } }>(`/competitions/${c.id}/entries`, { method: "POST", body: { videoId, productId, acceptRules: true, publicConsent: consent, ...(objective ? { objective: { claimedValue: Number(claimed), evidenceNote: evidence } } : {}) } });
       setDone(res.entry);
       router.refresh();
     } catch (e) {
@@ -84,8 +86,18 @@ export function EntryForm({ detail, videos, preselect }: { detail: CompetitionDe
           <Tr>{done.status === "accepted" ? "Your entry has been accepted." : `${c.business.name} will review your entry. You'll see the outcome on the competition page and in My entries.`}</Tr>
           {c.reward ? ` Once accepted, you qualify for ${c.reward.title} (first ${c.reward.cap.toLocaleString(loc)}).` : ""}
         </p>
-        <div className="mt-6 flex justify-center gap-3">
-          <ButtonLink href={`/c/${c.id}`}><Tr>{"Back to the competition"}</Tr></ButtonLink>
+        {/* The best moment to share: right after entering. Accepted entries share their entry page (with voting when the
+            competition is decided by votes); entries still in review share the video itself. */}
+        <div className="mx-auto mt-6 max-w-sm rounded-2xl bg-volt-400/10 p-4 ring-1 ring-volt-400/30">
+          <p className="text-sm font-semibold"><Tr>{VOTE_METHODS.includes(c.judgingMethod as JudgingMethod) ? "Votes decide the winners. Ask your friends to vote for you!" : "Show your entry to friends and followers."}</Tr></p>
+          <ShareButton variant="primary" size="lg" className="mt-3 w-full" label={tr("Share your entry")}
+            path={done.status === "accepted" ? `/c/${c.id}/e/${done.id}` : `/v/${videoId}`}
+            title={c.title}
+            text={VOTE_METHODS.includes(c.judgingMethod as JudgingMethod) ? `${tr("I entered")} ${c.title} ${tr("on VYBE. Tap to vote for my entry!")}` : `${tr("I entered")} ${c.title} ${tr("on VYBE. Watch my entry!")}`}
+            image={videos.find((v) => v.id === videoId)?.posterUrl ?? null} videoId={videoId ?? undefined} />
+        </div>
+        <div className="mt-5 flex justify-center gap-3">
+          <ButtonLink href={`/c/${c.id}`} variant="secondary"><Tr>{"Back to the competition"}</Tr></ButtonLink>
           <ButtonLink href="/me/entries" variant="secondary"><Tr>{"My entries"}</Tr></ButtonLink>
         </div>
       </div>

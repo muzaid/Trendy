@@ -14,6 +14,8 @@ import { api, ApiError } from "@/lib/api";
 import { duration } from "@/lib/format";
 import { ProductPicker } from "@/components/product/product-picker";
 import { ClipEditor } from "./editor";
+import { ChallengeCard, checklistFor, EntryChecklist, type EntryChallenge } from "./challenge";
+import { EntryCelebration, type CelebrationEntry } from "@/components/competition/entry-celebration";
 import { Recorder, type PickedSound } from "./recorder";
 import { Tr } from "@/components/i18n/tr";
 import { useTr } from "@/components/i18n/provider";
@@ -54,7 +56,7 @@ function putWithProgress(url: string, file: File, onProgress: (pct: number) => v
   });
 }
 
-export function Uploader({ identities, initialIdentity, competition = null, sound = null }: { identities: Identity[]; initialIdentity: string | null; competition?: { id: string; title: string; hashtag: string | null } | null; sound?: PickedSound | null }) {
+export function Uploader({ identities, initialIdentity, competition = null, sound = null }: { identities: Identity[]; initialIdentity: string | null; competition?: EntryChallenge | null; sound?: PickedSound | null }) {
   const tr = useTr();
   const router = useRouter();
   const toast = useToast();
@@ -70,6 +72,11 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
   const [sponsored, setSponsored] = useState(false);
   const [productIds, setProductIds] = useState<string[]>([]);
   const [saving, setSaving] = useState<"publish" | "draft" | null>(null);
+  // Challenge entries: rules accepted, optional winner consent and product, then "Post & enter" in one step.
+  const [acceptRules, setAcceptRules] = useState(false);
+  const [publicConsent, setPublicConsent] = useState(false);
+  const [entryProduct, setEntryProduct] = useState<string | null>(null);
+  const [entered, setEntered] = useState<CelebrationEntry | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   // Record → edit → upload. "editing" holds the raw clip until the person taps Next in the editor.
   const [recording, setRecording] = useState(false);
@@ -162,6 +169,20 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
       if (!publish) {
         toast("success", tr("Draft saved"));
         router.push(identity ? `/studio/${identity}/content` : "/me");
+      } else if (competition && !competition.objective && v.moderationStatus !== "flagged") {
+        // Post & enter: the entry is submitted with the video. If it can't be (e.g. a rule the server catches),
+        // the full entry form opens with the video selected and the reason shown.
+        try {
+          const r = await api<{ entry: { id: string; status: string } }>(`/competitions/${competition.id}/entries`, {
+            method: "POST", body: { videoId: v.id, productId: entryProduct ?? undefined, acceptRules: true, publicConsent },
+          });
+          setEntered({ entryId: r.entry.id, status: r.entry.status, videoId: v.id, posterUrl: phase.asset.posterUrl, competition: { id: competition.id, title: competition.title, business: competition.business, voting: competition.voting } });
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+          toast("error", err instanceof ApiError ? err.message : tr("Couldn't submit your entry"));
+          router.push(`/c/${competition.id}/enter?video=${v.id}`);
+        }
+        return;
       } else if (v.moderationStatus === "flagged") {
         toast("success", tr("Posted — it will appear publicly after a quick review."));
         router.push(competition ? `/c/${competition.id}/enter?video=${v.id}` : `/v/${v.id}`);
@@ -177,13 +198,24 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
   }
 
   const locked = phase.kind !== "idle" && phase.kind !== "error";
+  const check = competition ? checklistFor(competition, phase.kind === "ready" ? phase.asset.durationMs : null, caption, entryProduct) : null;
+  const entryReady = !competition || competition.objective || (!!check && check.lengthOk !== false && check.hashtagOk && check.productOk && acceptRules);
+
+  if (entered) return <div className="mt-8"><EntryCelebration entry={entered} /></div>;
+  if (competition && !competition.eligible) {
+    return (
+      <div className="mt-8 space-y-4">
+        <ChallengeCard c={competition} />
+        <Alert kind="warning" title={tr("You can't enter this one")}>
+          <ul className="list-disc ps-4">{competition.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+        </Alert>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-      {competition && (
-        <div className="rounded-2xl bg-gold-400/10 p-4 text-sm text-ink-100 ring-1 ring-gold-500/30 lg:col-span-2"><Tr>{"Posting an entry for"}</Tr>{" "}<strong><bdi>{competition.title}</bdi></strong><Tr>{". After it's posted you'll confirm your entry."}</Tr>{competition.hashtag ? ` Keep #${competition.hashtag} in your caption.` : ""}
-        </div>
-      )}
+      {competition && <div className="lg:col-span-2"><ChallengeCard c={competition} /></div>}
       <div className="space-y-6">
         {/* identity */}
         <fieldset disabled={locked}>
@@ -259,6 +291,10 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
           </div>
         )}
 
+        {competition && !competition.objective && check && (
+          <EntryChecklist c={competition} state={check} productId={entryProduct} onProduct={setEntryProduct}
+            accept={acceptRules} onAccept={setAcceptRules} consent={publicConsent} onConsent={setPublicConsent} />
+        )}
         {/* details */}
         <div className="space-y-5">
           <Field label={tr("Caption")} hint={`${caption.length}/2200${tags.length ? ` · ${tags.map((t) => `#${t}`).join(" ")}` : " · add #hashtags to help people find it"}`}>
@@ -302,7 +338,8 @@ export function Uploader({ identities, initialIdentity, competition = null, soun
             <p className="absolute inset-x-0 bottom-0 line-clamp-3 bg-gradient-to-t from-black/80 to-transparent p-4 pt-10 text-[13px] text-white">{caption}</p>
           )}
         </div>
-        <Button className="w-full" size="lg" disabled={phase.kind !== "ready"} loading={saving === "publish"} onClick={() => submit(true)}><Tr>{"Post video"}</Tr></Button>
+        <Button className="w-full" size="lg" disabled={phase.kind !== "ready" || !entryReady} loading={saving === "publish"} onClick={() => submit(true)}><Tr>{competition && !competition.objective ? "Post & enter" : "Post video"}</Tr></Button>
+        {competition && !competition.objective && !entryReady && phase.kind === "ready" && <p className="text-center text-xs text-ink-400"><Tr>{"Tick everything in your entry checklist to post and enter."}</Tr></p>}
         <Button className="w-full" variant="secondary" disabled={phase.kind !== "ready" || !!saving} loading={saving === "draft"} onClick={() => submit(false)}><Tr>{"Save as draft"}</Tr></Button>
       </aside>
     </div>

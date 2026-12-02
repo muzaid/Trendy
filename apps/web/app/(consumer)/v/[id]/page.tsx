@@ -7,6 +7,7 @@ import { serverApi, ServerApiError } from "@/lib/server";
 import { shareMeta } from "@/lib/share-meta";
 import type { VideoDto } from "@/lib/types";
 import { Tr } from "@/components/i18n/tr";
+import { ShareVisit } from "@/components/share/share-visit";
 import { getTr } from "@/lib/i18n/server";
 
 async function load(id: string) {
@@ -38,6 +39,7 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
         </div>
       )}
       <SingleVideo video={video} />
+      <ShareVisit videoId={video.id} />
     </div>
   );
 }

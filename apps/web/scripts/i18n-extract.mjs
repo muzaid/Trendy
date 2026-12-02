@@ -255,6 +255,8 @@ function transform(p) {
   while (end >= 0 && end < lines.length && !/;\s*$/.test(lines[end])) end++;
   lines.splice(end + 1, 0, ...imports);
   out = lines.join("\n");
+  // Safety net: never leave a component with two translator declarations.
+  out = out.replace(/(\n[ \t]*const tr = (?:useTr\(\)|await getTr\(\));)((?:\n[ \t]*(?:const|await) [^\n]*;)*?)\n[ \t]*const tr = (?:useTr\(\)|await getTr\(\));/g, "$1$2");
   if (!DRY) fs.writeFileSync(p, out);
   return true;
 }

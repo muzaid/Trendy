@@ -1,5 +1,4 @@
-import {
-  businessFollows, businessMembers, businesses, comments, moderationCases, userProfiles, videoLikes, videoMetricsDaily, videoSaves, videoViewDedupe, videos, shareEvents } from "@vybe/db";
+import { businessFollows, businessMembers, businesses, comments, moderationCases, userProfiles, videoLikes, videoMetricsDaily, videoSaves, videoViewDedupe, videos, shareEvents, shareVisits, competitionEntries, competitions } from "@vybe/db";
 import { commentSchema, reportSchema, viewEventSchema, shareEventSchema } from "@vybe/domain";
 import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { createHmac } from "node:crypto";
@@ -35,6 +34,20 @@ export const socialRoutes: ModulePlugin = async (app, { db, config, services }) 
       await db.insert(videoMetricsDaily).values({ videoId, day: today(), [col]: 1 })
         .onConflictDoUpdate({ target: [videoMetricsDaily.videoId, videoMetricsDaily.day], set: { [col]: sql`${videoMetricsDaily[col]} + 1` } });
     }
+  }
+
+  /** Competition entrants hear when their entry's views pass a milestone (once per milestone). */
+  const ENTRY_MILESTONES = [10, 100, 1000, 10000, 100000];
+  async function entryMilestone(videoId: string, views: number) {
+    const [e] = await db.select({ id: competitionEntries.id, userId: competitionEntries.userId, title: competitions.title }).from(competitionEntries)
+      .innerJoin(competitions, eq(competitions.id, competitionEntries.competitionId))
+      .where(and(eq(competitionEntries.videoId, videoId), inArray(competitionEntries.status, ["submitted", "accepted"]))).limit(1);
+    if (!e) return;
+    await notify(db, [e.userId], {
+      type: "entry.milestone", title: `Your entry hit ${views.toLocaleString("en")} views 🎉`,
+      body: `Your entry in ${e.title} is getting noticed. Share it again to keep it going.`,
+      link: `/me/entries/${e.id}`, dedupeKey: `entry-milestone:${e.id}:${views}`,
+    });
   }
 
   /** Replies notify the parent comment's author; comments on a business video notify its content team. */
@@ -193,7 +206,8 @@ export const socialRoutes: ModulePlugin = async (app, { db, config, services }) 
     if (qualified) {
       const ins = await db.insert(videoViewDedupe).values({ videoId: req.params.id, viewerKey, day: today() }).onConflictDoNothing().returning();
       unique = ins.length;
-      await db.update(videos).set({ viewCount: sql`${videos.viewCount} + 1` }).where(eq(videos.id, req.params.id));
+      const [after] = await db.update(videos).set({ viewCount: sql`${videos.viewCount} + 1` }).where(eq(videos.id, req.params.id)).returning({ views: videos.viewCount });
+      if (after && ENTRY_MILESTONES.includes(after.views)) await entryMilestone(req.params.id, after.views);
     }
     await db.insert(videoMetricsDaily)
       .values({ videoId: req.params.id, day: today(), views: qualified ? 1 : 0, uniqueViewers: unique, watchMs, completions: completed ? 1 : 0 })
@@ -216,6 +230,15 @@ export const socialRoutes: ModulePlugin = async (app, { db, config, services }) 
     await visibleVideo(req, req.params.id);
     await bumpMetric(req.params.id, "shares", 1);
     await db.insert(shareEvents).values({ videoId: req.params.id, userId: req.user?.id ?? null, channel: parsed.data.channel });
+    return reply.status(202).send({ ok: true });
+  });
+
+  /** Someone opened a video (or its entry page) from a shared link: counts by platform for the creator's stats. */
+  app.post("/videos/:id/visits", { config: { rateLimit: { max: 60, timeWindow: "1 minute" } }, schema: { tags: ["social"], params: idParam } }, async (req, reply) => {
+    const parsed = shareEventSchema.safeParse(req.body ?? {});
+    if (!parsed.success) throw invalid("Unknown share platform.");
+    await visibleVideo(req, req.params.id);
+    await db.insert(shareVisits).values({ videoId: req.params.id, channel: parsed.data.channel });
     return reply.status(202).send({ ok: true });
   });
 

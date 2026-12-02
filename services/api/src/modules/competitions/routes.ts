@@ -1,14 +1,10 @@
-import {
-  assuranceEvidence, businesses, categories, competitionAwards, competitionEntries, competitionPrizes, competitionResults,
-  competitionRuleVersions, competitionScores, competitions, mediaAssets, participantRewards, userProfiles, videos,
-  competitionDisqualifications, competitionJudges, competitionVotes,
-} from "@vybe/db";
+import { assuranceEvidence, businesses, categories, competitionAwards, competitionEntries, competitionPrizes, competitionResults, competitionRuleVersions, competitionScores, competitions, mediaAssets, participantRewards, userProfiles, videos, competitionDisqualifications, competitionJudges, competitionVotes, shareEvents, shareVisits, videoMetricsDaily } from "@vybe/db";
 import {
   canTransitionEntry, checkEntryVideo, competitionDraftSchema, createCompetitionSchema, enterCompetitionSchema,
   evaluateEligibility, officialRules, scoreEntrySchema, submitCompetitionSchema, type EntryStatus,
   judgingConfigSchema, RUBRIC_METHODS, tieRuleText, VOTE_METHODS, type JudgingMethod,
 } from "@vybe/domain";
-import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, notInArray, sql, gte } from "drizzle-orm";
 import { z } from "zod";
 import { audit } from "../../lib/audit";
 import { conflict, forbidden, invalid, notFound } from "../../lib/errors";
@@ -512,6 +508,36 @@ export const competitionRoutes: ModulePlugin = async (app, { db }) => {
     if (!canTransitionEntry(e.status as EntryStatus, "withdrawn")) throw conflict("This entry can't be withdrawn.");
     await db.update(competitionEntries).set({ status: "withdrawn", withdrawnAt: new Date() }).where(eq(competitionEntries.id, e.id));
     return { status: "withdrawn" };
+  });
+
+  /** One of my entries with its stats: views, likes, comments, saves, shares and visits by platform, and a daily trend. */
+  app.get("/me/entries/:id", { schema: { tags: ["competitions"], params: idParam } }, async (req) => {
+    const user = requireUser(req);
+    const [row] = await db.select({ e: competitionEntries, c: competitions, b: businesses }).from(competitionEntries)
+      .innerJoin(competitions, eq(competitions.id, competitionEntries.competitionId)).innerJoin(businesses, eq(businesses.id, competitions.businessId))
+      .where(and(eq(competitionEntries.id, req.params.id), eq(competitionEntries.userId, user.id))).limit(1);
+    if (!row) throw notFound("Entry");
+    const { e, c, b } = row;
+    const since = new Date(Math.min(e.submittedAt.getTime(), Date.now()) - 86_400_000);
+    const [[video], daily, shares, visits, [result]] = await Promise.all([
+      hydrate(db, user, await videoSelect(db).where(eq(videos.id, e.videoId))),
+      db.select({ day: videoMetricsDaily.day, views: videoMetricsDaily.views, likes: videoMetricsDaily.likes, comments: videoMetricsDaily.comments, shares: videoMetricsDaily.shares })
+        .from(videoMetricsDaily).where(and(eq(videoMetricsDaily.videoId, e.videoId), gte(videoMetricsDaily.day, since.toISOString().slice(0, 10)))).orderBy(asc(videoMetricsDaily.day)).limit(90),
+      db.select({ channel: shareEvents.channel, n: sql<number>`count(*)::int` }).from(shareEvents).where(eq(shareEvents.videoId, e.videoId)).groupBy(shareEvents.channel).orderBy(desc(sql`count(*)`)),
+      db.select({ channel: shareVisits.channel, n: sql<number>`count(*)::int` }).from(shareVisits).where(eq(shareVisits.videoId, e.videoId)).groupBy(shareVisits.channel).orderBy(desc(sql`count(*)`)),
+      db.select().from(competitionResults).where(eq(competitionResults.entryId, e.id)),
+    ]);
+    const voting = VOTE_METHODS.includes(c.judgingMethod as JudgingMethod);
+    return {
+      entry: { id: e.id, status: e.status, submittedAt: e.submittedAt, reviewedAt: e.reviewedAt, rejectionReason: e.rejectionReason, rank: result?.rank ?? null },
+      competition: { id: c.id, title: c.title, status: c.status, endAt: c.endAt, resultsBy: c.resultsBy, finalizedAt: c.finalizedAt, judgingMethod: c.judgingMethod, voting, business: { name: b.name, slug: b.slug } },
+      video: video ?? null,
+      daily,
+      sharesByChannel: shares.map((s) => ({ channel: s.channel, count: s.n })),
+      visitsByChannel: visits.map((s) => ({ channel: s.channel, count: s.n })),
+      // Vote counts stay secret until results, as the rules promise; only the final rank is shown afterwards.
+      votesHidden: voting && c.status !== "finalized",
+    };
   });
 
   app.get("/me/entries", { schema: { tags: ["competitions"] } }, async (req) => {

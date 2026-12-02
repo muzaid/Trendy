@@ -187,7 +187,7 @@ const PUBLIC_MUTATIONS = new Set([
   "POST /api/v1/auth/register", "POST /api/v1/auth/login", "POST /api/v1/auth/logout", "POST /api/v1/auth/verify-email", "POST /api/v1/auth/forgot-password",
   "POST /api/v1/auth/reset-password", "POST /api/v1/unsubscribe", "POST /api/v1/unsubscribe/one-click",
   // Counting (deduplicated, rate-limited, no personal data stored for anonymous viewers).
-  "POST /api/v1/videos/{id}/views", "POST /api/v1/videos/{id}/shares", "POST /api/v1/products/{id}/views", "POST /api/v1/products/{id}/outbound",
+  "POST /api/v1/videos/{id}/views", "POST /api/v1/videos/{id}/shares", "POST /api/v1/videos/{id}/visits", "POST /api/v1/products/{id}/views", "POST /api/v1/products/{id}/outbound",
   "POST /api/v1/businesses/{id}/views", "POST /api/v1/live/{id}/presence", "POST /api/v1/live/{id}/products/{productId}/tap", "POST /api/v1/ads/{id}/click",
   // Server-to-server, authenticated by HMAC signature instead of a session.
   "POST /api/v1/webhooks/carrier", "POST /api/v1/affiliate/postback", "POST /api/v1/ads/conversions",

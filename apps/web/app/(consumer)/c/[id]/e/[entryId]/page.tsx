@@ -12,6 +12,7 @@ import type { PublicEntry } from "@/lib/entry-types";
 import { getMe, serverApi, ServerApiError } from "@/lib/server";
 import { shareMeta } from "@/lib/share-meta";
 import { Tr } from "@/components/i18n/tr";
+import { ShareVisit } from "@/components/share/share-visit";
 import { getTr } from "@/lib/i18n/server";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -47,6 +48,7 @@ export default async function EntryPage({ params }: { params: Promise<{ id: stri
   const sharePath = `/c/${c.id}/e/${entryId}`;
   return (
     <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 px-5 py-8 md:grid-cols-[minmax(0,420px)_1fr] md:items-start">
+      <ShareVisit videoId={v.id} />
       <div className="mx-auto w-full max-w-[420px] overflow-hidden rounded-[2rem] bg-black ring-1 ring-white/10">
         <video src={v.playbackUrl} poster={v.posterUrl ?? undefined} controls playsInline loop preload="metadata" className="aspect-[9/16] w-full object-cover"
           aria-label={tr(v.altText ?? v.caption ?? "Competition entry")} />

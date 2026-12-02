@@ -88,7 +88,15 @@ export function EnterPanel({ detail }: { detail: CompetitionDetail }) {
             <ul className="mt-2 list-disc space-y-1 ps-5 text-sm text-ink-300">{v.eligibility.reasons.map((r) => <li key={r.code}>{r.message}</li>)}</ul>
           </div>
         ) : canAddMore ? (
-          <ButtonLink href={`/c/${c.id}/enter`} size="lg" className="w-full"><Tr>{live.length ? "Enter another video" : "Enter the competition"}</Tr></ButtonLink>
+          c.judgingMethod === "objective" ? (
+            <ButtonLink href={`/c/${c.id}/enter`} size="lg" className="w-full"><Tr>{live.length ? "Enter another video" : "Enter the competition"}</Tr></ButtonLink>
+          ) : (
+            // One step: film or upload, then "Post & enter". Videos already posted can still be entered from the full form.
+            <div className="space-y-2">
+              <ButtonLink href={`/create?competition=${c.id}`} size="lg" className="w-full"><Tr>{live.length ? "Film another entry" : "Join now: film your entry"}</Tr></ButtonLink>
+              <a href={`/c/${c.id}/enter`} className="block text-center text-sm text-ink-300 underline hover:text-white"><Tr>{"or enter with a video you've already posted"}</Tr></a>
+            </div>
+          )
         ) : (
           <p className="text-sm text-ink-300"><Tr>{"You've used all"}</Tr>{" "}{c.entryRules.maxEntriesPerPerson}{" "}<Tr>{"entr"}</Tr><Tr>{c.entryRules.maxEntriesPerPerson === 1 ? "y" : "ies"}</Tr><Tr>{". Good luck!"}</Tr></p>
         )

@@ -298,6 +298,18 @@ export const shareEvents = pgTable(
   (t) => [index("share_events_video_idx").on(t.videoId, t.createdAt)],
 );
 
+/** A visit that arrived through a shared link (utm_medium=share), by platform. No visitor identity is stored. */
+export const shareVisits = pgTable(
+  "share_visits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    videoId: uuid("video_id").notNull().references(() => videos.id, { onDelete: "cascade" }),
+    channel: text("channel").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("share_visits_video_idx").on(t.videoId, t.createdAt)],
+);
+
 export const videoMetricsDaily = pgTable(
   "video_metrics_daily",
   {
